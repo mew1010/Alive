@@ -2,7 +2,8 @@
 //
 // Yaptıkları:
 //   1. Canlıyı (şimdilik Tarçın) her pencerenin üstünde, görev çubuğunu zemin bilen saydam bir pencerede yaşatır (PetWindow, Brain)
-//   2. Tepsi simgesi ve menüsü: çağır, uyut, çizim tarzı, boy, hareketlilik, dil, Windows ile başlat, güncelle, çıkış
+//   2. Ayar penceresi (ui/settings.html, WebView2): maskot, çizim tarzı, boy, hareketlilik, davranışlar, dil, güncelleme
+//      Tepsi simgesi: sol tık ayarlar, sağ tık menü (ayarlar, çağır, uyut, gizle, Windows ile başlat, güncelle, çıkış)
 //   3. Tam ekran uygulamada, kilitli oturumda ve kapalı ekranda canlıyı gizler
 //   4. Güncelleme: GitHub'daki tools/version.json yeniyse tools\update.ps1 (git pull, derleme, yeniden açma)
 //
@@ -24,7 +25,7 @@ using Microsoft.Win32;
 static class Program
 {
     public static readonly string ExitEventName = "AliveHost_Exit" + InstallProfile.Suffix;
-    public static readonly string CallEventName = "AliveHost_Call" + InstallProfile.Suffix;
+    public static readonly string SettingsEventName = "AliveHost_Settings" + InstallProfile.Suffix;
 
     static void Signal(string name)
     {
@@ -33,7 +34,7 @@ static class Program
         if (EventWaitHandle.TryOpenExisting(name, out ev)) ev.Set();
     }
 
-    // Alive.exe --exit: çalışan örnek kapanır. Alive.exe (zaten çalışıyorsa): canlı çağrılır. --autostart: oturum açılışı
+    // Alive.exe --exit: çalışan örnek kapanır. Alive.exe (zaten çalışıyorsa): ayarlar açılır. --autostart: oturum açılışı, ayarlar açılmaz
     [STAThread]
     static void Main(string[] args)
     {
@@ -43,7 +44,7 @@ static class Program
         var mutex = new Mutex(true, "AliveHost_Singleton" + InstallProfile.Suffix, out created);
         if (!created)
         {
-            if (!autostart) Signal(CallEventName);
+            if (!autostart) Signal(SettingsEventName);
             return;
         }
         Log.Rotate();
@@ -56,7 +57,7 @@ static class Program
         AppDomain.CurrentDomain.UnhandledException += delegate(object s, UnhandledExceptionEventArgs e) { Log.Write("Ölümcül hata: " + e.ExceptionObject); };
         string root = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\.."));
         foreach (string a in args) if (!a.StartsWith("--")) root = a;
-        try { Application.Run(new HostContext(root)); }
+        try { Application.Run(new HostContext(root, !autostart)); }
         catch (Exception ex)
         {
             Log.Write("Başlatılamadı: " + ex);
@@ -116,6 +117,7 @@ static class Settings
     public static string Style = "hd";                  // "hd" yüksek çözünürlük, "pixel" piksel
     public static int Size = 96;                        // mantıksal px: 64 küçük, 80 orta, 96 büyük
     public static string Activity = "normal";           // calm, normal, playful
+    public static bool Climb = true, Windows = true;   // kenarlara tırmanma, pencerelerin üstüne çıkma
     public static string Lang = "auto";
     public static string SeenVersion = "";              // yenilikleri gösterilmiş son sürüm (boşsa ilk kurulum)
 
@@ -136,6 +138,8 @@ static class Settings
             if (root.TryGetValue("style", out v) && Array.IndexOf(Styles, v as string) >= 0) Style = (string)v;
             if (root.TryGetValue("size", out v) && v is int && Array.IndexOf(Sizes, (int)v) >= 0) Size = (int)v;
             if (root.TryGetValue("activity", out v) && Array.IndexOf(Activities, v as string) >= 0) Activity = (string)v;
+            if (root.TryGetValue("climb", out v) && v is bool) Climb = (bool)v;
+            if (root.TryGetValue("windows", out v) && v is bool) Windows = (bool)v;
             if (root.TryGetValue("lang", out v) && v is string) Lang = (string)v;
             if (root.TryGetValue("seen", out v) && v is string) SeenVersion = (string)v;
             Log.Write("Ayarlar okundu: " + Style + ", " + Size + ", " + Activity);
@@ -150,7 +154,7 @@ static class Settings
             Directory.CreateDirectory(Log.DataDir);
             string tmp = FilePath + ".tmp";               // önce geçici dosya: yarıda kesilen yazma ayarları bozmasın
             File.WriteAllText(tmp, Json.Stringify(Json.Obj("version", 1, "pet", Pet, "style", Style, "size", Size,
-                "activity", Activity, "lang", Lang, "seen", SeenVersion)), new UTF8Encoding(false));
+                "activity", Activity, "climb", Climb, "windows", Windows, "lang", Lang, "seen", SeenVersion)), new UTF8Encoding(false));
             if (File.Exists(FilePath)) File.Replace(tmp, FilePath, null); else File.Move(tmp, FilePath);
         }
         catch (Exception ex) { Log.Write("Ayarlar kaydedilemedi: " + ex.Message); }
@@ -243,21 +247,24 @@ class HostContext : ApplicationContext
     readonly PetWindow petWin;
     readonly NotifyIcon tray;
     readonly ContextMenuStrip menu;
-    readonly ToolStripMenuItem updateItem, callItem, sleepItem, hideItem, styleItem, sizeItem, activityItem, langItem, autoStartItem, exitItem;
+    readonly ToolStripMenuItem settingsItem, updateItem, callItem, sleepItem, hideItem, autoStartItem, exitItem;
+    readonly Icon icon;
+    SettingsWindow settingsWin;
     readonly SessionWatch session = new SessionWatch();
     readonly System.Windows.Forms.Timer watch = new System.Windows.Forms.Timer(), updateTimer = new System.Windows.Forms.Timer();
-    readonly EventWaitHandle exitEvent, callEvent;
+    readonly EventWaitHandle exitEvent, settingsEvent;
     DateTime saveDue = DateTime.MaxValue;
     bool manualHide, exiting;
 
     // güncelleme
     string notifiedVersion, updateVersion;
-    bool updateBusy, updateAuto;
+    bool updateBusy, updateAuto, updateQuiet;
+    string updateStatus = "", updateError = "";   // ayar sayfasına: checking / available / installing / latest / error
     volatile bool checkReady;
     string checkLatest, checkError;
     Process updateProc;
 
-    public HostContext(string root)
+    public HostContext(string root, bool showSettings)
     {
         this.root = root;
         Log.Write("Başladı, klasör: " + root + ", sürüm " + CurrentVersion());
@@ -265,43 +272,36 @@ class HostContext : ApplicationContext
         I18n.Load(root, Settings.Lang);
         def = PetDef.Load(Path.Combine(Path.Combine(root, "pets"), Settings.Pet));
         exitEvent = new EventWaitHandle(false, EventResetMode.AutoReset, Program.ExitEventName);
-        callEvent = new EventWaitHandle(false, EventResetMode.AutoReset, Program.CallEventName);
+        settingsEvent = new EventWaitHandle(false, EventResetMode.AutoReset, Program.SettingsEventName);
 
         var bold = new Font(SystemFonts.MenuFont, FontStyle.Bold);
-        updateItem = new ToolStripMenuItem("", UpdateArrow(), delegate { CheckForUpdates(false); }) { Font = bold };
-        callItem = new ToolStripMenuItem("", null, delegate { CallPet(); }) { Font = bold };
-        sleepItem = new ToolStripMenuItem("", null, delegate { petWin.Pet.SetSleep(!petWin.Pet.Sleeping); });
-        hideItem = new ToolStripMenuItem("", null, delegate { manualHide = !manualHide; });
-        styleItem = new ToolStripMenuItem("");
-        foreach (string s in Settings.Styles) AddChoice(styleItem, "style_" + s, s, delegate(object v) { Settings.Style = (string)v; ApplyLook(); }, () => Settings.Style);
-        sizeItem = new ToolStripMenuItem("");
-        foreach (int s in Settings.Sizes) AddChoice(sizeItem, "size_" + s, s, delegate(object v) { Settings.Size = (int)v; ApplyLook(); }, () => Settings.Size);
-        activityItem = new ToolStripMenuItem("");
-        foreach (string s in Settings.Activities) AddChoice(activityItem, "activity_" + s, s, delegate(object v) { Settings.Activity = (string)v; petWin.Pet.Activity = Settings.ActivityFactor; }, () => Settings.Activity);
-        langItem = new ToolStripMenuItem("");
-        AddChoice(langItem, "lang_auto", "auto", SetLang, () => Array.IndexOf(I18n.Supported, Settings.Lang) >= 0 ? Settings.Lang : "auto");
-        AddChoice(langItem, "lang_tr", "tr", SetLang, () => Settings.Lang);
-        AddChoice(langItem, "lang_en", "en", SetLang, () => Settings.Lang);
+        updateItem = new ToolStripMenuItem("", UpdateArrow(), delegate { CheckForUpdates(false, false); }) { Font = bold };
+        settingsItem = new ToolStripMenuItem("", null, delegate { OpenSettings(); }) { Font = bold };
+        callItem = new ToolStripMenuItem("", null, delegate { CallPet(); });
+        sleepItem = new ToolStripMenuItem("", null, delegate { petWin.Pet.SetSleep(!petWin.Pet.Sleeping); PostState(); });
+        hideItem = new ToolStripMenuItem("", null, delegate { manualHide = !manualHide; PostState(); });
         autoStartItem = new ToolStripMenuItem("", null, delegate { SetAutoStart(!IsAutoStart()); });
         exitItem = new ToolStripMenuItem("", null, delegate { Exit(); });
 
         menu = new ContextMenuStrip();
         menu.Items.AddRange(new ToolStripItem[] {
             updateItem, new ToolStripSeparator(),
-            callItem, sleepItem, hideItem, new ToolStripSeparator(),
-            styleItem, sizeItem, activityItem, langItem, autoStartItem, new ToolStripSeparator(),
+            settingsItem, callItem, sleepItem, hideItem, autoStartItem, new ToolStripSeparator(),
             exitItem,
         });
         menu.Opening += delegate { ApplyTexts(); };
         ApplyTexts();
 
-        tray = new NotifyIcon { Icon = new Icon(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Alive.ico")), Text = "Alive", ContextMenuStrip = menu };
-        tray.MouseUp += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) CallPet(); };
+        icon = new Icon(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Alive.ico"));
+        tray = new NotifyIcon { Icon = icon, Text = "Alive", ContextMenuStrip = menu };
+        tray.MouseUp += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) OpenSettings(); };   // sol tık: ayarlar
         tray.Visible = true;
 
         petWin = new PetWindow(def) { PopupMenu = menu };
         petWin.Pet.Activity = Settings.ActivityFactor;
         petWin.Hidden = delegate { return manualHide || session.Locked || session.DisplayOff || FullscreenFront(); };
+        petWin.Pet.CanClimb = Settings.Climb;
+        petWin.Pet.CanUseWindows = Settings.Windows;
         petWin.Configure(Settings.Style, Settings.Size);
         petWin.Show();
 
@@ -310,20 +310,12 @@ class HostContext : ApplicationContext
         watch.Tick += delegate { Watch(); };
         watch.Start();
         updateTimer.Interval = 30000;                    // açılıştan 30 sn sonra ilk denetim, sonra saatte bir
-        updateTimer.Tick += delegate { updateTimer.Interval = 3600000; CheckForUpdates(true); };
+        updateTimer.Tick += delegate { updateTimer.Interval = 3600000; CheckForUpdates(true, true); };
         updateTimer.Start();
+        if (showSettings) OpenSettings();             // elle açılınca; oturum açılışında pencere yok
     }
 
     string PetName { get { return def.NameIn(I18n.Code); } }
-
-    // Alt menüde tek seçimli öğe
-    void AddChoice(ToolStripMenuItem parent, string textKey, object value, Action<object> set, Func<object> current)
-    {
-        var item = new ToolStripMenuItem("") { Tag = textKey };
-        item.Click += delegate { set(value); SaveSoon(); };
-        parent.DropDownOpening += delegate { item.Checked = Equals(current(), value); };
-        parent.DropDownItems.Add(item);
-    }
 
     void ApplyTexts()
     {
@@ -332,28 +324,77 @@ class HostContext : ApplicationContext
         sleepItem.Text = I18n.T(petWin != null && petWin.Pet.Sleeping ? "trayWake" : "traySleep", "name", PetName);
         hideItem.Text = I18n.T("trayHide", "name", PetName);
         hideItem.Checked = manualHide;
-        styleItem.Text = I18n.T("trayStyle");
-        sizeItem.Text = I18n.T("traySize");
-        activityItem.Text = I18n.T("trayActivity");
-        langItem.Text = I18n.T("trayLang");
-        foreach (ToolStripMenuItem parent in new[] { styleItem, sizeItem, activityItem, langItem })
-            foreach (ToolStripItem i in parent.DropDownItems) i.Text = I18n.T((string)i.Tag);
+        settingsItem.Text = I18n.T("traySettings");
         autoStartItem.Text = I18n.T("trayAutostart");
         autoStartItem.Checked = IsAutoStart();
         exitItem.Text = I18n.T("trayExit");
     }
 
-    void ApplyLook()
+    // ---- Ayar penceresi ----
+    void OpenSettings()
     {
-        petWin.Configure(Settings.Style, Settings.Size);
-        Log.Write("Görünüm: " + Settings.Style + ", " + Settings.Size);
+        if (exiting) return;
+        if (settingsWin == null || settingsWin.IsDisposed)
+        {
+            settingsWin = new SettingsWindow(root, icon, OnSettingsMessage);
+            settingsWin.FormClosed += delegate { settingsWin = null; };
+        }
+        if (settingsWin.WindowState == FormWindowState.Minimized) settingsWin.WindowState = FormWindowState.Normal;
+        settingsWin.Show();
+        settingsWin.Activate();
     }
 
-    void SetLang(object v)
+    void Post(params object[] kv) { if (settingsWin != null) settingsWin.Post(Json.Stringify(Json.Obj(kv))); }
+    void PostState() { Post("t", "state", "sleeping", petWin.Pet.Sleeping, "hidden", manualHide); }
+    void PostUpdateState() { Post("t", "updateState", "version", updateVersion, "status", updateStatus, "error", updateError); }
+
+    // Ayar sayfasından gelen iletiler; değerler yalnız tanınan listelerden kabul edilir
+    void OnSettingsMessage(string msg)
     {
-        Settings.Lang = (string)v;
-        I18n.Load(root, Settings.Lang);
-        ApplyTexts();
+        var m = Json.Parse(msg) as Dictionary<string, object>;
+        if (m == null) return;
+        object t, v;
+        m.TryGetValue("t", out t);
+        m.TryGetValue("v", out v);
+        switch (t as string)
+        {
+            case "hello":
+                Post("t", "init", "pet", def.Id, "pets", new[] { Json.Obj("id", def.Id, "name", def.Name) },
+                    "style", Settings.Style, "size", Settings.Size, "activity", Settings.Activity, "climb", Settings.Climb, "windows", Settings.Windows,
+                    "lang", Settings.Lang, "langEff", I18n.Code, "autostart", IsAutoStart(), "isolated", InstallProfile.Isolated,
+                    "version", CurrentVersion(), "sleeping", petWin.Pet.Sleeping, "hidden", manualHide);
+                if (updateStatus != "") PostUpdateState();
+                break;
+            case "pref":
+                SetPref(m["key"] as string, v);
+                break;
+            case "call": CallPet(); break;
+            case "sleep": petWin.Pet.SetSleep(Equals(v, 1)); PostState(); break;
+            case "hide": manualHide = Equals(v, 1); PostState(); break;
+            case "updateCheck": CheckForUpdates(false, true); break;
+            case "updateProgram": StartUpdate(true); break;
+        }
+    }
+
+    void SetPref(string key, object v)
+    {
+        if (key == "autostart") { SetAutoStart(Equals(v, 1)); return; }   // Windows kaydıdır, settings.json'a yazılmaz
+        if (key == "style" && Array.IndexOf(Settings.Styles, v as string) >= 0) Settings.Style = (string)v;
+        else if (key == "size" && v is int && Array.IndexOf(Settings.Sizes, (int)v) >= 0) Settings.Size = (int)v;
+        else if (key == "activity" && Array.IndexOf(Settings.Activities, v as string) >= 0) { Settings.Activity = (string)v; petWin.Pet.Activity = Settings.ActivityFactor; }
+        else if (key == "climb" && v is int) petWin.Pet.CanClimb = Settings.Climb = (int)v == 1;
+        else if (key == "windows" && v is int) petWin.Pet.CanUseWindows = Settings.Windows = (int)v == 1;
+        else if (key == "lang" && v is string)
+        {
+            Settings.Lang = (string)v;
+            I18n.Load(root, Settings.Lang);
+            ApplyTexts();
+            Post("t", "lang", "eff", I18n.Code);
+        }
+        else return;
+        if (key == "style" || key == "size") petWin.Configure(Settings.Style, Settings.Size);
+        Log.Write("Tercih: " + key + " = " + v);
+        SaveSoon();
     }
 
     // Çağırınca imlecin üstünden ekrana düşer
@@ -440,13 +481,15 @@ class HostContext : ApplicationContext
         return new Version(a.Major, a.Minor, Math.Max(a.Build, 0)).CompareTo(new Version(b.Major, b.Minor, Math.Max(b.Build, 0))) > 0;
     }
 
-    // auto: saatlik denetim; yalnız yeni sürümü bildirir, kurmaz. Menüden: yeni sürüm varsa hemen kurar
-    void CheckForUpdates(bool auto)
+    // auto: saatlik denetim; yalnız yeni sürümü bildirir, kurmaz. quiet: ayar penceresinden; sonucu sayfa söyler, kurulum düğmeyle.
+    // Tepsi menüsünden: yeni sürüm varsa hemen kurar
+    void CheckForUpdates(bool auto, bool quiet)
     {
         if (updateBusy || exiting || updateProc != null) return;
         updateBusy = true;
         updateAuto = auto;
-        if (!auto) updateItem.Enabled = false;
+        updateQuiet = quiet;
+        if (!auto) { updateItem.Enabled = false; updateStatus = "checking"; updateError = ""; PostUpdateState(); }
         ThreadPool.QueueUserWorkItem(delegate
         {
             string latest = null, err = null;
@@ -480,24 +523,30 @@ class HostContext : ApplicationContext
         if (latest == null)
         {
             Log.Write("Güncelleme denetlenemedi: " + checkError);
-            if (!updateAuto) Balloon(title, I18n.T("updateCheckFail", "msg", checkError ?? ""));
+            if (updateAuto) return;
+            updateStatus = "error"; updateError = "check"; PostUpdateState();
+            if (!updateQuiet) Balloon(title, I18n.T("updateCheckFail", "msg", checkError ?? ""));
             return;
         }
         if (!IsNewer(latest, current))
         {
             Log.Write("Sürüm güncel: " + current + " (sunucudaki: " + latest + ")");
-            if (!updateAuto) Balloon(title, I18n.T("updateNone", "version", current));
+            if (updateAuto) return;
+            updateStatus = "latest"; updateVersion = current; updateError = ""; PostUpdateState();
+            if (!updateQuiet) Balloon(title, I18n.T("updateNone", "version", current));
             return;
         }
         Log.Write("Yeni sürüm: " + latest + " (şu anki " + current + ")");
-        updateVersion = latest;
-        if (!updateAuto) { StartUpdate(); return; }
-        if (notifiedVersion != latest) { notifiedVersion = latest; Balloon(title, I18n.T("updateReady", "version", latest)); }
+        updateVersion = latest; updateStatus = "available"; updateError = "";
+        PostUpdateState();
+        if (!updateAuto && !updateQuiet) { StartUpdate(false); return; }
+        if (updateAuto && notifiedVersion != latest) { notifiedVersion = latest; Balloon(title, I18n.T("updateReady", "version", latest)); }
     }
 
     // git kopyasında güncelleme betiği (programı kapatır, derler, yeniden açar); değilse GitHub sayfası
-    void StartUpdate()
+    void StartUpdate(bool quiet)
     {
+        if (updateBusy || exiting || updateProc != null || updateVersion == null || (updateStatus != "available" && updateStatus != "error")) return;
         string script = Path.Combine(Path.Combine(root, "tools"), "update.ps1");
         bool canSelfUpdate = File.Exists(script) && (Directory.Exists(Path.Combine(root, ".git")) || File.Exists(Path.Combine(root, ".git")));
         string title = I18n.T("updateTitle");
@@ -509,7 +558,8 @@ class HostContext : ApplicationContext
         }
         try
         {
-            Balloon(title, I18n.T("updateFound", "version", updateVersion));
+            updateStatus = "installing"; updateError = ""; PostUpdateState();
+            if (!quiet) Balloon(title, I18n.T("updateFound", "version", updateVersion));
             var psi = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + script + "\" -Silent");
             psi.WorkingDirectory = root;
             psi.UseShellExecute = false;
@@ -519,6 +569,7 @@ class HostContext : ApplicationContext
         catch (Exception ex)
         {
             Log.Write("Güncelleme betiği başlatılamadı: " + ex.Message);
+            updateStatus = "error"; updateError = "start"; PostUpdateState();
             Balloon(title, I18n.T("updateStartFail", "msg", ex.Message));
         }
     }
@@ -579,7 +630,7 @@ class HostContext : ApplicationContext
 
     void SetAutoStart(bool on)
     {
-        if (InstallProfile.Isolated) return;           // deneme profili kayda dokunmaz
+        if (InstallProfile.Isolated) { Post("t", "autostart", "v", IsAutoStart()); return; }   // deneme profili kayda dokunmaz
         try
         {
             using (RegistryKey k = Registry.CurrentUser.CreateSubKey(RunKey))
@@ -591,6 +642,7 @@ class HostContext : ApplicationContext
             Log.Write(on ? "Otomatik başlatma açıldı" : "Otomatik başlatma kapatıldı");
         }
         catch (Exception ex) { Log.Write("Otomatik başlatma ayarlanamadı: " + ex.Message); }
+        Post("t", "autostart", "v", IsAutoStart());
     }
 
     void SaveSoon() { saveDue = DateTime.Now.AddMilliseconds(600); }
@@ -598,13 +650,14 @@ class HostContext : ApplicationContext
     void Watch()
     {
         if (exitEvent.WaitOne(0)) { Exit(); return; }
-        if (callEvent.WaitOne(0)) CallPet();
+        if (settingsEvent.WaitOne(0)) OpenSettings();
         if (checkReady) { checkReady = false; FinishUpdateCheck(); }
         if (updateProc != null && updateProc.HasExited)  // başarılı betik bu programı kapatır; açıkken bittiyse güncelleme alınamadı
         {
             int code = updateProc.ExitCode;
             Log.Write("Güncelleme tamamlanamadı (ayrıntı update.log içinde), çıkış kodu " + code);
             updateProc.Dispose(); updateProc = null;
+            updateStatus = "error"; updateError = code == 2 ? "local" : code == 3 ? "net" : "start"; PostUpdateState();
             Balloon(I18n.T("updateTitle"), I18n.T(code == 2 ? "updateLocal" : code == 3 ? "updateNet" : "updateFail"));
         }
         if (DateTime.Now >= saveDue) { saveDue = DateTime.MaxValue; Settings.Save(); }
@@ -617,6 +670,7 @@ class HostContext : ApplicationContext
         watch.Stop(); updateTimer.Stop();
         if (saveDue != DateTime.MaxValue) Settings.Save();
         tray.Visible = false;
+        if (settingsWin != null) { try { settingsWin.Close(); } catch { } }
         session.Dispose();
         petWin.Close();
         Log.Write("Çıkış");

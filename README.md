@@ -1,10 +1,10 @@
 # Alive
 
-Masaüstünde yaşayan canlılar. İlk canlı Tarçın, turuncu tekir bir kedi. Bütün pencerelerin üstünde dolaşır, görev çubuğunu zemin olarak kullanır.
+Masaüstünde yaşayan canlılar. İlk canlı Tarçın, turuncu tekir bir kedi. Bütün pencerelerin üstünde dolaşır, görev çubuğunu zemin olarak kullanır. Ekran kenarlarına tırmanır, tavanda asılı ilerler ve pencerelerin üstüne zıplar.
 
 ## Kurulum
 
-Gerekenler: 64 bit Windows 10/11 ve git. Ek indirme gerekmez, program Windows ile gelen C# derleyicisiyle derlenir.
+Gerekenler: 64 bit Windows 10/11, git ve Microsoft Edge WebView2 Runtime (Windows 11'de kurulu gelir). Program Windows ile gelen C# derleyicisiyle derlenir. İlk derlemede ayar penceresi için WebView2 kitaplığı NuGet'ten indirilir, bu yüzden internet gerekir.
 
 ```powershell
 git clone https://github.com/mew1010/Alive
@@ -28,13 +28,15 @@ Alive\host\bin\Alive.exe --exit
 
 - **Tıklama:** Tarçın mırlar, başının üstünde bir kalp çıkar.
 - **Basılı tutup sürükleme:** Tarçın ensesinden kaldırılır. Ayakları ve kuyruğu sarkar, fareyi oynattıkça sallanır. Bırakınca fırlatıldığı hızla düşer ve ayaklarının üstüne iner.
-- **Sağ tıklama** (Tarçın'a ya da tepsideki kedi simgesine) menüyü açar:
-  - Çağır, uyut ya da uyandır, gizle.
-  - Çizim: yüksek çözünürlük ya da piksel.
+- **Tepsideki kedi simgesine tıklama** ayar penceresini açar:
+  - Maskot ve çizim tarzı: yüksek çözünürlük ya da piksel. Önizlemede seçili canlı dolaşır.
   - Boy: küçük, orta ya da büyük.
   - Hareketlilik: sakin, normal ya da yaramaz.
+  - Davranışlar: kenarlara ve tavana tırmanma, pencerelerin üstüne çıkma. İkisi de kapatılabilir.
   - Dil, Windows ile başlatma, güncelleme.
-- **Tepsi simgesine sol tıklama** Tarçın'ı imlecin üstünden ekrana düşürür.
+- **Sağ tıklama** (Tarçın'a ya da tepsideki simgeye) kısa menüyü açar: ayarlar, çağır, uyut, gizle, Windows ile başlat, güncelle, çıkış.
+- Program zaten açıkken `Alive.exe` yeniden çalıştırılırsa ayar penceresi açılır.
+- **Pencereler:** Tarçın pencerelerin görünen üst kenarlarına zıplar. Pencere taşınınca onunla birlikte gider, kapanınca ya da küçülünce düşer.
 - Tam ekran bir uygulama açıkken, oturum kilitliyken ve ekran kapalıyken Tarçın görünmez. Gece ve siz uzun süre boşta kalınca daha çok uyur.
 
 ## Güncelleme
@@ -53,13 +55,18 @@ Klasör `git clone` ile alınmış olmalıdır, ZIP olarak indirilen kopya günc
   ```
 
   Komut Playwright ister. `pets/cat/hd.png`, `pets/cat/pixel.png` ve `pets/cat/pet.json` dosyalarını yazar.
+- **Ayar sayfası** `ui/settings.html` dosyasıdır. Tarayıcıda sahte veriyle açmak için depo kökünde şunu çalıştırıp `http://localhost:8080/ui/settings.html` adresini açın:
+
+  ```powershell
+  npx http-server .
+  ```
 - **Davranış testleri** Mono ile çalışır:
 
   ```bash
-  mcs host/Brain.cs tests/BrainTest.cs -out:brain-test.exe && mono brain-test.exe
+  mcs -r:System.Drawing.dll host/Brain.cs host/Desktop.cs host/Native.cs tests/BrainTest.cs -out:brain-test.exe && mono brain-test.exe
   ```
 
 ## Bilinen sınırlar
 
 - Yalnız ana ekranda çalışır.
-- Kenarlara tırmanma ve pencerelerin üstüne çıkma sonraki sürümlerde gelecek.
+- Pencerelerin yalnız üst kenarı zemin sayılır; yan kenarlarına tırmanmaz.

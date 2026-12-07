@@ -179,7 +179,7 @@ function zee(ctx, x, y, s, a, c) {
 // Bütün kedi: uzak bacaklar, kuyruk, gövde, uyluk, yakın bacaklar, baş, efektler
 function drawCat(ctx, f, c = CAT_COLORS) {
   ctx.save();
-  if (f.rot) { ctx.translate(f.pivot.x, f.pivot.y); ctx.rotate(f.rot); ctx.translate(-f.pivot.x, -f.pivot.y); }
+  if (f.rot) { const to = f.to || f.pivot; ctx.translate(to.x, to.y); ctx.rotate(f.rot); ctx.translate(-f.pivot.x, -f.pivot.y); }
   if (f.curl) drawCurl(ctx, f, c);
   else {
     const hj = f.hipJoint || P(f.hip.x + 1, f.hip.y + 3), sj = f.shoJoint || P(f.sho.x, f.sho.y + 4);
@@ -348,6 +348,32 @@ const POSES = {
     f.paws = { hn: P(38, GROUND), hf: P(32, GROUND), fn: P(62, GROUND), ff: P(57, GROUND) };
     return f;
   },
+  // Sağdaki duvara tırmanma: yürüme pozu 90° döner, zemin duvar olur (sol duvar için ana program aynalar)
+  climb(t) { return Object.assign(POSES.walk(t), { rot: -Math.PI / 2, pivot: P(48, GROUND), to: P(88, 50) }); },
+  cling(t) { return Object.assign(POSES.stand(t), { rot: -Math.PI / 2, pivot: P(48, GROUND), to: P(88, 50) }); },
+  // Tavandan ön patilerle asılı, el değiştirerek ilerler; tutunma noktası patiler (anchor)
+  hang(t) {
+    const s = Math.sin(t * 2 * Math.PI), c = Math.cos(t * 2 * Math.PI);
+    return {
+      hip: P(47 - s * 1.5, 64), sho: P(50, 40), rh: 12.5, rs: 10.5,
+      shoJoint: P(51, 34), hipJoint: P(48, 67),
+      head: { x: 62, y: 32, rot: -.1, eye: 'open' },
+      paws: { ff: P(46 + s * 4, 10 - Math.max(0, c) * 3), fn: P(58 - s * 4, 10 - Math.max(0, -c) * 3), hf: P(43 + s * 2, 90), hn: P(49 - s * 2, 90) },
+      bend: { h: 1, f: 1 },
+      tail: { base: P(43, 72), seg: 6, angles: [1.75, 1.7 + s * .2, 1.6 + s * .25, 1.5 + s * .3] },
+    };
+  },
+  jump(t) {
+    // sıçrama: gövde öne uzanır, arka bacaklar geride, ön patiler ileride
+    const k = Math.sin(t * 2 * Math.PI) * 1.5;
+    return {
+      hip: P(32, 64), sho: P(60, 54), rh: 12, rs: 11,
+      head: { x: 70, y: 42, rot: -.15, eye: 'wide' },
+      paws: { hn: P(12 + k, 80), hf: P(16 + k, 84), fn: P(82 - k, 50), ff: P(78 - k, 56) },
+      bend: { h: -1, f: -1 },
+      tail: { base: P(23, 60), seg: 5, angles: [2.75, 2.9, 3.0, 2.95] },
+    };
+  },
 };
 
 // Animasyon listesi: kare sayısı, kare hızı, döngü, yürürken yer değiştirme hızı (mantıksal px/sn)
@@ -363,6 +389,10 @@ const ANIMS = {
   held: { frames: 8, fps: 8, loop: true, anchor: [41, 31] },
   fall: { frames: 4, fps: 10, loop: true },
   land: { frames: 4, fps: 14, loop: false },
+  climb: { frames: 8, fps: 14, loop: true, speed: Math.round(WALK_STRIDE / (.6 * 8 / 14)), anchor: [88, 50] },
+  cling: { frames: 12, fps: 8, loop: true, anchor: [88, 50] },
+  hang: { frames: 8, fps: 6, loop: true, speed: 22, anchor: [52, 8] },
+  jump: { frames: 4, fps: 10, loop: true },
 };
 
 // ---- Sprite sayfası ----

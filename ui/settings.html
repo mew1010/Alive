@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alive</title>
+<!--
+  Alive ayar penceresi (Flowers'ın ayar sayfasının görünümü)
+  - Ana program (host/bin/Alive.exe) WebView2 içinde https://app.local/ui/settings.html olarak açar; app.local depo köküdür
+  - Tarayıcıda tek başına açılınca sahte veriyle çalışır (npx http-server . → /ui/settings.html)
+  - Ana programla iletiler (JSON metni):
+      gönderilen: hello / pref {key,v} (style, size, activity, climb, windows, lang, autostart) / call / sleep {v} / hide {v} / updateCheck / updateProgram
+      alınan: init {pet,pets,style,size,activity,climb,windows,lang,langEff,autostart,isolated,version,sleeping,hidden}
+              / state {sleeping,hidden} / lang {eff} / autostart {v} / updateState {version,status,error} (checking / available / installing / latest / error)
+-->
+<style>
+  :root {
+    --bg: #0e1a2b; --panel: #15253a; --panel-2: #1d314b; --line: #2b4463;
+    --text: #eef6fb; --muted: #a9c0d4; --faint: #829db5;
+    --accent: #ff9a3c; --accent-ink: #2a1300; --accent-soft: rgba(255, 154, 60, .13); --track: #2b4463;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: radial-gradient(1100px 520px at 12% -8%, rgba(255, 154, 60, .10), transparent 65%), radial-gradient(900px 500px at 105% 105%, rgba(63, 140, 255, .08), transparent 60%), var(--bg);
+    color: var(--text); min-width: 760px; font: 13px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; user-select: none;
+  }
+  html:not(.ready) body { visibility: hidden; }   /* metinler dile göre doldurulmadan gösterme */
+  h1, h2, p { margin: 0; }
+  button { font: inherit; color: inherit; }
+  button:focus-visible, select:focus-visible { outline: 2px solid var(--muted); outline-offset: 3px; }
+
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 24px; }
+  .brand { font-size: 34px; line-height: 1; font-weight: 750; letter-spacing: -1.1px; color: var(--accent); }
+  .top-right { display: flex; align-items: center; gap: 12px; color: var(--muted); }
+  .top-right select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 6px 7px; cursor: pointer; }
+  .top-right select:hover { border-color: var(--accent); }
+  #version { user-select: text; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; padding: 0 24px 24px; }
+  .card { min-width: 0; border-radius: 20px; padding: 16px; background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 92%, #fff), var(--panel) 60%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 10px 30px rgba(3, 10, 20, .25); }
+  h2 { font-size: 15px; font-weight: 650; margin-bottom: 8px; }
+  .sec + .sec { margin-top: 16px; }
+  .note { color: var(--muted); font-size: 12px; }
+
+  /* Önizleme: masaüstü ve görev çubuğu */
+  .stage { position: relative; height: 230px; border-radius: 14px; overflow: hidden;
+    background: linear-gradient(160deg, #2e5f8a, #1b3550 70%); }
+  .stage::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 30px; background: rgba(12, 20, 32, .88); border-top: 1px solid rgba(255, 255, 255, .08); }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+
+  /* Maskot ve çizim kartları */
+  .choices { display: flex; flex-wrap: wrap; gap: 12px; }
+  .choice { display: flex; align-items: center; gap: 10px; min-width: 150px; padding: 8px 12px 8px 8px; border-radius: 14px; border: 1px solid transparent;
+    background: var(--panel-2); cursor: pointer; text-align: left; transition: transform .15s, background .12s; }
+  .choice:hover { transform: translateY(-2px); }
+  .choice[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(255, 154, 60, .7), 0 8px 22px rgba(255, 154, 60, .22); }
+  .choice[aria-pressed="true"] b { color: var(--accent); }
+  .choice canvas { width: 56px; height: 56px; border-radius: 10px; background: rgba(0, 0, 0, .18); }
+  .choice span { display: block; color: var(--muted); font-size: 12px; }
+  .choice.soon { cursor: default; opacity: .55; }
+  .choice.soon:hover { transform: none; }
+
+  /* Bölümlü seçim */
+  .seg { display: flex; padding: 3px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); }
+  .seg button { flex: 1; padding: 6px 4px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer; }
+  .seg button:hover { color: var(--text); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+
+  .switch-row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 9px; padding: 7px 0; cursor: pointer; }
+  .switch-row input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .switch { flex: none; width: 34px; height: 20px; border-radius: 10px; background: var(--track); position: relative; transition: background .15s; }
+  .switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .15s, background .15s; }
+  .switch-row input:checked + .switch { background: var(--accent); }
+  .switch-row input:checked + .switch::after { transform: translateX(14px); background: var(--accent-ink); }
+  .switch-row input:focus-visible + .switch { outline: 2px solid var(--muted); outline-offset: 3px; }
+  .switch-row.off { opacity: .45; cursor: not-allowed; }
+
+  .actions { display: flex; gap: 8px; }
+  .btn { flex: 1; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); cursor: pointer; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .btn.primary:hover { opacity: .88; }
+  .btn:disabled { opacity: .6; cursor: default; }
+  .link { padding: 5px 12px; border-radius: 99px; border: 1px solid var(--accent); background: transparent; color: var(--accent); font-weight: 600; cursor: pointer; }
+  .link:disabled { opacity: .6; cursor: default; }
+
+  .update-pop { width: 340px; padding: 22px; text-align: center; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, .45); }
+  .update-pop::backdrop { background: rgba(5, 12, 22, .6); }
+  .update-pop b { display: block; font-size: 15px; }
+  .update-pop p { margin-top: 6px; color: var(--muted); font-size: 12px; user-select: text; }
+  .update-pop form { display: flex; justify-content: center; gap: 10px; margin-top: 18px; }
+  .toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 5; max-width: calc(100% - 32px); padding: 16px 28px; pointer-events: none;
+    font-size: 16px; font-weight: 600; background: var(--panel); border: 1px solid var(--accent); border-radius: 14px; box-shadow: 0 20px 60px rgba(0, 0, 0, .45); }
+  .toast:empty { opacity: 0; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1 class="brand">Alive</h1>
+  <div class="top-right">
+    <label><span data-t="lang"></span>
+      <select id="lang"><option value="auto" data-t="langAuto"></option><option value="tr">Türkçe</option><option value="en">English</option></select>
+    </label>
+    <span id="version"></span>
+    <button class="link" id="updateCheck" data-t="updateCheck"></button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="card">
+    <div class="stage"><canvas id="stage"></canvas></div>
+    <div class="sec" style="margin-top:16px">
+      <h2 data-t="mascot"></h2>
+      <div class="choices" id="pets"></div>
+    </div>
+    <div class="sec">
+      <h2 data-t="style"></h2>
+      <div class="choices" id="styles"></div>
+    </div>
+  </section>
+
+  <aside class="card">
+    <div class="sec">
+      <h2 data-t="size"></h2>
+      <div class="seg" id="size"></div>
+    </div>
+    <div class="sec">
+      <h2 data-t="activity"></h2>
+      <div class="seg" id="activity"></div>
+    </div>
+    <div class="sec">
+      <h2 data-t="behavior"></h2>
+      <label class="switch-row"><span data-t="climb"></span><input type="checkbox" id="climb"><span class="switch"></span></label>
+      <label class="switch-row"><span data-t="windows"></span><input type="checkbox" id="windows"><span class="switch"></span></label>
+      <label class="switch-row"><span id="hideLabel"></span><input type="checkbox" id="hide"><span class="switch"></span></label>
+    </div>
+    <div class="sec actions">
+      <button class="btn primary" id="call"></button>
+      <button class="btn" id="sleep"></button>
+    </div>
+    <div class="sec">
+      <h2 data-t="general"></h2>
+      <label class="switch-row" id="autostartRow"><span data-t="autostart"></span><input type="checkbox" id="autostart"><span class="switch"></span></label>
+    </div>
+  </aside>
+</main>
+
+<dialog class="update-pop" id="updatePop" aria-labelledby="updateTitle" aria-describedby="updateDetail">
+  <b id="updateTitle"></b>
+  <p id="updateDetail"></p>
+  <form method="dialog">
+    <button class="btn" value="later" data-t="later"></button>
+    <button class="btn primary" type="button" id="updateProgram"></button>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const host = window.chrome && window.chrome.webview;
+const send = m => { if (host) host.postMessage(JSON.stringify(m)); };
+const state = { pet: 'cat', pets: [], style: 'hd', size: 96, activity: 'normal', climb: true, windows: true, lang: 'auto', autostart: false,
+  version: '', sleeping: false, hidden: false, updateStatus: '', updateVersion: '', updateError: '' };
+
+/* ---------- Dil: i18n/<dil>.json "ui" bölümü ---------- */
+let texts = {}, lang = 'en';
+const t = (k, v = {}) => String(texts[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => v[n] ?? '');
+async function setLang(code) {
+  lang = code === 'tr' ? 'tr' : 'en';
+  document.documentElement.lang = lang;
+  texts = (await (await fetch('../i18n/' + lang + '.json', { cache: 'no-store' })).json()).ui;
+  render();
+}
+const petName = () => { const p = state.pets.find(p => p.id === state.pet); return p ? (p.name[lang] || p.name.en) : ''; };
+
+/* ---------- Sprite sayfaları: pets/<id>/pet.json ---------- */
+const defs = {};
+async function loadPet(id) {
+  if (defs[id]) return defs[id];
+  const def = await (await fetch('../pets/' + id + '/pet.json')).json();
+  def.images = {};
+  await Promise.all(Object.entries(def.styles).map(([s, v]) => new Promise(ok => { const img = new Image(); img.onload = ok; img.onerror = ok; img.src = '../pets/' + id + '/' + v.file; def.images[s] = img; })));
+  return defs[id] = def;
+}
+// Bir kareyi tuvale çizer; x, y ayakların yeri (CSS px), h hücre boyu
+function drawFrame(ctx, def, style, anim, i, x, y, h, dir) {
+  const a = def.anims[anim], st = def.styles[style] || def.styles.hd, img = def.images[style] || def.images.hd;
+  const k = h / def.logical;
+  ctx.save();
+  ctx.imageSmoothingEnabled = style !== 'pixel';
+  ctx.translate(Math.round(x), Math.round(y));
+  if (dir < 0) ctx.scale(-1, 1);
+  ctx.drawImage(img, (i % a.frames) * st.cell, a.row * st.cell, st.cell, st.cell, -def.feet[0] * k, -def.feet[1] * k, h, h);
+  ctx.restore();
+}
+
+/* ---------- Önizleme: görev çubuğunda dolaşan seçili canlı ---------- */
+const SCRIPT = [['walk', 4], ['sit', 3], ['groom', 2.5], ['walk', 3], ['stretch', 1.5], ['run', 1.6], ['sleep', 4], ['purr', 1.25], ['stand', 1.5]];
+const scene = { x: 120, dir: 1, step: 0, t: 0, last: 0 };
+function tick(now) {
+  const cv = $('stage'), def = defs[state.pet];
+  const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const dt = Math.min(.1, (now - scene.last) / 1000 || 0); scene.last = now;
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  if (def) {
+    const [anim, dur] = SCRIPT[scene.step], a = def.anims[anim], size = state.size * 1.15;
+    scene.t += dt;
+    if (a.speed) {
+      scene.x += scene.dir * a.speed * (size / def.logical) * dt;
+      if (scene.x > w - 50) { scene.x = w - 50; scene.dir = -1; } else if (scene.x < 50) { scene.x = 50; scene.dir = 1; }
+    }
+    const n = Math.floor(scene.t * a.fps), frame = a.loop ? n % a.frames : Math.min(n, a.frames - 1);
+    drawFrame(ctx, def, state.style, anim, frame, scene.x, h - 30, size, scene.dir);
+    if (scene.t >= dur) { scene.t = 0; scene.step = (scene.step + 1) % SCRIPT.length; if (Math.random() < .5) scene.dir = -scene.dir; }
+  }
+  requestAnimationFrame(tick);
+}
+
+// Kart üstünde küçük, duran resim
+function thumb(def, style, anim = 'sit', frame = 0) {
+  const cv = document.createElement('canvas'), k = devicePixelRatio || 1;
+  cv.width = cv.height = 56 * k;
+  const ctx = cv.getContext('2d'); ctx.scale(k, k);
+  drawFrame(ctx, def, style, anim, frame, 28, 54, 60, 1);
+  return cv;
+}
+
+/* ---------- Arayüz ---------- */
+function choice(on, title, sub, canvas, click) {
+  const b = document.createElement('button');
+  b.className = 'choice'; b.setAttribute('aria-pressed', on);
+  if (canvas) b.append(canvas);
+  const d = document.createElement('div');
+  d.append(Object.assign(document.createElement('b'), { textContent: title }), Object.assign(document.createElement('span'), { textContent: sub }));
+  b.append(d);
+  if (click) b.onclick = click; else { b.classList.add('soon'); b.disabled = true; }
+  return b;
+}
+function seg(id, values, key) {
+  $(id).replaceChildren(...values.map(v => {
+    const b = Object.assign(document.createElement('button'), { textContent: t(key + '_' + v) });
+    b.setAttribute('aria-pressed', state[key] === v);
+    b.onclick = () => { state[key] = v; send({ t: 'pref', key, v }); render(); };
+    return b;
+  }));
+}
+function render() {
+  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
+  const def = defs[state.pet];
+  $('pets').replaceChildren(...state.pets.map(p => choice(p.id === state.pet, p.name[lang] || p.name.en, t('pet_' + p.id), defs[p.id] && thumb(defs[p.id], state.style),
+    () => {})), choice(false, t('soon'), t('soonNote'), null, null));
+  $('styles').replaceChildren(...(def ? Object.keys(def.styles) : []).map(s =>
+    choice(s === state.style, t('style_' + s), t('styleNote_' + s), thumb(def, s, 'stand'), () => { state.style = s; send({ t: 'pref', key: 'style', v: s }); render(); })));
+  seg('size', [64, 80, 96], 'size');
+  seg('activity', ['calm', 'normal', 'playful'], 'activity');
+  $('climb').checked = state.climb; $('windows').checked = state.windows; $('hide').checked = state.hidden;
+  $('hideLabel').textContent = t('hide', { name: petName() });
+  $('call').textContent = t('call', { name: petName() });
+  $('sleep').textContent = t(state.sleeping ? 'wake' : 'sleep', { name: petName() });
+  $('autostart').checked = state.autostart;
+  $('autostartRow').classList.toggle('off', !!state.isolated);
+  $('autostart').disabled = !!state.isolated;
+  $('lang').value = ['tr', 'en'].includes(state.lang) ? state.lang : 'auto';
+  $('version').textContent = t('version', { version: state.version });
+  showUpdate();
+}
+for (const k of ['climb', 'windows']) $(k).onchange = e => { state[k] = e.target.checked; send({ t: 'pref', key: k, v: state[k] ? 1 : 0 }); };
+$('hide').onchange = e => { state.hidden = e.target.checked; send({ t: 'hide', v: state.hidden ? 1 : 0 }); };
+$('autostart').onchange = e => send({ t: 'pref', key: 'autostart', v: e.target.checked ? 1 : 0 });
+$('call').onclick = () => { state.hidden = false; send({ t: 'call' }); render(); };
+$('sleep').onclick = () => { state.sleeping = !state.sleeping; send({ t: 'sleep', v: state.sleeping ? 1 : 0 }); render(); };
+$('lang').onchange = e => { state.lang = e.target.value; send({ t: 'pref', key: 'lang', v: state.lang }); };
+
+/* ---------- Güncelleme: durum ana programdan gelir ---------- */
+function showUpdate() {
+  const s = state.updateStatus, busy = s === 'installing', failed = s === 'error';
+  $('updateCheck').disabled = busy || s === 'checking';
+  $('updateCheck').textContent = t(s === 'checking' ? 'updateChecking' : 'updateCheck');
+  $('updateTitle').textContent = t(failed ? 'updateFailedTitle' : 'updateAvailable');
+  $('updateDetail').textContent = busy ? t('updateInstalling') : failed ? t({ local: 'updateFailedLocal', net: 'updateFailedNet' }[state.updateError] || 'updateFailed') : t('updateVersion', { version: state.updateVersion });
+  $('updateProgram').disabled = busy;
+  $('updateProgram').textContent = t(busy ? 'updateWorking' : failed ? 'updateRetry' : 'updateProgram');
+}
+$('updateCheck').onclick = () => send({ t: 'updateCheck' });
+$('updateProgram').onclick = () => send({ t: 'updateProgram' });
+let toastTimer;
+function toast(text) { $('toast').textContent = text; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').textContent = ''; }, 3500); }
+
+function onHost(m) {
+  if (m.t === 'init') {
+    Object.assign(state, m);
+    Promise.all(state.pets.map(p => loadPet(p.id))).then(() => setLang(m.langEff)).then(() => document.documentElement.classList.add('ready'));
+  } else if (m.t === 'state') { state.sleeping = !!m.sleeping; state.hidden = !!m.hidden; render(); }
+  else if (m.t === 'lang') setLang(m.eff);
+  else if (m.t === 'autostart') { state.autostart = !!m.v; render(); }
+  else if (m.t === 'updateState') {
+    const before = state.updateStatus, wasChecking = before === 'checking';
+    state.updateVersion = String(m.version || ''); state.updateStatus = m.status || ''; state.updateError = m.error || '';
+    showUpdate();
+    const offer = state.updateVersion && ['available', 'installing', 'error'].includes(state.updateStatus) && !(state.updateStatus === 'error' && state.updateError === 'check');
+    if (!offer) { if ($('updatePop').open) $('updatePop').close(); }
+    else if (!$('updatePop').open && before !== state.updateStatus) $('updatePop').showModal();
+    if (wasChecking && state.updateStatus === 'latest') toast(t('updateLatest', { version: state.updateVersion }));
+    else if (wasChecking && state.updateStatus === 'error' && state.updateError === 'check') toast(t('updateCheckFailed'));
+  }
+}
+
+if (host) { host.addEventListener('message', e => onHost(JSON.parse(e.data))); send({ t: 'hello' }); }
+else onHost({ t: 'init', pet: 'cat', pets: [{ id: 'cat', name: { tr: 'Tarçın', en: 'Tarçın' } }], style: 'hd', size: 96, activity: 'normal', climb: true, windows: true,
+  lang: 'auto', langEff: navigator.language.startsWith('tr') ? 'tr' : 'en', autostart: true, version: '0.0.0', sleeping: false, hidden: false });   // tarayıcıda sahte veri
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

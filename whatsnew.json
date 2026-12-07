@@ -1,7 +1,26 @@
 {
   "0.1.0": {
     "major": true,
-    "tr": ["Tarçın geldi: görev çubuğunda dolaşır, oturur, yalanır, uyur", "Tıklayınca mırlar, sürükleyince ensesinden kaldırılır"],
-    "en": ["Meet Tarçın: walks on the taskbar, sits, grooms and sleeps", "Click to make it purr, drag to pick it up by the scruff"]
+    "tr": [
+      "Tarçın geldi: görev çubuğunda dolaşır, oturur, yalanır, uyur",
+      "Tıklayınca mırlar, sürükleyince ensesinden kaldırılır"
+    ],
+    "en": [
+      "Meet Tarçın: walks on the taskbar, sits, grooms and sleeps",
+      "Click to make it purr, drag to pick it up by the scruff"
+    ]
+  },
+  "0.2.0": {
+    "major": true,
+    "tr": [
+      "Ayar penceresi: maskot, çizim tarzı, boy, hareketlilik ve davranışlar; tepsideki kedi simgesine tıklayınca açılır",
+      "Tarçın ekran kenarlarına tırmanır, tavanda asılı ilerler",
+      "Pencerelerin üstüne zıplar; pencere taşınınca onunla gider, kapanınca düşer"
+    ],
+    "en": [
+      "Settings window: mascot, art style, size, activity and behaviors; click the cat icon in the tray",
+      "Tarçın climbs the screen edges and hangs from the ceiling",
+      "Jumps onto windows, rides along when they move and falls when they close"
+    ]
   }
 }

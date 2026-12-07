@@ -146,7 +146,8 @@ class PetWindow : Form
     double last;
     bool pressed, dragging;
     Point downAt;
-    int topmostTick;
+    int topmostTick, ledgeTick;
+    List<Ledge> ledges = new List<Ledge>();
     public Func<bool> Hidden;                           // program kediyi gizlemek istiyor (elle, kilit, tam ekran)
     public ContextMenuStrip PopupMenu;
 
@@ -223,7 +224,11 @@ class PetWindow : Form
             pet.Grab(c.X, c.Y);
         }
         if (dragging) pet.Drag(c.X, c.Y, dt);
-        pet.Update(dt, CurrentWorld());
+        World w = CurrentWorld();
+        // pencere kenarları 150 ms'de bir okunur
+        if (++ledgeTick >= 5) { ledgeTick = 0; ledges = pet.CanUseWindows ? Desktop.Ledges(Screen.PrimaryScreen.WorkingArea, 120 * pet.Scale, 110 * pet.Scale) : new List<Ledge>(); }
+        w.Ledges = ledges;
+        pet.Update(dt, w);
         Render();
         // görev çubuğuna tıklanınca o öne geçer; kedi yeniden en üste alınır
         if (++topmostTick >= 60)

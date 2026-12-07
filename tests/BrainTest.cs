@@ -1,4 +1,4 @@
-// Aklın küçük testleri: mcs host/Brain.cs tests/BrainTest.cs -out:brain-test.exe && mono brain-test.exe
+// Aklın küçük testleri: mcs -r:System.Drawing.dll host/Brain.cs host/Desktop.cs host/Native.cs tests/BrainTest.cs -out:brain-test.exe && mono brain-test.exe
 using System;
 using System.Collections.Generic;
 
@@ -15,6 +15,9 @@ static class BrainTest
         a("stand", 12, 8, true, 0); a("walk", 8, 10, true, 33); a("run", 6, 14, true, 120); a("sit", 12, 6, true, 0);
         a("groom", 8, 8, true, 0); a("stretch", 12, 8, false, 0); a("sleep", 12, 4, true, 0); a("purr", 10, 8, false, 0);
         a("held", 8, 8, true, 0); a("fall", 4, 10, true, 0); a("land", 4, 14, false, 0);
+        a("jump", 4, 10, true, 0); a("climb", 8, 14, true, 47); a("cling", 12, 8, true, 0); a("hang", 8, 6, true, 22);
+        d["climb"].AnchorX = d["cling"].AnchorX = 88; d["climb"].AnchorY = d["cling"].AnchorY = 50;
+        d["hang"].AnchorX = 52; d["hang"].AnchorY = 8;
         d["held"].AnchorX = 41; d["held"].AnchorY = 31;
         return d;
     }
@@ -70,6 +73,50 @@ static class BrainTest
         Check(p.State == PetState.Sleep, "uyutulunca uyur");
         p.SetSleep(false);
         Check(p.State == PetState.Stretch, "uyanınca gerinir");
+
+        // uzun gezinti: tırmanır, tavana asılır, pencerelere çıkar; hep alanın içinde kalır
+        var wl = new World(0, 0, 1920, 1032);
+        wl.Ledges.Add(new Ledge(7, 300, 1100, 700));
+        var q = new Pet(Anims(), 3);
+        q.Activity = 1.6;
+        q.Call(600, wl);
+        var seen = new HashSet<PetState>();
+        bool onLedge = false, floating = false, outside = false;
+        for (int i = 0; i < 30 * 3600; i++)
+        {
+            q.Update(1 / 30.0, wl);
+            seen.Add(q.State);
+            if (q.OnGround && q.On == 7) { onLedge = true; if (q.Y != 700) floating = true; }
+            if (q.OnGround && q.On == 0 && q.Y != wl.Floor) floating = true;
+            if (q.X < wl.Left - 1 || q.X > wl.Right + 1 || q.Y < wl.Top - 1 || q.Y > wl.Floor + 1) outside = true;
+        }
+        Check(seen.Contains(PetState.Climb) && seen.Contains(PetState.Cling), "duvara tırmanır");
+        Check(seen.Contains(PetState.Hang), "tavana asılır");
+        Check(onLedge, "pencerenin üstüne çıkar");
+        Check(!floating, "yerdeyken hep bir kenarın üstündedir");
+        Check(!outside, "alanın dışına çıkmaz");
+
+        // pencere taşınınca kedi de taşınır; pencere kapanınca düşer
+        var r = new Pet(Anims(), 5);
+        var wr = new World(0, 0, 1920, 1032);
+        wr.Ledges.Add(new Ledge(9, 400, 1000, 600));
+        r.Call(700, wr);
+        for (int i = 0; i < 60 && r.On != 9; i++) r.Update(1 / 30.0, wr);
+        Check(r.On == 9 && r.Y == 600, "üstten düşünce pencereye konar");
+        r.SetSleep(true);
+        double before = r.X;
+        wr.Ledges[0] = new Ledge(9, 450, 1050, 550);
+        r.Update(1 / 30.0, wr);
+        Check(r.Y == 550 && Math.Abs(r.X - before - 50) < 0.01, "pencereyle birlikte taşınır");
+        wr.Ledges.Clear();
+        r.Update(1 / 30.0, wr);
+        Check(r.State == PetState.Fall, "pencere kapanınca düşer");
+        Run(r, wr, 2);
+        Check(r.Y == wr.Floor, "görev çubuğuna iner");
+
+        // pencere kenarının örtülen kısmı çıkarılır
+        var vis = Desktop.Visible(100, 900, 300, new List<System.Drawing.Rectangle> { System.Drawing.Rectangle.FromLTRB(400, 200, 600, 500), System.Drawing.Rectangle.FromLTRB(0, 310, 2000, 600) });
+        Check(vis.Count == 2 && vis[0][1] == 400 && vis[1][0] == 600, "örtülen kenar parçalanır");
 
         Console.WriteLine(fails == 0 ? "Tüm testler geçti" : fails + " test başarısız");
         return fails == 0 ? 0 : 1;
