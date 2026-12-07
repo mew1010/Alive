@@ -18,16 +18,12 @@
     }
   },
   "coats": [
-    "orange",
-    "gray",
-    "black",
-    "cream",
+    "mainecoon",
     "sphynx",
     "angora",
     "van",
     "siamese",
     "british",
-    "mainecoon",
     "tuxedo"
   ],
   "anims": {
@@ -83,7 +79,7 @@
     },
     "held": {
       "row": 8,
-      "frames": 8,
+      "frames": 9,
       "fps": 8,
       "loop": true,
       "anchor": [

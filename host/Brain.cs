@@ -47,6 +47,8 @@ class Pet
     public bool Drowsy;                                 // gece ya da kullanıcı uzun süredir boşta: daha çok uyur
     public bool CanUseWindows = true;
     public double Angle, AngVel;                        // tutulurken sallanma (radyan, saat yönü +) ve açısal hız
+    public double Limb;                                 // tutulurken bacak ve kuyruğun gövdeye göre sapması (radyan, saat yönü +)
+    double limbW, limbV;                                // bacakların dünyaya göre açısı ve hızı (yay-sönüm)
     public long On;                                     // üstünde durduğu kenar (0 = görev çubuğu)
     double onX1;                                        // o kenarın son görülen sol ucu: pencere taşınınca kedi de taşınır
     double holdVx, holdVy, lastHx, lastHy;
@@ -73,6 +75,11 @@ class Pet
         get
         {
             AnimInfo a = Anims[Anim];
+            if (State == PetState.Held)                 // kareler sapmaya göre dizili: ortadaki dik sarkar
+            {
+                int m = a.Frames / 2;
+                return m + (int)Math.Round(Math.Max(-1, Math.Min(1, Limb * Dir / LimbMax)) * m);
+            }
             int n = (int)(T * a.Fps);
             return a.Loop ? n % a.Frames : Math.Min(n, a.Frames - 1);
         }
@@ -351,8 +358,11 @@ class Pet
 
     // Sarkaç: kedi enseden asılı bir kütle. Kütle merkezi Verlet ile yerçekimine ve hava/eklem sönümüne göre ilerler,
     // sonra elden sabit uzaklığa çekilir; el hızlanınca gövde geride kalır, el durunca birkaç kez gidip gelir.
-    // Kedi boyuna göre gerçek yerçekimi (≈64 mantıksal px ≈ 45 cm) ve kol boyu: salınım ≈ 1.1 sn.
-    const double SwingG = 1400, SwingL = 42, SwingDamp = 1.5, SwingMax = 1.1;
+    // Kedi boyuna göre gerçek yerçekimi (≈64 mantıksal px ≈ 45 cm) ve kol boyu: salınım ≈ 1.1 sn. Kedi gövdesini
+    // gergin tutar ve tutan el de salınımı yutar; bu yüzden sönüm güçlüdür, el durunca bir iki kez gidip gelir.
+    // Bacaklar ve kuyruk gevşek sarkar: yerçekimine doğru dönmeye çalışırlar, gövdenin hareketini gecikmeyle izlerler.
+    const double SwingG = 1400, SwingL = 42, SwingDamp = 4.5, SwingMax = 0.7;
+    const double LimbHang = 0.6, LimbW = 7, LimbZeta = 0.3, LimbMax = 0.5;
     void Swing(double dt)
     {
         int n = Math.Max(1, (int)Math.Ceiling(dt / 0.004));
@@ -374,7 +384,11 @@ class Pet
             }
             else { comX = hx + dx / d * L; comY = hy + dy / d * L; }
             Angle = a;
+            double target = Angle * (1 - LimbHang);     // gövdeyle dünya dikeyi arasında
+            limbV += (LimbW * LimbW * (target - limbW) - 2 * LimbZeta * LimbW * limbV) * h;
+            limbW += limbV * h;
         }
+        Limb = limbW - Angle;
         handX = X; handY = Y;
         AngVel = dt > 0 ? (Angle - before) / dt : 0;
     }
@@ -386,7 +400,7 @@ class Pet
         forcedSleep = false;
         Enter(PetState.Held, 0);
         X = lastHx = handX = x; Y = lastHy = handY = y;
-        holdVx = holdVy = 0; Angle = 0; AngVel = 0;
+        holdVx = holdVy = 0; Angle = 0; AngVel = 0; Limb = limbW = limbV = 0;
         comX = comPx = x; comY = comPy = y + SwingL * S;
     }
 
@@ -406,7 +420,7 @@ class Pet
         Vx = Math.Max(-max, Math.Min(max, holdVx));
         Vy = Math.Max(-max, Math.Min(max, holdVy));
         Reanchor("held", "stand");
-        Angle = AngVel = 0;
+        Angle = AngVel = Limb = 0;
         On = -1;
         Enter(PetState.Fall, 0);
     }

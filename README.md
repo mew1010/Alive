@@ -1,6 +1,6 @@
 # Alive
 
-Masaüstünde yaşayan canlılar. İlk canlı Tarçın, turuncu tekir bir kedi. Bütün pencerelerin üstünde dolaşır, görev çubuğunu zemin olarak kullanır. Pencerelerin üstüne zıplar, kenarlarından aşağı bakar.
+Masaüstünde yaşayan canlılar. İlk canlı Tarçın, yedi cinsten birini seçebileceğiniz bir kedi. Bütün pencerelerin üstünde dolaşır, görev çubuğunu zemin olarak kullanır. Pencerelerin üstüne zıplar, kenarlarından aşağı bakar.
 
 ## Kurulum
 
@@ -30,7 +30,7 @@ Alive\host\bin\Alive.exe --exit
 - **Basılı tutup sürükleme:** Tarçın ensesinden kaldırılır. Ayakları ve kuyruğu sarkar, fareyi oynattıkça sarkaç gibi sallanır. Bırakınca fırlatıldığı hızla düşer ve ayaklarının üstüne iner.
 - **Tepsideki kedi simgesine tıklama** ayar penceresini açar:
   - Maskot ve çizim tarzı: piksel (varsayılan) ya da yüksek çözünürlük. Önizlemede seçili canlı dolaşır.
-  - Cins ve tüy: turuncu, gri, siyah ya da krem tekir; Sfenks, Ankara kedisi, Van kedisi, Siyam, British Shorthair, Maine Coon ya da smokin (tuxedo). Her cinsin kendi yapısı, tüy uzunluğu, deseni ve göz rengi var.
+  - Cins: Maine Coon (varsayılan), Sfenks, Ankara kedisi, Van kedisi, Siyam, British Shorthair ya da smokin (tuxedo). Her cinsin kendi yapısı, tüy uzunluğu, deseni ve göz rengi var.
   - Boy: küçük, orta ya da büyük.
   - Hareketlilik: sakin, normal ya da yaramaz.
   - Davranış: pencerelerin üstüne çıkma (kapatılabilir).

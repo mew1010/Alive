@@ -115,7 +115,7 @@ static class Settings
     static readonly string FilePath = Path.Combine(Log.DataDir, "settings.json");
     public static string Pet = "cat";
     public static string Style = "pixel";               // "pixel" piksel (varsayılan), "hd" yüksek çözünürlük
-    public static string Coat = "orange";               // tüy rengi: pet.json "coats" listesinden
+    public static string Coat = "mainecoon";            // cins: pet.json "coats" listesinden
     public static int Size = 132;                       // mantıksal px: 78 küçük, 104 orta, 132 büyük
     public static string Activity = "normal";           // calm, normal, playful
     public static bool Windows = true;   // pencerelerin üstüne çıkma
@@ -139,7 +139,7 @@ static class Settings
             // 0.5.0 ile varsayılan piksel oldu: eski sürümün kaydettiği tarz (çoğunlukla eski varsayılan hd) okunmaz
             bool v2 = root.TryGetValue("version", out v) && v is int && (int)v >= 2;
             if (v2 && root.TryGetValue("style", out v) && Array.IndexOf(Styles, v as string) >= 0) Style = (string)v;
-            if (root.TryGetValue("coat", out v) && v is string) Coat = (string)v;   // canlının listesinde yoksa ilk renk kullanılır
+            if (root.TryGetValue("coat", out v) && v is string) Coat = (string)v;   // canlının listesinde yoksa ilk cins kullanılır
             if (root.TryGetValue("size", out v) && v is int)
             {
                 int n = (int)v, old = Array.IndexOf(new[] { 64, 80, 96 }, n);   // 0.3.0 öncesi boylar
@@ -367,7 +367,7 @@ class HostContext : ApplicationContext
         {
             case "hello":
                 Post("t", "init", "pet", def.Id, "pets", new[] { Json.Obj("id", def.Id, "name", def.Name) },
-                    "style", Settings.Style, "coat", Settings.Coat, "coats", def.Coats, "size", Settings.Size, "activity", Settings.Activity, "windows", Settings.Windows,
+                    "style", Settings.Style, "coat", def.Coats.Contains(Settings.Coat) ? Settings.Coat : def.Coats[0], "coats", def.Coats, "size", Settings.Size, "activity", Settings.Activity, "windows", Settings.Windows,
                     "lang", Settings.Lang, "langEff", I18n.Code, "autostart", IsAutoStart(), "isolated", InstallProfile.Isolated,
                     "version", CurrentVersion(), "sleeping", petWin.Pet.Sleeping, "hidden", manualHide);
                 if (updateStatus != "") PostUpdateState();

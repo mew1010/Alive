@@ -14,7 +14,7 @@ static class BrainTest
         { d[n] = new AnimInfo { Frames = f, Fps = fps, Loop = loop, Speed = sp }; };
         a("stand", 12, 8, true, 0); a("walk", 12, 14, true, 38); a("run", 8, 16, true, 150); a("sit", 12, 6, true, 0);
         a("groom", 8, 8, true, 0); a("stretch", 12, 8, false, 0); a("sleep", 12, 4, true, 0); a("purr", 10, 8, false, 0);
-        a("held", 8, 8, true, 0); a("fall", 4, 10, true, 0); a("land", 4, 14, false, 0);
+        a("held", 9, 8, true, 0); a("fall", 4, 10, true, 0); a("land", 4, 14, false, 0);
         a("jump", 4, 10, true, 0);
         a("watch", 8, 6, true, 0); a("peek", 8, 6, true, 0);
         a("pounce", 18, 12, false, 0); a("knead", 8, 6, true, 0); a("yawn", 14, 8, false, 0); a("tailchase", 8, 12, true, 0);
@@ -45,12 +45,13 @@ static class BrainTest
         p.Grab(800, 400);
         Check(p.State == PetState.Held, "tutulur");
         for (int i = 1; i <= 10; i++) { p.Drag(800 + i * 30, 400, 1 / 30.0); p.Update(1 / 30.0, w); }
-        Check(p.Angle > 0, "sağa çekilince geride sallanır " + p.Angle);
+        Check(p.Angle > 0 && p.Angle <= 0.7, "sağa çekilince geride sallanır " + p.Angle);
+        Check(p.Limb < 0 && p.Frame != 4, "bacaklar ve kuyruk dikeye doğru sarkar " + p.Limb + " kare " + p.Frame);
         // el durunca gidip gelir ve yavaşça durulur
         double minA = 0, maxLate = 0;
         for (int i = 0; i < 30 * 4; i++) { p.Drag(1100, 400, 1 / 30.0); p.Update(1 / 30.0, w); minA = Math.Min(minA, p.Angle); if (i > 90) maxLate = Math.Max(maxLate, Math.Abs(p.Angle)); }
-        Check(minA < -0.1, "el durunca öbür yana salınır " + minA);
-        Check(maxLate < 0.15, "salınım söner " + maxLate);
+        Check(minA < -0.05, "el durunca öbür yana salınır " + minA);
+        Check(maxLate < 0.02 && p.Frame == 4, "salınım söner " + maxLate);
         p.Release();
         Check(p.State == PetState.Fall && p.Vx > 0, "bırakınca fırlar");
         Run(p, w, 3);

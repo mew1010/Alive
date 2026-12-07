@@ -146,5 +146,17 @@
       "Kneads with its paws while sitting, and gives a big yawn and a lip lick after waking up",
       "When playful it chases its own tail, then sits down as if dizzy"
     ]
+  },
+  "0.7.1": {
+    "tr": [
+      "Renkler kaldırıldı, yalnızca cinsler kaldı; varsayılan cins Maine Coon",
+      "Yüz profili yeniden çizildi: burun, ağız ve çene tek doğal bir hat",
+      "Tutunca sallanma daha sakin ve sönümlü; bacaklar ve kuyruk sarkar, sallanmayı gecikmeyle izler"
+    ],
+    "en": [
+      "Colors removed, only breeds remain; the default breed is Maine Coon",
+      "Redrawn face profile: nose, mouth and chin form one natural line",
+      "Calmer, damped swing when held; legs and tail hang and follow the swing with a lag"
+    ]
   }
 }

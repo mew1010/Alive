@@ -166,7 +166,7 @@
 const $ = id => document.getElementById(id);
 const host = window.chrome && window.chrome.webview;
 const send = m => { if (host) host.postMessage(JSON.stringify(m)); };
-const state = { pet: 'cat', pets: [], style: 'pixel', coat: 'orange', coats: [], size: 132, activity: 'normal', windows: true, lang: 'auto', autostart: false,
+const state = { pet: 'cat', pets: [], style: 'pixel', coat: 'mainecoon', coats: [], size: 132, activity: 'normal', windows: true, lang: 'auto', autostart: false,
   version: '', sleeping: false, hidden: false, updateStatus: '', updateVersion: '', updateError: '' };
 
 /* ---------- Dil: i18n/<dil>.json "ui" bölümü ---------- */
@@ -325,7 +325,7 @@ function onHost(m) {
 }
 
 if (host) { host.addEventListener('message', e => onHost(JSON.parse(e.data))); send({ t: 'hello' }); }
-else onHost({ t: 'init', pet: 'cat', pets: [{ id: 'cat', name: { tr: 'Tarçın', en: 'Tarçın' } }], style: 'pixel', coat: 'orange', size: 132, activity: 'normal', windows: true,
+else onHost({ t: 'init', pet: 'cat', pets: [{ id: 'cat', name: { tr: 'Tarçın', en: 'Tarçın' } }], style: 'pixel', coat: 'mainecoon', size: 132, activity: 'normal', windows: true,
   lang: 'auto', langEff: navigator.language.startsWith('tr') ? 'tr' : 'en', autostart: true, version: '0.0.0', sleeping: false, hidden: false });   // tarayıcıda sahte veri
 requestAnimationFrame(tick);
 </script>
