@@ -31,6 +31,7 @@ try {
     if ($code -ne 0) {
         $pullFail = if ($out -match 'would be overwritten|Not possible to fast-forward|unmerged files|not concluded your merge') { 2 } else { 3 }
         Write-Step "Güncelleme alınamadı, eldeki sürümle devam: $($out.Trim())"
+        if ($pullFail -eq 2) { Write-Step "git status: $((git status --porcelain --branch 2>&1 | ForEach-Object { "$_" }) -join ' | ')" }
     }
     $changed = $before -ne (git rev-parse HEAD)
 
