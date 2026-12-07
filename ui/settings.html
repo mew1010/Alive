@@ -162,7 +162,7 @@
 const $ = id => document.getElementById(id);
 const host = window.chrome && window.chrome.webview;
 const send = m => { if (host) host.postMessage(JSON.stringify(m)); };
-const state = { pet: 'cat', pets: [], style: 'hd', size: 96, activity: 'normal', climb: true, windows: true, lang: 'auto', autostart: false,
+const state = { pet: 'cat', pets: [], style: 'hd', size: 132, activity: 'normal', climb: true, windows: true, lang: 'auto', autostart: false,
   version: '', sleeping: false, hidden: false, updateStatus: '', updateVersion: '', updateError: '' };
 
 /* ---------- Dil: i18n/<dil>.json "ui" bölümü ---------- */
@@ -208,7 +208,7 @@ function tick(now) {
   const ctx = cv.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
   if (def) {
-    const [anim, dur] = SCRIPT[scene.step], a = def.anims[anim], size = state.size * 1.15;
+    const [anim, dur] = SCRIPT[scene.step], a = def.anims[anim], size = state.size;
     scene.t += dt;
     if (a.speed) {
       scene.x += scene.dir * a.speed * (size / def.logical) * dt;
@@ -256,7 +256,7 @@ function render() {
     () => {})), choice(false, t('soon'), t('soonNote'), null, null));
   $('styles').replaceChildren(...(def ? Object.keys(def.styles) : []).map(s =>
     choice(s === state.style, t('style_' + s), t('styleNote_' + s), thumb(def, s, 'stand'), () => { state.style = s; send({ t: 'pref', key: 'style', v: s }); render(); })));
-  seg('size', [64, 80, 96], 'size');
+  seg('size', [78, 104, 132], 'size');
   seg('activity', ['calm', 'normal', 'playful'], 'activity');
   $('climb').checked = state.climb; $('windows').checked = state.windows; $('hide').checked = state.hidden;
   $('hideLabel').textContent = t('hide', { name: petName() });
@@ -311,7 +311,7 @@ function onHost(m) {
 }
 
 if (host) { host.addEventListener('message', e => onHost(JSON.parse(e.data))); send({ t: 'hello' }); }
-else onHost({ t: 'init', pet: 'cat', pets: [{ id: 'cat', name: { tr: 'Tarçın', en: 'Tarçın' } }], style: 'hd', size: 96, activity: 'normal', climb: true, windows: true,
+else onHost({ t: 'init', pet: 'cat', pets: [{ id: 'cat', name: { tr: 'Tarçın', en: 'Tarçın' } }], style: 'hd', size: 132, activity: 'normal', climb: true, windows: true,
   lang: 'auto', langEff: navigator.language.startsWith('tr') ? 'tr' : 'en', autostart: true, version: '0.0.0', sleeping: false, hidden: false });   // tarayıcıda sahte veri
 requestAnimationFrame(tick);
 </script>

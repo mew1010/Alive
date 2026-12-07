@@ -115,17 +115,17 @@ static class Settings
     static readonly string FilePath = Path.Combine(Log.DataDir, "settings.json");
     public static string Pet = "cat";
     public static string Style = "hd";                  // "hd" yüksek çözünürlük, "pixel" piksel
-    public static int Size = 96;                        // mantıksal px: 64 küçük, 80 orta, 96 büyük
+    public static int Size = 132;                       // mantıksal px: 78 küçük, 104 orta, 132 büyük
     public static string Activity = "normal";           // calm, normal, playful
     public static bool Climb = true, Windows = true;   // kenarlara tırmanma, pencerelerin üstüne çıkma
     public static string Lang = "auto";
     public static string SeenVersion = "";              // yenilikleri gösterilmiş son sürüm (boşsa ilk kurulum)
 
     public static readonly string[] Styles = { "hd", "pixel" };
-    public static readonly int[] Sizes = { 64, 80, 96 };
+    public static readonly int[] Sizes = { 78, 104, 132 };
     public static readonly string[] Activities = { "calm", "normal", "playful" };
 
-    public static double ActivityFactor { get { return Activity == "calm" ? 0.6 : Activity == "playful" ? 1.6 : 1; } }
+    public static double ActivityFactor { get { return Activity == "calm" ? 1.3 : Activity == "playful" ? 3.2 : 2; } }
 
     public static void Load()
     {
@@ -136,7 +136,12 @@ static class Settings
             if (root == null) return;
             object v;
             if (root.TryGetValue("style", out v) && Array.IndexOf(Styles, v as string) >= 0) Style = (string)v;
-            if (root.TryGetValue("size", out v) && v is int && Array.IndexOf(Sizes, (int)v) >= 0) Size = (int)v;
+            if (root.TryGetValue("size", out v) && v is int)
+            {
+                int n = (int)v, old = Array.IndexOf(new[] { 64, 80, 96 }, n);   // 0.3.0 öncesi boylar
+                if (Array.IndexOf(Sizes, n) >= 0) Size = n;
+                else if (old >= 0) Size = Sizes[old];
+            }
             if (root.TryGetValue("activity", out v) && Array.IndexOf(Activities, v as string) >= 0) Activity = (string)v;
             if (root.TryGetValue("climb", out v) && v is bool) Climb = (bool)v;
             if (root.TryGetValue("windows", out v) && v is bool) Windows = (bool)v;

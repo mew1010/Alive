@@ -78,8 +78,6 @@ class Sprites : IDisposable
         cell = st.Value;
         sheet = new Bitmap(Path.Combine(def.Dir, st.Key));
         Size = (int)Math.Round(def.Logical * wantScale);
-        // piksel çizimde büyütme tam sayı olmalı: pikseller eşit boyda kalsın
-        if (pixel) Size = cell * Math.Max(1, (int)Math.Round((double)Size / cell));
         Scale = Size / def.Logical;
     }
 

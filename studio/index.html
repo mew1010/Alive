@@ -26,7 +26,7 @@
     const row = card.querySelector('.row');
     for (const style of ['hd', 'pixel']) {
       const cv = document.createElement('canvas'); cv.className = 'view' + (style === 'pixel' ? ' px' : '');
-      cv.width = cv.height = style === "hd" ? 192 : 48;
+      cv.width = cv.height = style === "hd" ? 256 : 64;
       row.appendChild(cv);
       const frames = Array.from({ length: ANIMS[name].frames }, (_, i) => renderFrame(name, i, style));
       views.push({ cv, frames, a: ANIMS[name] });

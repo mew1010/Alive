@@ -44,7 +44,7 @@ class Pet
     public PetState State = PetState.Fall;
     public double T, Dur;                               // durumdaki süre, planlanan süre (sn)
     public double Scale = 1;                            // fiziksel px / mantıksal px
-    public double Activity = 1;                         // 0.6 sakin, 1 normal, 1.6 yaramaz
+    public double Activity = 2;                         // 1.3 sakin, 2 normal, 3.2 yaramaz
     public bool Drowsy;                                 // gece ya da kullanıcı uzun süredir boşta: daha çok uyur
     public bool CanClimb = true, CanUseWindows = true;
     public double Angle, AngVel;                        // tutulurken sallanma (radyan)
@@ -114,11 +114,11 @@ class Pet
                 break;
             case PetState.Walk:
             case PetState.Run:
-                add(PetState.Stand, 30); add(PetState.Sit, 30); add(PetState.Walk, 18 * act); add(PetState.Run, 4 * act); add(PetState.Jump, jumpW);
+                add(PetState.Stand, 30); add(PetState.Sit, 30); add(PetState.Walk, 18 * act); add(PetState.Run, 4 * act * act); add(PetState.Jump, jumpW);
                 break;
             default:
                 add(PetState.Walk, 40 * act); add(PetState.Sit, 25); add(PetState.Groom, 8); add(PetState.Stretch, 6);
-                add(PetState.Run, 5 * act); add(PetState.Stand, 10); add(PetState.Jump, jumpW);
+                add(PetState.Run, 5 * act * act); add(PetState.Stand, 10); add(PetState.Jump, jumpW);
                 break;
         }
         double sum = 0;
@@ -143,16 +143,16 @@ class Pet
                 }
                 Enter(s, s == PetState.Run ? Range(1, 2.5) : Range(3, 9));
                 break;
-            case PetState.Sit: Enter(s, Range(5, 15)); break;
-            case PetState.Groom: Enter(s, Range(3, 6)); break;
-            case PetState.Sleep: Enter(s, Range(30, 120) * (Drowsy ? 2 : 1)); break;
+            case PetState.Sit: Enter(s, Range(5, 15) / Activity); break;
+            case PetState.Groom: Enter(s, Range(3, 6) / Math.Sqrt(Activity)); break;
+            case PetState.Sleep: Enter(s, Range(30, 120) * (Drowsy ? 2 : 1) / Activity); break;
             case PetState.Stretch: Enter(s, Anims["stretch"].Length); break;
             case PetState.Jump:
                 Ledge l = JumpTarget();
                 if (l == null) { Enter(PetState.Stand, 1); break; }
                 Leap(Math.Max(l.X1 + HalfWidth, Math.Min(l.X2 - HalfWidth, X + Range(-150, 150) * S)), l.Y);
                 break;
-            default: Enter(PetState.Stand, Range(2, 5)); break;
+            default: Enter(PetState.Stand, Range(2, 5) / Activity); break;
         }
     }
 
@@ -220,7 +220,7 @@ class Pet
             else if (X <= w.Left + hw || X >= w.Right - hw)
             {
                 X = Math.Max(w.Left + hw, Math.Min(w.Right - hw, X));
-                if (CanClimb && On == 0 && rnd.NextDouble() < 0.6) { StartClimb(w); return; }
+                if (CanClimb && On == 0 && rnd.NextDouble() < Math.Min(0.9, 0.3 * Activity)) { StartClimb(w); return; }
                 Dir = -Dir;
             }
         }

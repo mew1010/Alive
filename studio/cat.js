@@ -1,352 +1,462 @@
-// Tarçın: yandan görünüşlü turuncu tekir kedi. Tek bir iskelet (kalça, omuz, baş, pençeler, kuyruk) her kare için
-// pozlanır ve tuvale çizilir. Yüksek çözünürlüklü sayfa bu çizimin kendisidir; piksel sayfa aynı çizimin küçültülüp
-// renk paletine oturtulmuş hâlidir. Koordinatlar 96×96 mantıksal hücrededir, kedi sağa bakar, zemin y=88.
+// Tarçın: yandan görünüşlü turuncu tekir kedi. Tek bir iskelet (omurga, üç eklemli bacaklar, baş, kuyruk) her kare için
+// pozlanır ve tuvale çizilir: yumuşak siluetler, gölge ve ışık, tekir çizgileri. Yüksek çözünürlüklü sayfa bu çizimin
+// kendisidir; piksel sayfa aynı çizimin küçültülüp gölge tonlu bir palete oturtulmuş hâlidir.
+// Koordinatlar 96×96 mantıksal hücrededir, kedi sağa bakar, zemin y=88.
 
 const CAT_COLORS = {
-  fur: '#ee9a45', far: '#cf7b2f', stripe: '#c1621d', cream: '#fbe3bd', ink: '#4a2812',
-  eye: '#a3c93f', pupil: '#1d1208', nose: '#e8878a', ear: '#f1ad98', white: '#ffffff', heart: '#e8475a',
+  fur: '#e8913f', far: '#c97633', stripe: '#a9531a', cream: '#f7e0bb',
+  line: '#6e3512', ink: '#4a2812', eye: '#c9d649', eyeEdge: '#7f9a24', pupil: '#1d1208', nose: '#d98585', ear: '#e9a493', white: '#ffffff', heart: '#e8475a',
 };
 const GROUND = 88;
-let PX = false;   // piksel çizimi: ayrıntı azalır (bıyık yok, iri göz, seyrek çizgi)
+let PX = false;   // piksel çizimi: ince ayrıntı (bıyık, kulak tüyü) çizilmez, göz iri
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const P = (x, y) => ({ x, y });
+const add = (a, b) => P(a.x + b.x, a.y + b.y), sub = (a, b) => P(a.x - b.x, a.y - b.y), mul = (a, k) => P(a.x * k, a.y * k);
+const len = a => Math.hypot(a.x, a.y), norm = a => mul(a, 1 / (len(a) || 1));
+const rot = (a, r) => P(a.x * Math.cos(r) - a.y * Math.sin(r), a.x * Math.sin(r) + a.y * Math.cos(r));
 const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
 
-// ---- Çizim yardımcıları ----
+// ---- Yol yardımcıları ----
 
-// İki daireyi saran kapsül (gövde)
-function capsulePath(ctx, a, ra, b, rb) {
-  const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), th = Math.atan2(dy, dx);
-  const al = Math.acos(Math.max(-1, Math.min(1, (ra - rb) / d)));
-  ctx.beginPath();
+// Catmull-Rom eğrisi: noktalardan geçen yumuşak yol
+function spline(ctx, pts, closed) {
+  const n = pts.length, get = i => closed ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))];
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 0; i < (closed ? n : n - 1); i++) {
+    const p0 = get(i - 1), p1 = get(i), p2 = get(i + 1), p3 = get(i + 2);
+    ctx.bezierCurveTo(p1.x + (p2.x - p0.x) / 6, p1.y + (p2.y - p0.y) / 6, p2.x - (p3.x - p1.x) / 6, p2.y - (p3.y - p1.y) / 6, p2.x, p2.y);
+  }
+  if (closed) ctx.closePath();
+}
+
+// İki daireyi saran, uçlara doğru incelen kapsül (hepsi aynı yönde: birleşimler nonzero kuralıyla dolar)
+function capsule(ctx, a, ra, b, rb) {
+  const d = len(sub(b, a)), th = Math.atan2(b.y - a.y, b.x - a.x);
+  if (d < Math.abs(ra - rb) + .01) { const c = ra > rb ? a : b, r = Math.max(ra, rb); ctx.moveTo(c.x + r, c.y); ctx.arc(c.x, c.y, r, 0, 2 * Math.PI); return; }
+  const al = Math.acos((ra - rb) / d);
+  ctx.moveTo(a.x + Math.cos(th + al) * ra, a.y + Math.sin(th + al) * ra);
   ctx.arc(a.x, a.y, ra, th + al, th - al + 2 * Math.PI);
   ctx.arc(b.x, b.y, rb, th - al, th + al);
   ctx.closePath();
 }
 
-// İki parçalı bacak: diz yeri ters kinematikle bulunur; bend +1 dizi ileri (sağa), -1 geri büker
-function knee(hip, paw, l1, l2, bend) {
-  let dx = paw.x - hip.x, dy = paw.y - hip.y, d = Math.hypot(dx, dy);
-  const max = l1 + l2 - .01;
-  if (d > max) { paw = P(hip.x + dx / d * max, hip.y + dy / d * max); d = max; }
-  const a = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))));
-  const base = Math.atan2(paw.y - hip.y, paw.x - hip.x);
-  // aşağı bakan bacakta "ileri" saat yönünün tersidir
-  const ang = base - bend * a;
-  return { k: P(hip.x + Math.cos(ang) * l1, hip.y + Math.sin(ang) * l1), paw };
+// Bir parçayı kenar çizgisiyle doldurur: önce biraz büyütülmüş hâli çizgi renginde, sonra kendisi (iç birleşim çizgisi kalmaz)
+function solid(ctx, build, fill, c, outline = .9) {
+  if (outline > 0) { ctx.beginPath(); build(outline); ctx.fillStyle = c.line; ctx.fill(); }
+  ctx.beginPath(); build(0); ctx.fillStyle = fill; ctx.fill();
 }
 
-function strokeLimb(ctx, pts, w, fill, c) {
-  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
-  ctx.strokeStyle = c.ink; ctx.lineWidth = w + 3; ctx.stroke();
-  ctx.strokeStyle = fill; ctx.lineWidth = w; ctx.stroke();
+// Parçanın içinde üstte ışık, altta gölge
+function shade(ctx, build, top, bottom, strength = 1) {
+  ctx.save(); ctx.beginPath(); build(0); ctx.clip();
+  const g = ctx.createLinearGradient(top.x, top.y, bottom.x, bottom.y);
+  g.addColorStop(0, `rgba(255,236,200,${.38 * strength})`); g.addColorStop(.35, 'rgba(255,236,200,0)');
+  g.addColorStop(.6, 'rgba(110,45,8,0)'); g.addColorStop(1, `rgba(110,45,8,${.45 * strength})`);
+  ctx.fillStyle = g; ctx.fillRect(-40, -40, 180, 180);
+  ctx.restore();
 }
 
-function leg(ctx, hip, paw, l1, l2, bend, w, fill, c) {
-  const r = knee(hip, paw, l1, l2, bend);
-  strokeLimb(ctx, [hip, r.k, r.paw], w, fill, c);
-  // pençe
-  ctx.beginPath(); ctx.ellipse(r.paw.x + 1.2, r.paw.y - 1.6, 4.2, 2.8, 0, 0, 2 * Math.PI);
-  ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = c.ink; ctx.lineWidth = 1.5; ctx.stroke();
+// Uçlara doğru incelen tekir çizgisi (mercek biçimi)
+function stripe(ctx, from, to, w, bulge, c, alpha = .62) {
+  const d = sub(to, from), n = norm(P(-d.y, d.x)), m = add(mul(add(from, to), .5), mul(n, bulge));
+  ctx.beginPath();
+  ctx.moveTo(from.x, from.y);
+  ctx.quadraticCurveTo(m.x + n.x * w, m.y + n.y * w, to.x, to.y);
+  ctx.quadraticCurveTo(m.x - n.x * w, m.y - n.y * w, from.x, from.y);
+  ctx.fillStyle = c.stripe; ctx.globalAlpha = alpha; ctx.fill(); ctx.globalAlpha = 1;
 }
 
-// Kuyruk: taban + açı dizisi (her parça seg uzunluğunda); halkalı tekir deseni kesikli çizgiyle
-function tail(ctx, t, c) {
-  const pts = [t.base];
-  let a = t.angles[0];
-  for (let i = 0; i < t.angles.length; i++) {
-    a = t.angles[i];
-    const p = pts[pts.length - 1];
-    pts.push(P(p.x + Math.cos(a) * t.seg, p.y + Math.sin(a) * t.seg));
-  }
-  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  const path = () => { ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
-    for (let i = 1; i < pts.length - 1; i++) { const m = P((pts[i].x + pts[i + 1].x) / 2, (pts[i].y + pts[i + 1].y) / 2); ctx.quadraticCurveTo(pts[i].x, pts[i].y, m.x, m.y); }
-    const l = pts[pts.length - 1]; ctx.lineTo(l.x, l.y); };
-  path(); ctx.strokeStyle = c.ink; ctx.lineWidth = 9; ctx.stroke();
-  path(); ctx.strokeStyle = c.fur; ctx.lineWidth = 6; ctx.stroke();
-  path(); ctx.setLineDash(PX ? [5, 6] : [3, 4.5]); ctx.strokeStyle = c.stripe; ctx.lineWidth = 6; ctx.lineCap = 'butt'; ctx.stroke(); ctx.setLineDash([]);
+// ---- Bacaklar: kediler parmak ucunda basar; ön bacakta dirsek geriye, arka bacakta diz ileri, topuk (hock) geriye bakar ----
+
+// İki parçalı ters kinematik: a'dan c'ye, l1 + l2; bend +1 eklemi geriye (sola), -1 ileriye büker
+function ik(a, c, l1, l2, bend) {
+  let d = sub(c, a), L = len(d);
+  const max = l1 + l2 - .05;
+  if (L > max) { c = add(a, mul(norm(d), max)); L = max; }
+  const ang = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + L * L - l2 * l2) / (2 * l1 * L))));
+  const base = Math.atan2(c.y - a.y, c.x - a.x) + bend * ang;
+  return P(a.x + Math.cos(base) * l1, a.y + Math.sin(base) * l1);
 }
 
-function head(ctx, h, c) {
-  ctx.save();
-  ctx.translate(h.x, h.y); ctx.rotate(h.rot || 0);
-  const ear = (x, tilt, col) => {
-    ctx.save(); ctx.translate(x, -7); ctx.rotate(tilt);
-    ctx.beginPath(); ctx.moveTo(-6, 2); ctx.lineTo(-1, -11); ctx.lineTo(6, 1); ctx.closePath();
-    ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = c.ink; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-3, 0); ctx.lineTo(-1, -7); ctx.lineTo(3, 0); ctx.closePath(); ctx.fillStyle = c.ear; ctx.fill();
-    ctx.restore();
+// pati: {x, y, f, up}; f = 0 basıyor, 1 bükülü (adım atarken); up: patinin dönüşü
+function frontLeg(sh, paw) {
+  const f = paw.f || 0, up = paw.up || 0;
+  const wrist = add(paw, rot(P(-1 - f * 3.8, -5.2 + f * 1.8), up));
+  const elbow = ik(sh, wrist, 10.5, 10.5, 1);
+  return { pts: [sh, elbow, wrist, paw], r: [6.2, 4.1, 2.9, 3.1], toeRot: up + f * .9 };
+}
+function hindLeg(hip, paw) {
+  const f = paw.f || 0, up = paw.up || 0;
+  const hock = add(paw, rot(P(-4.2 - f * 3, -8.6 + f * 3.2), up));
+  const kn = ik(hip, hock, 10.5, 9.8, -1);
+  return { pts: [hip, kn, hock, paw], r: [9.2, 5.4, 2.9, 3.1], toeRot: up + f * .7 };
+}
+
+function drawLeg(ctx, L, near, c) {
+  const toe = L.pts[3];
+  const build = o => {
+    for (let i = 0; i < 3; i++) capsule(ctx, L.pts[i], L.r[i] + o, L.pts[i + 1], L.r[i + 1] + o);
+    const e = add(toe, rot(P(1.4, -1.3), L.toeRot));
+    ctx.moveTo(e.x + 3.9 + o, e.y); ctx.ellipse(e.x, e.y, 3.9 + o, 2.4 + o, L.toeRot, 0, 2 * Math.PI);
   };
-  ear(-6, -.25, c.far);
-  ear(4, .2, c.fur);
-  // kafa
-  ctx.beginPath(); ctx.ellipse(0, 0, 12.5, 11, 0, 0, 2 * Math.PI);
-  ctx.fillStyle = c.fur; ctx.fill(); ctx.strokeStyle = c.ink; ctx.lineWidth = 1.6; ctx.stroke();
-  // alın çizgileri
-  ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, 12.5, 11, 0, 0, 2 * Math.PI); ctx.clip();
-  ctx.strokeStyle = c.stripe; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
-  [[-3, -10, -2, -5], [1, -11, 1, -6], [5, -10, 4, -5.5]].forEach(([a, b, d, e]) => { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(d, e); ctx.stroke(); });
-  if (!PX) [[-12, -1, -7, 0], [-12, 3, -7, 3]].forEach(([a, b, d, e]) => { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(d, e); ctx.stroke(); });
-  // ağız çevresi
-  ctx.beginPath(); ctx.ellipse(7.5, 4.5, 6.5, 5, 0, 0, 2 * Math.PI); ctx.fillStyle = c.cream; ctx.fill();
+  solid(ctx, build, near ? c.fur : c.far, c);
+  ctx.save(); ctx.beginPath(); build(0); ctx.clip();
+  // üst bacakta ve incikte tekir halkaları
+  const ring = (a, b, k, w, half) => {
+    const p = add(mul(b, k), mul(a, 1 - k)), d = norm(sub(b, a)), n = P(-d.y, d.x);
+    stripe(ctx, add(p, mul(n, half)), add(p, mul(n, -half)), w, 1.2, c, near ? .5 : .35);
+  };
+  ring(L.pts[0], L.pts[1], .45, 1.3, 10); ring(L.pts[0], L.pts[1], .75, 1.1, 8);
+  if (!PX) ring(L.pts[1], L.pts[2], .5, .9, 6);
   ctx.restore();
-  // burun
-  ctx.beginPath(); ctx.moveTo(11.5, 0.5); ctx.lineTo(13.2, 2.2); ctx.lineTo(11, 3); ctx.closePath(); ctx.fillStyle = c.nose; ctx.fill();
-  // ağız
-  ctx.strokeStyle = c.ink; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(11.5, 3.2); ctx.quadraticCurveTo(10.5, 6, 8, 5.5); ctx.stroke();
-  if (h.tongue) { ctx.beginPath(); ctx.ellipse(11, 6.6, 1.8, 2.4, .3, 0, 2 * Math.PI); ctx.fillStyle = c.nose; ctx.fill(); }
-  // göz
-  const ex = 5, ey = -2;
-  if (h.eye === 'closed') {
-    ctx.strokeStyle = c.ink; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(ex - 3, ey); ctx.quadraticCurveTo(ex, ey + 2, ex + 3, ey - .5); ctx.stroke();
-  } else if (h.eye === 'happy') {
-    ctx.strokeStyle = c.ink; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(ex - 3, ey + 1); ctx.quadraticCurveTo(ex, ey - 2.5, ex + 3, ey + 1); ctx.stroke();
-  } else if (PX) {
-    ctx.beginPath(); ctx.ellipse(ex + .5, ey, 2.6, h.eye === 'half' ? 1.6 : 3.4, 0, 0, 2 * Math.PI); ctx.fillStyle = c.pupil; ctx.fill();
-  } else {
-    const ry = h.eye === 'half' ? 1.6 : h.eye === 'wide' ? 3.6 : 3;
-    ctx.beginPath(); ctx.ellipse(ex, ey, 3, ry, 0, 0, 2 * Math.PI); ctx.fillStyle = c.eye; ctx.fill();
-    ctx.strokeStyle = c.ink; ctx.lineWidth = 1.2; ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(ex + .8, ey, h.eye === 'wide' ? 1.6 : 1, Math.max(.6, ry - .6), 0, 0, 2 * Math.PI); ctx.fillStyle = c.pupil; ctx.fill();
-    ctx.beginPath(); ctx.arc(ex + 1.6, ey - 1, .7, 0, 2 * Math.PI); ctx.fillStyle = c.white; ctx.fill();
-  }
-  // bıyık
-  if (!PX) {
-  ctx.strokeStyle = c.white; ctx.lineWidth = .8; ctx.globalAlpha = .9;
-  [[-1.5], [.5], [2.5]].forEach(([dy]) => { ctx.beginPath(); ctx.moveTo(10, 4 + dy * .5); ctx.lineTo(19, 3 + dy * 1.4); ctx.stroke(); });
-  ctx.globalAlpha = 1;
-  }
-  ctx.restore();
+  shade(ctx, build, P(L.pts[0].x - 4, L.pts[0].y - 8), P(toe.x + 4, toe.y), near ? .8 : 1.2);
 }
 
-function body(ctx, f, c) {
-  capsulePath(ctx, f.hip, f.rh, f.sho, f.rs);
-  ctx.fillStyle = c.fur; ctx.fill();
-  ctx.save(); ctx.clip();
-  // karın
-  const dx = f.sho.x - f.hip.x, dy = f.sho.y - f.hip.y, len = Math.hypot(dx, dy), nx = -dy / len, ny = dx / len;
-  // alt taraf (yerçekimi yönü gövdeye göre)
-  const down = ny > 0 ? 1 : -1;
-  ctx.beginPath(); ctx.ellipse((f.hip.x + f.sho.x) / 2 + nx * down * 11, (f.hip.y + f.sho.y) / 2 + ny * down * 11, len / 2 + 6, 7, Math.atan2(dy, dx), 0, 2 * Math.PI);
-  ctx.fillStyle = c.cream; ctx.fill();
-  // sırt çizgileri
-  ctx.strokeStyle = c.stripe; ctx.lineWidth = PX ? 3.6 : 2.6; ctx.lineCap = 'round';
-  const n = PX ? 3 : 5;
+// ---- Gövde: omurga boyunca sırt ve karın kalınlığı değişen siluet ----
+
+function bodyShape(f) {
+  const d = norm(sub(f.sho, f.hip)), up = P(d.y, -d.x), L = len(sub(f.sho, f.hip)), arch = f.arch || 0;
+  const at = (t, extra = 0) => add(add(f.hip, mul(d, L * t)), mul(up, extra + Math.sin(Math.max(0, Math.min(1, (t + .1) / 1.2)) * Math.PI) * arch));
+  // [omurgadaki konum, sırt kalınlığı, karın kalınlığı]: sağrı, kalça, bel, göğüs, omuz, boyun
+  const spine = [[-.1, 11, 10.5], [.35, 9.6, 9], [.78, 10.5, 13], [1.08, 8.8, 10.5], [1.3, 6.8, 6.5]];
+  const top = spine.map(([t, rt]) => at(t, rt)), bot = spine.map(([t, , rb]) => at(t, -rb));
+  const rump = add(at(-.36), mul(d, -2)), front = add(at(1.32), mul(d, 4));
+  return { pts: [rump, ...top, front, ...bot.reverse()], d, up, at, top };
+}
+
+function drawBody(ctx, f, c) {
+  const B = bodyShape(f), m = B.at(.5);
+  const build = o => spline(ctx, o ? B.pts.map(p => add(p, mul(norm(sub(p, m)), o))) : B.pts, true);
+  solid(ctx, build, c.fur, c);
+  ctx.save(); ctx.beginPath(); build(0); ctx.clip();
+  // karın ve göğüs açık renk, yumuşak geçişli
+  const belly = B.at(.6, -13);
+  ctx.save(); ctx.translate(belly.x, belly.y); ctx.rotate(Math.atan2(B.d.y, B.d.x)); ctx.scale(1.9, .6);
+  const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 16);
+  g.addColorStop(0, c.cream); g.addColorStop(.55, c.cream); g.addColorStop(1, 'rgba(247,224,187,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 16, 0, 2 * Math.PI); ctx.fill(); ctx.restore();
+  const chest = B.at(1.15, -7), g2 = ctx.createRadialGradient(chest.x, chest.y, 1, chest.x, chest.y, 9);
+  g2.addColorStop(0, c.cream); g2.addColorStop(.4, c.cream); g2.addColorStop(1, 'rgba(247,224,187,0)'); ctx.fillStyle = g2; ctx.fillRect(chest.x - 10, chest.y - 10, 20, 20);
+  // sırttan böğre inen tekir çizgileri
+  const n = PX ? 4 : 7;
   for (let i = 0; i < n; i++) {
-    const t = PX ? .2 + i * .3 : .12 + i * .19, px = lerp(f.hip.x, f.sho.x, t), py = lerp(f.hip.y, f.sho.y, t), r = lerp(f.rh, f.rs, t);
-    ctx.beginPath();
-    ctx.moveTo(px - nx * down * (r + 2), py - ny * down * (r + 2));
-    ctx.quadraticCurveTo(px - nx * down * r * .2 + dx / len * 2, py - ny * down * r * .2 + dy / len * 2, px + nx * down * r * .35, py + ny * down * r * .35);
-    ctx.stroke();
+    const t = -.15 + i * (1.15 / (n - 1));
+    stripe(ctx, B.at(t, 13), B.at(t - .07, -3 - (i % 2) * 3), PX ? 2.6 : 1.9, -2.5, c, .6);
   }
+  // sırt boyunca koyu şerit
+  ctx.beginPath(); spline(ctx, B.top.slice(0, 4).map(p => add(p, mul(B.up, -1.3))), false);
+  ctx.strokeStyle = c.stripe; ctx.globalAlpha = .45; ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.stroke(); ctx.globalAlpha = 1;
   ctx.restore();
-  capsulePath(ctx, f.hip, f.rh, f.sho, f.rs);
-  ctx.strokeStyle = c.ink; ctx.lineWidth = 1.6; ctx.stroke();
+  shade(ctx, build, B.at(.5, 14), B.at(.5, -14));
 }
 
-function haunch(ctx, f, c) {
-  if (!f.haunch) return;
-  const h = f.haunch;
-  ctx.beginPath(); ctx.ellipse(h.x, h.y, h.rx, h.ry, h.rot || 0, 0, 2 * Math.PI);
-  ctx.fillStyle = c.fur; ctx.fill();
-  ctx.save(); ctx.clip();
-  ctx.strokeStyle = c.stripe; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
-  for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.arc(h.x + 8, h.y + i * 5, h.rx * .9, Math.PI * .8, Math.PI * 1.2); ctx.stroke(); }
-  ctx.restore();
-  ctx.beginPath(); ctx.ellipse(h.x, h.y, h.rx, h.ry, h.rot || 0, 0, 2 * Math.PI);
-  ctx.strokeStyle = c.ink; ctx.lineWidth = 1.6; ctx.stroke();
+// ---- Baş: yuvarlak kafatası, öne çıkık ağız, yanak tüyleri; sağa bakar ----
+
+function headBuild(ctx, o) {
+  const el = (x, y, rx, ry, r = 0) => { ctx.moveTo(x + rx + o, y); ctx.ellipse(x, y, rx + o, ry + o, r, 0, 2 * Math.PI); };
+  el(0, 0, 9.6, 9);          // kafatası
+  el(-3, 4, 9.8, 6.8);       // yanak
+  el(8, 3.4, 5.6, 4.4, .1);  // ağız
+  el(6.5, 7.2, 3.6, 2.4);    // çene
 }
+
+function ear(ctx, x, y, tilt, col, c, inner) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(tilt);
+  const build = o => { ctx.moveTo(-5.4 - o, 2); ctx.quadraticCurveTo(-4.6, -6, -.6, -11.5 - o); ctx.quadraticCurveTo(3.4, -5, 5.4 + o, 2); ctx.closePath(); };
+  solid(ctx, build, col, c);
+  if (inner) {
+    ctx.beginPath(); ctx.moveTo(-3, 1); ctx.quadraticCurveTo(-2.6, -4.5, -.6, -8.4); ctx.quadraticCurveTo(1.8, -3.8, 3, 1); ctx.closePath();
+    ctx.fillStyle = c.ear; ctx.fill();
+    if (!PX) { ctx.strokeStyle = c.cream; ctx.lineWidth = .5; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-1.5 + i * 1.3, 1); ctx.lineTo(-1 + i * .9, -4); ctx.stroke(); } }
+  }
+  ctx.restore();
+}
+
+function drawHead(ctx, h, c) {
+  ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(h.rot || 0);
+  ear(ctx, -5.2, -6.5, -.32, c.far, c, false);
+  const build = o => headBuild(ctx, o);
+  solid(ctx, build, c.fur, c);
+  ear(ctx, 1.6, -7.6, .12, c.fur, c, true);
+  ctx.save(); ctx.beginPath(); build(0); ctx.clip();
+  ctx.fillStyle = c.fur; ctx.fillRect(-4, -9.5, 10, 4);   // kulak tabanı kafanın içinde kalsın
+  const g = ctx.createRadialGradient(9, 5, 1, 9, 5, 8);
+  g.addColorStop(0, c.cream); g.addColorStop(.55, c.cream); g.addColorStop(1, 'rgba(247,224,187,0)');
+  ctx.fillStyle = g; ctx.fillRect(-2, -4, 20, 16);
+  // alında M çizgileri, yanakta çizgiler
+  stripe(ctx, P(-2.5, -8.6), P(-1.6, -3.8), .9, .3, c, .7);
+  stripe(ctx, P(.8, -9.1), P(1.2, -4.6), .9, 0, c, .7);
+  stripe(ctx, P(3.8, -8.4), P(3.4, -4.6), .8, -.3, c, .65);
+  stripe(ctx, P(-11, 1.5), P(-3.5, 2.8), 1, -.6, c, .55);
+  stripe(ctx, P(-11, 5.5), P(-4.5, 6.2), .9, -.4, c, .5);
+  stripe(ctx, P(-7.5, -4), P(-2.2, -1.2), .9, .8, c, .45);
+  ctx.restore();
+  shade(ctx, build, P(0, -10), P(0, 11), .8);
+  // göz
+  const ex = 4.6, ey = -1.4;
+  if (h.eye === 'closed' || h.eye === 'happy') {
+    ctx.strokeStyle = c.ink; ctx.lineWidth = PX ? 1.6 : 1.1; ctx.lineCap = 'round';
+    ctx.beginPath();
+    if (h.eye === 'closed') { ctx.moveTo(ex - 3, ey + .2); ctx.quadraticCurveTo(ex, ey + 1.9, ex + 3, ey - .4); }
+    else { ctx.moveTo(ex - 2.8, ey + 1); ctx.quadraticCurveTo(ex, ey - 2.2, ex + 2.8, ey + .8); }
+    ctx.stroke();
+  } else {
+    const open = h.eye === 'wide' ? 1.25 : 1;
+    const almond = () => { ctx.beginPath(); ctx.moveTo(ex - 3.3, ey + .3); ctx.quadraticCurveTo(ex - .4, ey - 3.5 * open, ex + 3.2, ey - .5); ctx.quadraticCurveTo(ex + .4, ey + 2.6 * open, ex - 3.3, ey + .3); ctx.closePath(); };
+    almond();
+    if (PX) { ctx.fillStyle = c.eye; ctx.fill(); ctx.beginPath(); ctx.ellipse(ex + .7, ey - .3, 1.2, 2.2, 0, 0, 2 * Math.PI); ctx.fillStyle = c.pupil; ctx.fill(); }
+    else {
+      const ig = ctx.createRadialGradient(ex + .5, ey - .3, .3, ex + .5, ey - .3, 3.4);
+      ig.addColorStop(0, '#e9e98a'); ig.addColorStop(.55, c.eye); ig.addColorStop(1, c.eyeEdge);
+      ctx.fillStyle = ig; ctx.fill();
+      ctx.save(); almond(); ctx.clip();
+      ctx.beginPath(); ctx.ellipse(ex + .7, ey - .3, h.eye === 'wide' ? 1.5 : .85, 2.6 * open, 0, 0, 2 * Math.PI); ctx.fillStyle = c.pupil; ctx.fill();
+      ctx.fillStyle = 'rgba(60,30,5,.35)'; ctx.fillRect(ex - 4, ey - 4, 9, 2.2 * open);   // üst kapak gölgesi
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(ex + 1.5, ey - 1.1, .65, 0, 2 * Math.PI); ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fill();
+      almond(); ctx.strokeStyle = c.ink; ctx.lineWidth = .8; ctx.stroke();
+    }
+  }
+  // burun, ağız, bıyık
+  ctx.beginPath(); ctx.moveTo(12.4, .2); ctx.quadraticCurveTo(14.4, .1, 13.9, 1.6); ctx.quadraticCurveTo(13.2, 2.8, 12.2, 2.1); ctx.closePath();
+  ctx.fillStyle = c.nose; ctx.fill();
+  ctx.strokeStyle = c.line; ctx.lineWidth = .7; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(12.9, 2.5); ctx.lineTo(12.6, 4.4); ctx.quadraticCurveTo(11.2, 5.8, 9.4, 5.2); ctx.stroke();
+  if (h.tongue) { ctx.beginPath(); ctx.ellipse(12.2, 6.2, 1.5, 2.1, .3, 0, 2 * Math.PI); ctx.fillStyle = c.nose; ctx.fill(); }
+  if (!PX) {
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = .4;
+    for (const [dy, end] of [[-.6, -1.8], [.6, 1.2], [1.8, 4.2]]) { ctx.beginPath(); ctx.moveTo(10.5, 3.6 + dy * .5); ctx.quadraticCurveTo(16, 2.8 + dy, 22, end + 1.5); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(6, -6); ctx.quadraticCurveTo(9, -9, 12, -9.5); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ---- Kuyruk: tabanda kalın, uca doğru incelir; halkalı, ucu koyu ----
+
+function drawTail(ctx, t, c) {
+  const pts = [t.base];
+  for (const a of t.angles) { const p = pts[pts.length - 1]; pts.push(P(p.x + Math.cos(a) * t.seg, p.y + Math.sin(a) * t.seg)); }
+  // Catmull-Rom ile sık örneklenmiş orta çizgi
+  const n = pts.length, sm = [];
+  for (let i = 0; i < n - 1; i++) for (let k = 0; k < 4; k++) {
+    const u = k / 4, p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(n - 1, i + 2)];
+    const cr = (a, b, cc, d) => .5 * (2 * b + (-a + cc) * u + (2 * a - 5 * b + 4 * cc - d) * u * u + (-a + 3 * b - 3 * cc + d) * u * u * u);
+    sm.push(P(cr(p0.x, p1.x, p2.x, p3.x), cr(p0.y, p1.y, p2.y, p3.y)));
+  }
+  sm.push(pts[n - 1]);
+  const m = sm.length, rad = i => lerp(3.8, 2.3, i / (m - 1));
+  const build = o => { for (let i = 0; i < m - 1; i++) capsule(ctx, sm[i], rad(i) + o, sm[i + 1], rad(i + 1) + o); };
+  solid(ctx, build, c.fur, c);
+  ctx.save(); ctx.beginPath(); build(0); ctx.clip();
+  for (let i = 3; i < m - 2; i += PX ? 5 : 4) {
+    const d = norm(sub(sm[i + 1], sm[i - 1])), nn = P(-d.y, d.x);
+    stripe(ctx, add(sm[i], mul(nn, 5)), add(sm[i], mul(nn, -5)), 1.5, 0, c, .75);
+  }
+  const tip = sm[m - 1]; ctx.beginPath(); ctx.arc(tip.x, tip.y, 5, 0, 2 * Math.PI); ctx.fillStyle = c.stripe; ctx.globalAlpha = .8; ctx.fill(); ctx.globalAlpha = 1;
+  ctx.restore();
+  shade(ctx, build, P(0, 30), P(0, 96), .6);
+}
+
+// ---- Efektler ----
 
 function heart(ctx, x, y, s, a, c) {
   ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.scale(s, s);
   ctx.beginPath(); ctx.moveTo(0, 3); ctx.bezierCurveTo(-7, -2, -3, -7, 0, -3); ctx.bezierCurveTo(3, -7, 7, -2, 0, 3); ctx.closePath();
-  ctx.fillStyle = c.heart; ctx.fill(); ctx.strokeStyle = c.ink; ctx.lineWidth = 1; ctx.stroke();
+  const g = ctx.createLinearGradient(0, -6, 0, 3); g.addColorStop(0, '#ff7d8c'); g.addColorStop(1, c.heart);
+  ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#8d1f2c'; ctx.lineWidth = .8; ctx.stroke();
   ctx.restore();
 }
-
 function zee(ctx, x, y, s, a, c) {
   ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.scale(s, s);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const z = () => { ctx.beginPath(); ctx.moveTo(-3, -3); ctx.lineTo(3, -3); ctx.lineTo(-3, 3); ctx.lineTo(3, 3); };
-  if (PX) { z(); ctx.strokeStyle = c.white; ctx.lineWidth = 3.2; ctx.stroke(); }
-  else { z(); ctx.strokeStyle = c.ink; ctx.lineWidth = 3.4; ctx.stroke(); z(); ctx.strokeStyle = c.white; ctx.lineWidth = 1.6; ctx.stroke(); }
+  z(); ctx.strokeStyle = 'rgba(40,60,90,.7)'; ctx.lineWidth = PX ? 3.6 : 3.2; ctx.stroke();
+  z(); ctx.strokeStyle = c.white; ctx.lineWidth = PX ? 2 : 1.6; ctx.stroke();
   ctx.restore();
 }
 
-// Bütün kedi: uzak bacaklar, kuyruk, gövde, uyluk, yakın bacaklar, baş, efektler
+// ---- Bütün kedi ----
+
 function drawCat(ctx, f, c = CAT_COLORS) {
   ctx.save();
-  if (f.rot) { const to = f.to || f.pivot; ctx.translate(to.x, to.y); ctx.rotate(f.rot); ctx.translate(-f.pivot.x, -f.pivot.y); }
+  if (f.rot) { ctx.translate(f.to.x, f.to.y); ctx.rotate(f.rot); ctx.translate(-f.pivot.x, -f.pivot.y); }
   if (f.curl) drawCurl(ctx, f, c);
   else {
-    const hj = f.hipJoint || P(f.hip.x + 1, f.hip.y + 3), sj = f.shoJoint || P(f.sho.x, f.sho.y + 4);
-    if (f.paws.hf) leg(ctx, P(hj.x - 2, hj.y), f.paws.hf, 13, 13, f.bend?.h ?? -1, 6, c.far, c);
-    if (f.paws.ff) leg(ctx, P(sj.x - 2, sj.y), f.paws.ff, 12, 12, f.bend?.f ?? 1, 5.5, c.far, c);
-    if (f.tail && !f.tailFront) tail(ctx, f.tail, c);
-    body(ctx, f, c);
-    if (f.paws.hn) leg(ctx, hj, f.paws.hn, 13, 13, f.bend?.h ?? -1, 6.5, c.fur, c);
-    haunch(ctx, f, c);
-    if (f.paws.fn && !f.frontOverHead) leg(ctx, sj, f.paws.fn, 12, 12, f.bend?.f ?? 1, 6, c.fur, c);
-    head(ctx, f.head, c);
-    if (f.paws.fn && f.frontOverHead) leg(ctx, sj, f.paws.fn, 12, 12, f.bend?.f ?? 1, 6, c.fur, c);
-    if (f.tail && f.tailFront) tail(ctx, f.tail, c);
+    const B = bodyShape(f);
+    const sh = f.shoJoint || B.at(1, -1), hp = f.hipJoint || B.at(.04, 1);
+    const shF = add(sh, mul(B.d, -2.2)), hpF = add(hp, mul(B.d, -2.4)), legs = f.paws;
+    if (legs.hf) drawLeg(ctx, hindLeg(hpF, legs.hf), false, c);
+    if (legs.ff) drawLeg(ctx, frontLeg(shF, legs.ff), false, c);
+    if (f.tail && !f.tailFront) drawTail(ctx, f.tail, c);
+    drawBody(ctx, f, c);
+    if (f.haunch) drawHaunch(ctx, f.haunch, c);
+    else if (legs.hn) drawLeg(ctx, hindLeg(hp, legs.hn), true, c);
+    if (legs.fn && !f.frontOverHead) drawLeg(ctx, frontLeg(sh, legs.fn), true, c);
+    drawHead(ctx, f.head, c);
+    if (legs.fn && f.frontOverHead) drawLeg(ctx, frontLeg(sh, legs.fn), true, c);
+    if (f.tail && f.tailFront) drawTail(ctx, f.tail, c);
   }
   ctx.restore();
   if (f.heart) heart(ctx, f.heart.x, f.heart.y, f.heart.s, f.heart.a, c);
   if (f.zees) f.zees.forEach(z => zee(ctx, z.x, z.y, z.s, z.a, c));
 }
 
-// Kıvrılıp uyuyan kedi: somun gövde, üstüne yatan baş, önden dolanan kuyruk
-function drawCurl(ctx, f, c) {
-  const b = f.curl;
-  tail(ctx, { base: P(b.x - 22, b.y + 4), seg: 7, angles: [1.9, 1.2, .35, .05, 0, 0, -.1, -.25] }, c);
-  ctx.beginPath(); ctx.ellipse(b.x, b.y, 27, b.ry, 0, 0, 2 * Math.PI);
-  ctx.fillStyle = c.fur; ctx.fill();
-  ctx.save(); ctx.clip();
-  ctx.beginPath(); ctx.ellipse(b.x + 4, b.y + b.ry, 24, 6, 0, 0, 2 * Math.PI); ctx.fillStyle = c.cream; ctx.fill();
-  ctx.strokeStyle = c.stripe; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
-  for (let i = 0; i < 5; i++) { const x = b.x - 18 + i * 8; ctx.beginPath(); ctx.moveTo(x - 2, b.y - b.ry - 1); ctx.quadraticCurveTo(x + 2, b.y - 4, x, b.y + 2); ctx.stroke(); }
+// Otururken yakın arka bacak: iri uyluk ve yerde yatan ayak
+function drawHaunch(ctx, h, c) {
+  const build = o => {
+    ctx.moveTo(h.x + h.rx + o, h.y); ctx.ellipse(h.x, h.y, h.rx + o, h.ry + o, h.rot || 0, 0, 2 * Math.PI);
+    capsule(ctx, P(h.x + 3, h.y + h.ry - 4), 3.8 + o, h.foot, 3 + o);
+    ctx.moveTo(h.foot.x + 5.5 + o, h.foot.y - 1.6); ctx.ellipse(h.foot.x + 1.6, h.foot.y - 1.6, 3.9 + o, 2.4 + o, 0, 0, 2 * Math.PI);
+  };
+  solid(ctx, build, c.fur, c);
+  ctx.save(); ctx.beginPath(); build(0); ctx.clip();
+  for (let i = 0; i < (PX ? 2 : 3); i++) {
+    const a = -2.2 + i * .55;
+    stripe(ctx, P(h.x + Math.cos(a) * (h.rx + 2), h.y + Math.sin(a) * (h.ry + 2)), P(h.x + Math.cos(a) * 3, h.y + Math.sin(a) * 3 + 2), 1.6, 2, c, .55);
+  }
   ctx.restore();
-  ctx.beginPath(); ctx.ellipse(b.x, b.y, 27, b.ry, 0, 0, 2 * Math.PI); ctx.strokeStyle = c.ink; ctx.lineWidth = 1.6; ctx.stroke();
-  // önden dolanan kuyruk ucu
-  tail(ctx, { base: P(b.x - 14, b.y + b.ry - 1), seg: 6, angles: [0, -.05, 0, .05, -.1] }, c);
-  // çenenin altında ön pençe
-  ctx.beginPath(); ctx.ellipse(b.x + 24, b.y + 9, 5, 3, 0, 0, 2 * Math.PI); ctx.fillStyle = c.fur; ctx.fill(); ctx.strokeStyle = c.ink; ctx.lineWidth = 1.5; ctx.stroke();
-  head(ctx, f.head, c);
+  shade(ctx, build, P(h.x, h.y - h.ry), P(h.x, h.y + h.ry + 4), .9);
+}
+
+// Kıvrılıp uyuyan kedi: somun gövde, patilere dayanmış baş, önden dolanan kuyruk
+function drawCurl(ctx, f, c) {
+  const b = f.curl, m = P(b.x, b.y + 2);
+  const pts = [P(b.x - 27, b.y + 6), P(b.x - 23, b.y - b.ry + 3), P(b.x - 8, b.y - b.ry - 1), P(b.x + 10, b.y - b.ry + .5), P(b.x + 23, b.y - 4), P(b.x + 25, b.y + 8), P(b.x, b.y + 11.5), P(b.x - 20, b.y + 11)];
+  const build = o => spline(ctx, o ? pts.map(p => add(p, mul(norm(sub(p, m)), o))) : pts, true);
+  solid(ctx, build, c.fur, c);
+  ctx.save(); ctx.beginPath(); build(0); ctx.clip();
+  for (let i = 0; i < (PX ? 4 : 7); i++) { const x = b.x - 21 + i * (PX ? 12 : 7); stripe(ctx, P(x - 2, b.y - b.ry - 2), P(x + 3, b.y + 3), 1.9, -2, c, .6); }
+  ctx.beginPath(); ctx.ellipse(b.x + 3, b.y + 11, 22, 4, 0, 0, 2 * Math.PI); ctx.fillStyle = c.cream; ctx.globalAlpha = .7; ctx.fill(); ctx.globalAlpha = 1;
+  ctx.restore();
+  shade(ctx, build, P(b.x, b.y - b.ry), P(b.x, b.y + 12));
+  // kuyruk gövdenin önünden dolanır
+  drawTail(ctx, { base: P(b.x - 24, b.y + 7), seg: 6.5, angles: [.25, .05, 0, -.02, -.05, -.15, -.35] }, c);
+  // çenenin altında ön patiler
+  for (const dx of [5, 0]) solid(ctx, o => { ctx.moveTo(b.x + 22 + dx + 4.5 + o, b.y + 9); ctx.ellipse(b.x + 22 + dx, b.y + 9, 4.5 + o, 2.7 + o, 0, 0, 2 * Math.PI); }, dx ? c.far : c.fur, c);
+  drawHead(ctx, f.head, c);
 }
 
 // ---- Pozlar: her animasyon t∈[0,1) için iskelet döndürür ----
 
-const STAND = { hip: P(34, 62), sho: P(60, 61), rh: 12, rs: 11 };
-function standBase(o = {}) {
+const fp = (x, y, f = 0, up = 0) => Object.assign(P(x, y), { f, up });
+const TAIL = [-2.6, -2.2, -1.85, -1.6, -1.35, -.95, -.6];
+const tailWave = (t, amp, base = TAIL) => base.map((v, i) => v + Math.sin(t * 2 * Math.PI - i * .6) * amp * (i + 1) / base.length);
+
+function standBase(o) {
   return Object.assign({
-    hip: STAND.hip, sho: STAND.sho, rh: STAND.rh, rs: STAND.rs,
-    head: { x: 70, y: 47, rot: 0, eye: 'open' },
-    paws: { hn: P(36, GROUND), hf: P(30, GROUND), fn: P(62, GROUND), ff: P(57, GROUND) },
-    tail: { base: P(23, 58), seg: 7, angles: [-2.4, -2.0, -1.7, -1.5, -1.2, -.6] },
+    hip: P(33, 63), sho: P(58, 62),
+    head: { x: 70, y: 49, rot: 0, eye: 'open' },
+    paws: { hn: fp(37, GROUND), hf: fp(31, GROUND), fn: fp(61, GROUND), ff: fp(56, GROUND) },
+    tail: { base: P(23, 60), seg: 6.5, angles: TAIL },
   }, o);
 }
 
-function tailWave(t, amp = .25) {
-  const a = [-2.4, -2.0, -1.7, -1.5, -1.2, -.6];
-  return a.map((v, i) => v + Math.sin(t * 2 * Math.PI - i * .7) * amp * (i / a.length));
-}
-
-// Yürüme: bacak sırası arka-yakın, ön-yakın, arka-uzak, ön-uzak; basış %60, adım %40
-const WALK_STRIDE = 16;
-function gait(t, phase, x, stride = WALK_STRIDE, lift = 6, duty = .6) {
+// Yürüme: dört bacak çeyrek faz arayla; basış süresi adımın %62'si, havadaki pati bükülür
+const WALK_STRIDE = 20, DUTY = .62;
+function gait(t, phase, x, stride = WALK_STRIDE, lift = 5.5) {
   const u = (t + phase) % 1;
-  if (u < duty) return P(x + stride / 2 - stride * (u / duty), GROUND);
-  const s = (u - duty) / (1 - duty);
-  return P(x - stride / 2 + stride * ease(s), GROUND - Math.sin(s * Math.PI) * lift);
+  if (u < DUTY) return fp(x + stride / 2 - stride * (u / DUTY), GROUND);
+  const s = (u - DUTY) / (1 - DUTY);
+  return fp(x - stride / 2 + stride * ease(s), GROUND - Math.sin(s * Math.PI) * lift, Math.sin(s * Math.PI));
 }
 
 const POSES = {
   stand(t) {
-    const blink = t > .82 && t < .92;
-    return standBase({ head: { x: 70, y: 47, rot: 0, eye: blink ? 'closed' : 'open' }, tail: { base: P(23, 58), seg: 7, angles: tailWave(t, .2) } });
+    const blink = t > .82 && t < .9;
+    return standBase({ head: { x: 70, y: 49, rot: Math.sin(t * 2 * Math.PI) * .03, eye: blink ? 'closed' : 'open' }, tail: { base: P(23, 60), seg: 6.5, angles: tailWave(t, .22) } });
   },
   walk(t) {
-    const bob = Math.sin(t * 4 * Math.PI) * .8;
+    const w = t * 4 * Math.PI, bob = Math.sin(w) * .7;
     return standBase({
-      hip: P(34, 62 + bob), sho: P(60, 61 - bob * .5),
-      head: { x: 70, y: 47 - bob * .4, rot: Math.sin(t * 4 * Math.PI) * .03, eye: 'open' },
-      paws: { hn: gait(t, 0, 35), fn: gait(t, .75, 61), hf: gait(t, .5, 31), ff: gait(t, .25, 57) },
-      tail: { base: P(23, 58 + bob), seg: 7, angles: tailWave(t, .3) },
+      hip: P(33, 63 + bob), sho: P(58, 62 - bob * .6), arch: .6,
+      head: { x: 70.5, y: 49.3 - bob * .3, rot: Math.sin(w) * .025, eye: 'open' },
+      paws: { hn: gait(t, 0, 37), fn: gait(t, .73, 61), hf: gait(t, .5, 31), ff: gait(t, .23, 56) },
+      tail: { base: P(23, 60 + bob), seg: 6.5, angles: tailWave(t, .32) },
     });
   },
   run(t) {
-    // dörtnal: arka iki bacak birlikte, sonra ön iki bacak; gövde esner
+    // dörtnal: gövde toplanıp uzar, arka bacaklar birlikte, sonra ön bacaklar
     const s = Math.sin(t * 2 * Math.PI), cs = Math.cos(t * 2 * Math.PI);
-    const hip = P(32 - s * 3, 60 + cs * 2), sho = P(62 + s * 3, 60 - cs * 2);
-    const fr = (ph, x) => P(x + Math.cos((t + ph) * 2 * Math.PI) * 13, GROUND - Math.max(0, Math.sin((t + ph) * 2 * Math.PI)) * 8);
+    const hip = P(31 - s * 3.5, 62 + cs * 2.2), sho = P(61 + s * 3.5, 61 - cs * 2.2);
+    const leg = (ph, x, reach) => { const a = (t + ph) * 2 * Math.PI, air = Math.max(0, Math.sin(a)); return fp(x + Math.cos(a) * reach, GROUND - air * 9, air, -Math.cos(a) * .25); };
     return {
-      hip, sho, rh: 12, rs: 11,
-      head: { x: 73 + s * 3, y: 47 - cs * 2, rot: .05, eye: 'open' },
-      paws: { hn: fr(0, 34), hf: fr(.06, 31), fn: fr(.5, 62), ff: fr(.56, 58) },
-      bend: { h: -1, f: 1 },
-      tail: { base: P(hip.x - 11, hip.y - 3), seg: 7, angles: [-2.5 + s * .15, -2.3, -2.1 - s * .15, -1.9, -1.7] },
+      hip, sho, arch: -s * 2.5,
+      head: { x: 73 + s * 3.5, y: 50 - cs * 2, rot: .08, eye: 'open' },
+      paws: { hn: leg(0, 34, 14), hf: leg(.07, 31, 14), fn: leg(.5, 63, 13), ff: leg(.57, 60, 13) },
+      tail: { base: P(hip.x - 10, hip.y - 3), seg: 6.5, angles: [-2.75 + s * .12, -2.65, -2.55 - s * .12, -2.45, -2.35, -2.25] },
     };
   },
   sit(t) {
-    const blink = t > .7 && t < .8;
-    const flick = Math.sin(t * 2 * Math.PI) * .35;
+    const blink = t > .7 && t < .78, flick = Math.sin(t * 2 * Math.PI) * .4;
     return {
-      hip: P(38, 76), sho: P(53, 58), rh: 13, rs: 11,
-      shoJoint: P(55, 63), hipJoint: P(40, 80),
-      head: { x: 59, y: 41, rot: 0, eye: blink ? 'closed' : 'open' },
-      paws: { ff: P(60, GROUND), fn: P(56, GROUND) },
-      haunch: { x: 38, y: 77, rx: 13, ry: 11, rot: -.2 },
-      tail: { base: P(26, 84), seg: 7, angles: [1.9, .3, 0, 0, -.1 + flick * .3, -.4 + flick] },
+      hip: P(39, 75), sho: P(53, 56),
+      shoJoint: P(54, 62), hipJoint: P(40, 79),
+      head: { x: 59, y: 41, rot: Math.sin(t * 2 * Math.PI) * .03, eye: blink ? 'closed' : 'open' },
+      paws: { ff: fp(61, GROUND), fn: fp(57.5, GROUND) },
+      haunch: { x: 40, y: 77, rx: 12.5, ry: 10.5, rot: -.35, foot: P(50, 86.5) },
+      tail: { base: P(28, 85), seg: 6.5, angles: [2.3, .5, .05, 0, -.05, -.15 + flick * .3, -.45 + flick] },
       tailFront: true,
     };
   },
   groom(t) {
     // oturup ön patiyi yalar: pati ağza kalkar, baş inip kalkar
-    const k = Math.sin(t * 4 * Math.PI);
-    const f = POSES.sit(0);
-    f.head = { x: 59, y: 43 + k * 1.2, rot: .35 + k * .08, eye: 'closed', tongue: k > 0 };
-    f.paws = { ff: P(60, GROUND), fn: P(67, 49 + k * 1.5) };
-    f.bend = { f: -1 };
+    const k = Math.sin(t * 4 * Math.PI), f = POSES.sit(0);
+    f.head = { x: 59, y: 43 + k * 1.2, rot: .38 + k * .08, eye: 'closed', tongue: k > 0 };
+    f.paws = { ff: fp(61, GROUND), fn: fp(68, 50 + k * 1.5, 1, -1.9) };
     f.frontOverHead = true;
     return f;
   },
   stretch(t) {
     // ayakta → öne gerinme → bekle → ayakta (tek sefer)
     const k = t < .3 ? ease(t / .3) : t < .75 ? 1 : 1 - ease((t - .75) / .25);
-    const f = standBase();
-    f.hip = P(34, lerp(62, 58, k)); f.sho = P(lerp(60, 64, k), lerp(61, 76, k));
-    f.head = { x: lerp(70, 78, k), y: lerp(47, 68, k), rot: lerp(0, .1, k), eye: k > .5 ? 'closed' : 'open' };
-    f.paws = { hn: P(36, GROUND), hf: P(30, GROUND), fn: P(lerp(62, 82, k), GROUND), ff: P(lerp(57, 78, k), GROUND) };
-    f.shoJoint = P(f.sho.x, f.sho.y + 3);
-    f.tail = { base: P(23, f.hip.y - 3), seg: 7, angles: [-2.0, -1.7, -1.5, -1.4, -1.2, -.8].map(a => a - k * .2) };
-    return f;
+    return standBase({
+      hip: P(34, lerp(63, 58, k)), sho: P(lerp(58, 63, k), lerp(62, 75, k)), arch: lerp(0, -4, k),
+      head: { x: lerp(70, 79, k), y: lerp(49, 68, k), rot: lerp(0, .12, k), eye: k > .5 ? 'closed' : 'open' },
+      paws: { hn: fp(37, GROUND), hf: fp(31, GROUND), fn: fp(lerp(61, 84, k), GROUND, 0, lerp(0, -.4, k)), ff: fp(lerp(56, 80, k), GROUND, 0, lerp(0, -.4, k)) },
+      tail: { base: P(23, lerp(60, 55, k)), seg: 6.5, angles: TAIL.map(a => a + k * .5) },
+    });
   },
   sleep(t) {
     const br = Math.sin(t * 2 * Math.PI);
-    const zees = [0, 1, 2].map(i => { const u = (t + i / 3) % 1; return { x: 72 + u * 12, y: 58 - u * 30, s: .6 + u * .6, a: Math.min(1, (1 - u) * 2.2) }; });
-    return { curl: { x: 46, y: 76 + br * .2, ry: 12 + br * .5 }, head: { x: 66, y: 72 - br * .3, rot: .25, eye: 'closed' }, zees };
+    const zees = [0, 1, 2].map(i => { const u = (t + i / 3) % 1; return { x: 74 + u * 10, y: 60 - u * 30, s: .55 + u * .6, a: Math.min(1, (1 - u) * 2.2) }; });
+    return { curl: { x: 44, y: 76 + br * .2, ry: 12 + br * .5 }, head: { x: 65, y: 74 - br * .3, rot: .3, eye: 'closed' }, zees };
   },
   purr(t) {
     const f = POSES.sit(.3);
     f.head.eye = 'happy';
-    f.head.rot = Math.sin(t * 4 * Math.PI) * .05 - .05;
+    f.head.rot = Math.sin(t * 4 * Math.PI) * .06 - .06;
     f.heart = { x: 72 + Math.sin(t * 6) * 2, y: 26 - t * 14, s: 1 + t * .3, a: t < .7 ? 1 : (1 - t) / .3 };
     return f;
   },
   held(t) {
-    // ensesinden tutulmuş: dikey gövde, gevşek sarkan düz bacaklar ve kuyruk; tutma noktası enseden (anchor)
+    // ensesinden tutulmuş: dikey gövde, gevşek sarkan bacaklar ve kuyruk
     const sw = Math.sin(t * 2 * Math.PI);
     return {
-      hip: P(46, 60), sho: P(48, 36), rh: 12.5, rs: 10.5,
-      shoJoint: P(51, 40), hipJoint: P(47, 63),
-      head: { x: 53, y: 22, rot: .2, eye: 'wide' },
-      paws: { ff: P(55 + sw, 64), fn: P(58 + sw * 1.5, 63.5), hf: P(44 - sw, 89), hn: P(49 - sw * 1.5, 89) },
-      bend: { h: 1, f: -1 },
-      tail: { base: P(42, 68), seg: 6, angles: [1.75, 1.65 + sw * .15, 1.55 + sw * .2, 1.5 + sw * .25] },
+      hip: P(46, 64), sho: P(48.5, 38),
+      shoJoint: P(51, 42), hipJoint: P(47, 64),
+      head: { x: 53, y: 24, rot: .22, eye: 'wide' },
+      paws: { ff: fp(53 + sw, 64, .3), fn: fp(56 + sw * 1.5, 63.5, .3), hf: fp(43 - sw, 90, .2), hn: fp(48 - sw * 1.5, 90, .2) },
+      tail: { base: P(43, 72), seg: 5.5, angles: [1.75, 1.65 + sw * .15, 1.55 + sw * .2, 1.5 + sw * .25] },
     };
   },
   fall(t) {
     const k = Math.sin(t * 2 * Math.PI);
     return {
-      hip: P(34, 52), sho: P(60, 52), rh: 12, rs: 11,
+      hip: P(34, 52), sho: P(59, 52), arch: 2,
       head: { x: 70, y: 40, rot: -.15, eye: 'wide' },
-      paws: { hn: P(26 + k, 74), hf: P(20 + k, 72), fn: P(72 - k, 72), ff: P(78 - k, 70) },
-      bend: { h: 1, f: -1 },
-      tail: { base: P(23, 48), seg: 7, angles: [-2.6 + k * .2, -2.3, -2.0, -1.7, -1.4].map(a => a + k * .1) },
+      paws: { hn: fp(25 + k, 73, .2, .5), hf: fp(19 + k, 71, .2, .6), fn: fp(72 - k, 71, .2, -.5), ff: fp(78 - k, 69, .2, -.6) },
+      tail: { base: P(23, 49), seg: 6.5, angles: [-2.7, -2.4, -2.1, -1.8, -1.5, -1.2].map(a => a + k * .1) },
     };
   },
   land(t) {
     // inişte çömelme, sonra doğrulma
     const k = 1 - ease(t);
-    const f = standBase();
-    f.hip = P(34, 62 + 8 * k); f.sho = P(60, 61 + 7 * k);
-    f.head = { x: 70, y: 47 + 7 * k, rot: 0, eye: 'open' };
-    f.paws = { hn: P(38, GROUND), hf: P(32, GROUND), fn: P(62, GROUND), ff: P(57, GROUND) };
-    return f;
+    return standBase({
+      hip: P(33, 63 + 7 * k), sho: P(58, 62 + 6 * k),
+      head: { x: 70, y: 49 + 6 * k, rot: 0, eye: 'open' },
+      paws: { hn: fp(39, GROUND), hf: fp(33, GROUND), fn: fp(62, GROUND), ff: fp(57, GROUND) },
+    });
   },
   // Sağdaki duvara tırmanma: yürüme pozu 90° döner, zemin duvar olur (sol duvar için ana program aynalar)
   climb(t) { return Object.assign(POSES.walk(t), { rot: -Math.PI / 2, pivot: P(48, GROUND), to: P(88, 50) }); },
@@ -355,32 +465,31 @@ const POSES = {
   hang(t) {
     const s = Math.sin(t * 2 * Math.PI), c = Math.cos(t * 2 * Math.PI);
     return {
-      hip: P(47 - s * 1.5, 64), sho: P(50, 40), rh: 12.5, rs: 10.5,
-      shoJoint: P(51, 34), hipJoint: P(48, 67),
-      head: { x: 62, y: 32, rot: -.1, eye: 'open' },
-      paws: { ff: P(46 + s * 4, 10 - Math.max(0, c) * 3), fn: P(58 - s * 4, 10 - Math.max(0, -c) * 3), hf: P(43 + s * 2, 90), hn: P(49 - s * 2, 90) },
-      bend: { h: 1, f: 1 },
-      tail: { base: P(43, 72), seg: 6, angles: [1.75, 1.7 + s * .2, 1.6 + s * .25, 1.5 + s * .3] },
+      hip: P(47 - s * 1.5, 66), sho: P(50, 40),
+      shoJoint: P(51, 36), hipJoint: P(48, 67),
+      head: { x: 61, y: 34, rot: -.1, eye: 'open' },
+      paws: { ff: fp(47 + s * 4, 10 - Math.max(0, c) * 2, .2, Math.PI), fn: fp(56 - s * 4, 10 - Math.max(0, -c) * 2, .2, Math.PI), hf: fp(43 + s * 2, 92, .3), hn: fp(49 - s * 2, 92, .3) },
+      tail: { base: P(43, 74), seg: 5, angles: [1.75, 1.7 + s * .2, 1.6 + s * .25, 1.5 + s * .3] },
     };
   },
   jump(t) {
     // sıçrama: gövde öne uzanır, arka bacaklar geride, ön patiler ileride
     const k = Math.sin(t * 2 * Math.PI) * 1.5;
     return {
-      hip: P(32, 64), sho: P(60, 54), rh: 12, rs: 11,
-      head: { x: 70, y: 42, rot: -.15, eye: 'wide' },
-      paws: { hn: P(12 + k, 80), hf: P(16 + k, 84), fn: P(82 - k, 50), ff: P(78 - k, 56) },
-      bend: { h: -1, f: -1 },
-      tail: { base: P(23, 60), seg: 5, angles: [2.75, 2.9, 3.0, 2.95] },
+      hip: P(32, 64), sho: P(59, 55), arch: 1,
+      head: { x: 70, y: 44, rot: -.15, eye: 'wide' },
+      paws: { hn: fp(14 + k, 80, .3, .9), hf: fp(18 + k, 84, .3, .9), fn: fp(80 - k, 54, .4, -1.3), ff: fp(76 - k, 59, .4, -1.3) },
+      tail: { base: P(23, 61), seg: 5.5, angles: [2.75, 2.9, 3.0, 2.95, 2.9] },
     };
   },
 };
 
-// Animasyon listesi: kare sayısı, kare hızı, döngü, yürürken yer değiştirme hızı (mantıksal px/sn)
+// Animasyon listesi: kare sayısı, kare hızı, döngü, hareket ederken yer değiştirme hızı (mantıksal px/sn)
+// Yürürken basan pati yerde kayıyormuş gibi görünmesin: hız = adım / basış süresi
 const ANIMS = {
   stand: { frames: 12, fps: 8, loop: true },
-  walk: { frames: 8, fps: 10, loop: true, speed: Math.round(WALK_STRIDE / (.6 * 8 / 10)) },
-  run: { frames: 6, fps: 14, loop: true, speed: 120 },
+  walk: { frames: 12, fps: 14, loop: true, speed: Math.round(WALK_STRIDE / (DUTY * 12 / 14)) },
+  run: { frames: 8, fps: 16, loop: true, speed: 150 },
   sit: { frames: 12, fps: 6, loop: true },
   groom: { frames: 8, fps: 8, loop: true },
   stretch: { frames: 12, fps: 8, loop: false },
@@ -389,51 +498,47 @@ const ANIMS = {
   held: { frames: 8, fps: 8, loop: true, anchor: [41, 31] },
   fall: { frames: 4, fps: 10, loop: true },
   land: { frames: 4, fps: 14, loop: false },
-  climb: { frames: 8, fps: 14, loop: true, speed: Math.round(WALK_STRIDE / (.6 * 8 / 14)), anchor: [88, 50] },
+  climb: { frames: 12, fps: 16, loop: true, speed: Math.round(WALK_STRIDE / (DUTY * 12 / 16)), anchor: [88, 50] },
   cling: { frames: 12, fps: 8, loop: true, anchor: [88, 50] },
-  hang: { frames: 8, fps: 6, loop: true, speed: 22, anchor: [52, 8] },
+  hang: { frames: 8, fps: 7, loop: true, speed: 26, anchor: [52, 8] },
   jump: { frames: 4, fps: 10, loop: true },
 };
 
 // ---- Sprite sayfası ----
-// hd: 2× çizim (192 px hücre). pixel: 48 px hücreye (ekranda 2× büyütülür) küçültülür, saydamlık eşiklenir, renkler palete oturtulur, 1 px dış çizgi eklenir.
+// hd: 256 px hücre. pixel: 64 px hücreye 4×4 alan ortalamasıyla küçültülür, saydamlık eşiklenir, renkler gölge tonlu
+// palete oturtulur (dithering yok), 1 px koyu dış çizgi eklenir.
 
-const PIXEL_PALETTE = ['fur', 'far', 'stripe', 'cream', 'ink', 'eye', 'pupil', 'nose', 'ear', 'white', 'heart'].map(k => {
-  const h = CAT_COLORS[k]; return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-});
-
-const PXC = 48;
+const HDC = 256, PXC = 64;
+const PIXEL_PALETTE = ['#fbcf8d', '#f2a858', '#e08c3c', '#c86f28', '#a9531a', '#7c3a12', '#4a2812',
+  '#fbecd2', '#eed2a8', '#d9b384', '#c9d649', '#7f9a24', '#1d1208', '#d98585', '#e9a493', '#ffffff', '#e8475a', '#8fa3bb']
+  .map(h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
 
 function renderFrame(name, i, style) {
-  const a = ANIMS[name], t = i / a.frames;
-  const f = POSES[name](t);
-  const cell = style === 'hd' ? 192 : PXC;
+  const a = ANIMS[name], f = POSES[name](i / a.frames);
+  const cell = style === 'hd' ? HDC : PXC;
   const cv = document.createElement('canvas'); cv.width = cv.height = cell;
   const ctx = cv.getContext('2d');
   PX = style !== 'hd';
-  if (!PX) { ctx.scale(2, 2); drawCat(ctx, f); return cv; }
-  // piksel: önce 4× büyük çizip ortalama alarak küçült, sonra eşikle
-  const big = document.createElement('canvas'); big.width = big.height = PXC * 4;
-  const b = big.getContext('2d'); b.scale(PXC * 4 / 96, PXC * 4 / 96); drawCat(b, f);
-  ctx.imageSmoothingQuality = 'high'; ctx.drawImage(big, 0, 0, PXC, PXC);
-  const img = ctx.getImageData(0, 0, PXC, PXC), d = img.data, solid = new Uint8Array(PXC * PXC), W = PXC;
-  for (let p = 0; p < W * W; p++) {
-    const al = d[p * 4 + 3];
-    if (al < 110) { d[p * 4 + 3] = 0; continue; }
-    // ön çarpımsız renk → en yakın palet rengi
-    let best = 0, bd = 1e9;
-    for (let k = 0; k < PIXEL_PALETTE.length; k++) {
-      const q = PIXEL_PALETTE[k], dr = d[p * 4] - q[0], dg = d[p * 4 + 1] - q[1], db = d[p * 4 + 2] - q[2];
-      const dd = dr * dr * 2 + dg * dg * 3 + db * db;
-      if (dd < bd) { bd = dd; best = k; }
-    }
-    const q = PIXEL_PALETTE[best]; d[p * 4] = q[0]; d[p * 4 + 1] = q[1]; d[p * 4 + 2] = q[2]; d[p * 4 + 3] = 255; solid[p] = 1;
-  }
-  const ink = PIXEL_PALETTE[4];
+  if (!PX) { ctx.scale(HDC / 96, HDC / 96); drawCat(ctx, f); return cv; }
+  const W = PXC, big = document.createElement('canvas'); big.width = big.height = W * 4;
+  const b = big.getContext('2d'); b.scale(W * 4 / 96, W * 4 / 96); drawCat(b, f);
+  const src = b.getImageData(0, 0, W * 4, W * 4).data, img = ctx.createImageData(W, W), d = img.data, opaque = new Uint8Array(W * W);
+  const put = (p, q) => { d[p * 4] = q[0]; d[p * 4 + 1] = q[1]; d[p * 4 + 2] = q[2]; d[p * 4 + 3] = 255; };
   for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
-    const p = y * W + x; if (solid[p]) continue;
-    const n = (x > 0 && solid[p - 1]) || (x < W - 1 && solid[p + 1]) || (y > 0 && solid[p - W]) || (y < W - 1 && solid[p + W]);
-    if (n) { d[p * 4] = ink[0]; d[p * 4 + 1] = ink[1]; d[p * 4 + 2] = ink[2]; d[p * 4 + 3] = 255; }
+    let r = 0, g = 0, bl = 0, al = 0;
+    for (let yy = 0; yy < 4; yy++) for (let xx = 0; xx < 4; xx++) {
+      const q = ((y * 4 + yy) * W * 4 + x * 4 + xx) * 4, A = src[q + 3];
+      r += src[q] * A; g += src[q + 1] * A; bl += src[q + 2] * A; al += A;
+    }
+    if (al / 16 < 120) continue;
+    r /= al; g /= al; bl /= al;
+    let best = 0, bd = 1e9;
+    PIXEL_PALETTE.forEach((q, k) => { const dd = (r - q[0]) ** 2 * 2 + (g - q[1]) ** 2 * 4 + (bl - q[2]) ** 2 * 3; if (dd < bd) { bd = dd; best = k; } });
+    put(y * W + x, PIXEL_PALETTE[best]); opaque[y * W + x] = 1;
+  }
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+    const p = y * W + x;
+    if (!opaque[p] && ((x > 0 && opaque[p - 1]) || (x < W - 1 && opaque[p + 1]) || (y > 0 && opaque[p - W]) || (y < W - 1 && opaque[p + W]))) put(p, PIXEL_PALETTE[6]);
   }
   ctx.putImageData(img, 0, 0);
   return cv;
@@ -441,7 +546,7 @@ function renderFrame(name, i, style) {
 
 // Satır başına bir animasyon; sütunlar kareler
 function buildSheet(style) {
-  const names = Object.keys(ANIMS), cell = style === 'hd' ? 192 : PXC;
+  const names = Object.keys(ANIMS), cell = style === 'hd' ? HDC : PXC;
   const cols = Math.max(...names.map(n => ANIMS[n].frames));
   const cv = document.createElement('canvas'); cv.width = cols * cell; cv.height = names.length * cell;
   const ctx = cv.getContext('2d');
@@ -455,7 +560,7 @@ function petJson() {
   Object.keys(ANIMS).forEach((n, r) => { anims[n] = Object.assign({ row: r }, ANIMS[n]); });
   return {
     id: 'cat', name: { tr: 'Tarçın', en: 'Tarçın' }, logical: 96, feet: [48, GROUND],
-    styles: { hd: { file: 'hd.png', cell: 192 }, pixel: { file: 'pixel.png', cell: PXC } },
+    styles: { hd: { file: 'hd.png', cell: HDC }, pixel: { file: 'pixel.png', cell: PXC } },
     anims,
   };
 }

@@ -22,5 +22,18 @@
       "Tarçın climbs the screen edges and hangs from the ceiling",
       "Jumps onto windows, rides along when they move and falls when they close"
     ]
+  },
+  "0.3.0": {
+    "major": true,
+    "tr": [
+      "Tarçın yeniden çizildi: yumuşak gövde, eklemli bacaklar, gölge ve tekir desenleri; iki tarz da daha yüksek çözünürlükte",
+      "Boylar büyüdü (küçük, orta, büyük arası fark da arttı)",
+      "Tüm hareketlilik ayarları daha canlı: daha çok yürür, koşar, tırmanır, daha kısa dinlenir"
+    ],
+    "en": [
+      "Tarçın redrawn: soft body, jointed legs, shading and tabby markings; both styles at higher resolution",
+      "Bigger sizes, with larger steps between small, medium and large",
+      "Every activity level is livelier: more walking, running and climbing, shorter rests"
+    ]
   }
 }

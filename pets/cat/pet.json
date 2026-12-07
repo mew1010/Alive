@@ -12,11 +12,11 @@
   "styles": {
     "hd": {
       "file": "hd.png",
-      "cell": 192
+      "cell": 256
     },
     "pixel": {
       "file": "pixel.png",
-      "cell": 48
+      "cell": 64
     }
   },
   "anims": {
@@ -28,17 +28,17 @@
     },
     "walk": {
       "row": 1,
-      "frames": 8,
-      "fps": 10,
+      "frames": 12,
+      "fps": 14,
       "loop": true,
-      "speed": 33
+      "speed": 38
     },
     "run": {
       "row": 2,
-      "frames": 6,
-      "fps": 14,
+      "frames": 8,
+      "fps": 16,
       "loop": true,
-      "speed": 120
+      "speed": 150
     },
     "sit": {
       "row": 3,
@@ -94,10 +94,10 @@
     },
     "climb": {
       "row": 11,
-      "frames": 8,
-      "fps": 14,
+      "frames": 12,
+      "fps": 16,
       "loop": true,
-      "speed": 47,
+      "speed": 43,
       "anchor": [
         88,
         50
@@ -116,9 +116,9 @@
     "hang": {
       "row": 13,
       "frames": 8,
-      "fps": 6,
+      "fps": 7,
       "loop": true,
-      "speed": 22,
+      "speed": 26,
       "anchor": [
         52,
         8

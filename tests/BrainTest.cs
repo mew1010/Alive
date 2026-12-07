@@ -12,10 +12,10 @@ static class BrainTest
         var d = new Dictionary<string, AnimInfo>();
         Action<string, int, int, bool, double> a = delegate(string n, int f, int fps, bool loop, double sp)
         { d[n] = new AnimInfo { Frames = f, Fps = fps, Loop = loop, Speed = sp }; };
-        a("stand", 12, 8, true, 0); a("walk", 8, 10, true, 33); a("run", 6, 14, true, 120); a("sit", 12, 6, true, 0);
+        a("stand", 12, 8, true, 0); a("walk", 12, 14, true, 38); a("run", 8, 16, true, 150); a("sit", 12, 6, true, 0);
         a("groom", 8, 8, true, 0); a("stretch", 12, 8, false, 0); a("sleep", 12, 4, true, 0); a("purr", 10, 8, false, 0);
         a("held", 8, 8, true, 0); a("fall", 4, 10, true, 0); a("land", 4, 14, false, 0);
-        a("jump", 4, 10, true, 0); a("climb", 8, 14, true, 47); a("cling", 12, 8, true, 0); a("hang", 8, 6, true, 22);
+        a("jump", 4, 10, true, 0); a("climb", 12, 16, true, 43); a("cling", 12, 8, true, 0); a("hang", 8, 7, true, 26);
         d["climb"].AnchorX = d["cling"].AnchorX = 88; d["climb"].AnchorY = d["cling"].AnchorY = 50;
         d["hang"].AnchorX = 52; d["hang"].AnchorY = 8;
         d["held"].AnchorX = 41; d["held"].AnchorY = 31;
@@ -78,7 +78,7 @@ static class BrainTest
         var wl = new World(0, 0, 1920, 1032);
         wl.Ledges.Add(new Ledge(7, 300, 1100, 700));
         var q = new Pet(Anims(), 3);
-        q.Activity = 1.6;
+        q.Activity = 3.2;
         q.Call(600, wl);
         var seen = new HashSet<PetState>();
         bool onLedge = false, floating = false, outside = false;
