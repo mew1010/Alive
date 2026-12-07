@@ -18,9 +18,11 @@ static class BrainTest
         a("jump", 4, 10, true, 0);
         a("watch", 8, 6, true, 0); a("peek", 8, 6, true, 0);
         a("pounce", 18, 12, false, 0); a("knead", 8, 6, true, 0); a("yawn", 14, 8, false, 0); a("tailchase", 8, 12, true, 0);
-        a("scratch", 12, 12, false, 0);
+        a("scratch", 12, 12, false, 0); a("tap", 18, 12, false, 0); a("sniff", 20, 10, false, 0); a("hiss", 14, 10, false, 0);
         d["held"].AnchorX = 41; d["held"].AnchorY = 31;
         d["scratch"].HitX = 74; d["scratch"].HitY = 62;
+        d["tap"].HitX = 78; d["tap"].HitY = 56;
+        d["sniff"].HitX = 81; d["sniff"].HitY = 45;
         return d;
     }
 
@@ -76,9 +78,8 @@ static class BrainTest
 
         // sevme
         Run(p, w, 1);
-        p.Sound = null;
         p.Pat();
-        Check(p.State == PetState.Purr && p.Sound == "purr", "sevilince mırlar (sesli)");
+        Check(p.State == PetState.Purr, "sevilince mırlar");
         Run(p, w, 2);
         Check(p.State != PetState.Purr, "mırlama biter");
 
@@ -119,14 +120,14 @@ static class BrainTest
         Check(!outside, "alanın dışına çıkmaz");
         Check(seen.Contains(PetState.Peek), "pencere kenarından aşağı bakar");
         Check(seen.Contains(PetState.Pounce) && seen.Contains(PetState.Knead) && seen.Contains(PetState.Yawn) && seen.Contains(PetState.TailChase), "pusu kurar, yoğurur, esner, kuyruğunu kovalar");
-        Check(seen.Contains(PetState.Scratch), "ekrana çizik atar");
+        Check(seen.Contains(PetState.Scratch) && seen.Contains(PetState.Tap) && seen.Contains(PetState.Sniff), "ekrana çizik atar, cama vurur, camı buğular");
 
         // çizik: pençe değince tek iz ve ses; kapalıysa hiç çizik atmaz
         var sc = new Pet(Anims(), 17);
         sc.Activity = 3.84;
         sc.Call(1500, w);
         var marks = new List<string>();
-        sc.Mark = delegate(string kind, double mx, double my) { marks.Add(kind); Check(Math.Abs(my - (w.Floor - 26)) < 1 && Math.Abs(Math.Abs(mx - sc.X) - 26) < 1, "iz pençenin yerinde " + mx + "," + my); };
+        sc.Mark = delegate(string kind, double mx, double my) { if (kind != "scratch") return; marks.Add(kind); Check(Math.Abs(my - (w.Floor - 26)) < 1 && Math.Abs(Math.Abs(mx - sc.X) - 26) < 1, "iz pençenin yerinde " + mx + "," + my); };
         bool scratched = false, oneMark = true;
         for (int i = 0; i < 30 * 1800 && !scratched; i++)
         {
@@ -139,12 +140,70 @@ static class BrainTest
                 scratched = true;
             }
         }
-        Check(scratched && oneMark && (marks[0] == "scratch" || marks[0] == "paw"), "çizik bir kez iz bırakır");
+        Check(scratched && oneMark && marks[0] == "scratch", "çizik bir kez iz bırakır");
+        // cama vurma: üç pati izi; buğulama: bir buğu
+        var tp = new Pet(Anims(), 19);
+        tp.Activity = 3.84; tp.Call(1500, w);
+        var tm = new List<string>();
+        tp.Mark = delegate(string kind, double mx, double my) { tm.Add(kind); };
+        bool tapped = false, sniffed = false;
+        for (int i = 0; i < 30 * 3600 && !(tapped && sniffed); i++)
+        {
+            tp.Update(1 / 30.0, w);
+            if (tp.State == PetState.Tap || tp.State == PetState.Sniff)
+            {
+                PetState s0 = tp.State; tm.Clear();
+                while (tp.State == s0) tp.Update(1 / 30.0, w);
+                if (s0 == PetState.Tap) { tapped = true; Check(tm.Count == 3 && tm.TrueForAll(k => k == "paw"), "cama üç kez vurur: " + string.Join(",", tm)); }
+                else { sniffed = true; Check(tm.Count == 1 && tm[0] == "fog", "camı bir kez buğular: " + string.Join(",", tm)); }
+            }
+        }
+        Check(tapped && sniffed, "cama vurur ve camı buğular");
         var nc = new Pet(Anims(), 17);
         nc.CanInteract = false; nc.Activity = 3.84; nc.Call(1500, w);
         bool any = false;
         for (int i = 0; i < 30 * 1800; i++) { nc.Update(1 / 30.0, w); any |= nc.State == PetState.Scratch; }
         Check(!any, "ekranla oynama kapalıyken çizmez");
+
+        // sarsılınca inince tıslar, sonra kaçar; yalnızca kaldırılınca tıslamaz
+        var h = new Pet(Anims(), 23);
+        h.Call(900, w); Run(h, w, 2);
+        h.Grab(900, 600);
+        for (int i = 0; i < 30; i++) { h.Drag(900 + (i / 3 % 2 == 0 ? 60 : -60), 600, 1 / 30.0); h.Update(1 / 30.0, w); }
+        h.Release();
+        bool hissed = false;
+        for (int i = 0; i < 30 * 4 && !hissed; i++) { h.Update(1 / 30.0, w); hissed = h.State == PetState.Hiss; }
+        Check(hissed, "sarsılınca tıslar");
+        Run(h, w, 1.5);
+        Check(h.State == PetState.Run, "tıslayınca kaçar");
+        h.Grab(900, 600);
+        for (int i = 0; i < 30; i++) { h.Drag(900 + i * 3, 600, 1 / 30.0); h.Update(1 / 30.0, w); }
+        h.Release();
+        bool calm = true;
+        for (int i = 0; i < 30 * 4; i++) { h.Update(1 / 30.0, w); calm &= h.State != PetState.Hiss; }
+        Check(calm, "yavaşça taşınınca tıslamaz");
+
+        // havadaki imlece pusu kurup sıçrar, patiyle imlecin yanına varır
+        var hu = new Pet(Anims(), 29);
+        hu.Activity = 3.84; hu.Call(900, w); Run(hu, w, 2);
+        bool leapt = false; double peak = 1e9, tx = 0, ty = 0;
+        for (int i = 0; i < 30 * 120 && !(leapt && hu.OnGround); i++)
+        {
+            if (!leapt) { tx = hu.X + 120; ty = hu.Y - 200; }
+            hu.See(tx, ty, 1 / 30.0); hu.Update(1 / 30.0, w);
+            if (hu.State == PetState.Fall && hu.Vy < 0) leapt = true;
+            if (leapt) peak = Math.Min(peak, hu.Y);
+        }
+        Check(leapt && Math.Abs(peak - (ty + 34)) < 12, "havadaki imlece sıçrar " + peak + " / " + (ty + 34));
+
+        // saat biliniyorsa ara sıra saatin üstüne gidip aşağı bakar, orada oturur
+        var wc = new World(0, 0, 1920, 1032); wc.Clock = 1840;
+        var ck = new Pet(Anims(), 31);
+        ck.Call(1000, wc);
+        bool atClock = false;
+        for (int i = 0; i < 30 * 3600 && !atClock; i++) { ck.Update(1 / 30.0, wc); atClock = ck.State == PetState.Peek && Math.Abs(ck.X - (1840 - ck.Dir * 14)) < 2; }
+        Check(atClock, "saatin üstüne gidip bakar");
+        if (atClock) { while (ck.State == PetState.Peek) ck.Update(1 / 30.0, wc); Check(ck.State == PetState.Sit && ck.On == 0, "saatin üstünde oturur"); }
 
         // kendiliğinden uyurken çoğunlukla köşede kıvrılır
         var z = new Pet(Anims(), 11);

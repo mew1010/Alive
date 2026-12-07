@@ -78,21 +78,17 @@
     "name": "Name",
     "namePlaceholder": "Give your cat a name…",
     "petFallback": "Your cat",
-    "weight": "Weight",
-    "weight_slim": "Slim",
-    "weight_normal": "Normal",
-    "weight_chubby": "Chubby",
     "size_94": "Small",
     "size_125": "Medium",
     "size_158": "Large",
-    "sound": "Sound",
-    "soundOff": "Off",
-    "soundNote": "Meows, purrs and scratches the glass",
-    "interact": "Play with the screen (scratches, paw prints)",
+    "interact": "Play with the screen (scratches, knocks, fog)",
     "whatsNewTitle": "Alive updated",
     "whatsNewVersion": "Version {version}: what's new",
     "gotIt": "Got it",
     "welcomeTitle": "{name} is here",
-    "welcomeBody": "Click it to make it purr; press and drag to lift it by the scruff. Open this window from the cat icon in the tray; right-click it for call, sleep and hide."
+    "welcomeBody": "Click it to make it purr; press and drag to lift it by the scruff. Open this window from the cat icon in the tray; right-click it for call, sleep and hide.",
+    "statsTitle": "Resources the cat is using right now (this settings window not included). CPU and GPU in percent, memory in MB.",
+    "statsHigh": "Usage is high: try a calmer activity or a smaller size",
+    "statsNoGpu": "GPU usage is not available on this PC"
   }
 }

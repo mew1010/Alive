@@ -203,5 +203,24 @@
       "The cat mostly hangs out on the right of the taskbar, next to the tray icons",
       "What's new is now shown in the middle of the screen; new tray and app icon"
     ]
+  },
+  "0.11.0": {
+    "major": true,
+    "tr": [
+      "Ayar penceresinde CPU, RAM ve GPU göstergesi: kedinin o an kullandığı kaynaklar",
+      "Kedi cama patisiyle üç kez vurur, buğulu pati izleri kalır",
+      "Burnunu cama dayayıp soluk verir, camda buğu kalır",
+      "Havadaki imlece pusu kurup sıçrar, patisiyle yakalamaya çalışır",
+      "Sarsılırsa inince tüylerini kabartıp tıslar, sonra kaçar",
+      "Ara sıra saatin üstüne gidip aşağı bakar, orada oturur; kilo ayarı ve sesler kaldırıldı"
+    ],
+    "en": [
+      "CPU, RAM and GPU meter in the settings window: what the cat is using right now",
+      "The cat knocks on the glass three times and leaves misty paw prints",
+      "It presses its nose to the glass and breathes, leaving fog behind",
+      "It stalks the cursor in the air, then leaps to bat at it",
+      "Shake it and it puffs up and hisses after landing, then runs off",
+      "Now and then it sits on top of the clock and peers down at it; the weight setting and sounds were removed"
+    ]
   }
 }

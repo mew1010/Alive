@@ -76,9 +76,6 @@ let BR = BREED_BASE;   // drawCat o anki cinse göre ayarlar
 // tüy kabarık; gözler bebek mavisinden yetişkin rengine dönmekte (gözbebeği çevresinde yetişkin rengi). Programda
 // yetişkinin KITTEN_SCALE katı boyda gösterilir; hız ve sıçrayışlar da bu ölçekle küçülür.
 let KITTEN = false;
-// Kilo: gövde ve karın kalınlığı, bacak kalınlığı (ayar sayfasındaki kilo seçimi; her biri ayrı sprite sayfası)
-let WEIGHT = 'normal';
-const WEIGHTS = { slim: { body: .84, belly: .8, leg: .93 }, normal: { body: 1, belly: 1, leg: 1 }, chubby: { body: 1.2, belly: 1.4, leg: 1.1 } };
 const KITTEN_SCALE = .7;
 const KIT = { head: 1.28, muzzle: -1.1, tail: .72, tailLen: .62, leg: 1.1, body: 1.06, fluff: .9, sx: .84, sy: .92, lift: 1.8, eye: '#86acd2', eyeEdge: '#46699a' };
 const mixHex = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(lerp(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), k)).toString(16).padStart(2, '0')).join('');
@@ -361,11 +358,11 @@ function drawHead(ctx, h, c, neck = null) {
   ctx.translate(h.x, h.y); ctx.rotate(h.rot || 0); ctx.scale(1.12 * BR.headW, 1.12 * BR.headH);   // kedi başı gövdeye göre iri
   if (h.flip) ctx.scale(-1, 1);   // geriye (kuyruğuna) bakar
   const pt = BR.pattern === 'point', mz = BR.muzzle, mo = h.mouth || 0;
-  const fold = BR.fold ? .35 : 0;   // katlı kulak öne eğik
-  ear(ctx, -5.5, -6, -.45 + fold, pt ? c.point : BR.pattern === 'van' ? c.patch : c.far, c, false);
+  const fold = BR.fold ? .35 : 0, flat = h.ears === 'flat' ? 1 : 0;   // katlı kulak öne eğik; korkunca kulaklar geriye yatar (başın üstünde kalır)
+  ear(ctx, -5.5 + flat, -6 - flat * 1.5, -.45 + fold - flat * .6, pt ? c.point : BR.pattern === 'van' ? c.patch : c.far, c, false);
   const build = o => headBuild(ctx, o, h);
   solid(ctx, build, c.fur, c, .9, seam);
-  ear(ctx, 2, BR.fold ? -6.6 : -7.2, .3 + fold, pt ? c.point : c.fur, c, true);
+  ear(ctx, 2 - flat * 2.4, (BR.fold ? -6.6 : -7.2) - flat * .3, .3 + fold - flat * 1.1, pt ? c.point : c.fur, c, true);
   ctx.save(); ctx.beginPath(); build(0); ctx.clip();
   ctx.fillStyle = c.fur; ctx.fillRect(-4, -9.5, 10, 4);   // kulak tabanı kafanın içinde kalsın
   const grad = (x, y, r0, r, col, hold = .55) => { const g = ctx.createRadialGradient(x, y, r0, x, y, r); g.addColorStop(0, col); g.addColorStop(hold, col); g.addColorStop(1, fade(col)); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); };
@@ -483,8 +480,7 @@ function zee(ctx, x, y, s, a, c) {
 function drawCat(ctx, f, c = CAT_COLORS) {
   SHADOW = c.shadow;
   BR = Object.assign({}, BREED_BASE, BREED[Object.keys(COATS).find(k => COATS[k] === c)] || {});
-  const wt = WEIGHTS[WEIGHT];
-  BR.body *= wt.body; BR.belly *= wt.belly; BR.leg *= wt.leg;
+  if (f.puff) { BR.tail *= LONG() ? 1.25 : 1.6; BR.body *= 1.05; }   // korkunca tüyleri kabarır, en çok kuyrukta
   if (KITTEN) {
     BR.headW *= KIT.head; BR.headH *= KIT.head; BR.muzzle += KIT.muzzle; BR.tail *= KIT.tail; BR.leg *= KIT.leg; BR.body *= KIT.body; BR.kitten = true;
     c = kitColors(c);
@@ -760,6 +756,33 @@ const POSES = {
     f.paws = { ff: fp(61, GROUND), fn: paw };
     return f;
   },
+  // Cama vurma: oturur, yakın ön patiyi kaldırıp cama üç kez hafifçe vurur (her vuruşta buğulu pati izi), patiyi indirir
+  tap(t) {
+    const f = POSES.sit(0), g = fp(57.5, GROUND), rest = fp(69, 66, .8, -1), hit = fp(76, 57, .35, -1.45);
+    const mixP = (a, b, k) => fp(lerp(a.x, b.x, k), lerp(a.y, b.y, k), lerp(a.f, b.f, k), lerp(a.up, b.up, k));
+    const paw = t < .18 ? mixP(g, rest, ease(t / .18)) : t < .78 ? mixP(rest, hit, Math.sin(((t - .18) / .2 % 1) * Math.PI) ** 1.5) : mixP(rest, g, ease((t - .78) / .22));
+    f.head = { x: 60, y: 40.5, rot: -.14, eye: 'wide' };
+    f.paws = { ff: fp(61, GROUND), fn: paw };
+    return f;
+  },
+  // Camı buğulama: oturur, burnunu cama uzatır, iki kez soluk verir (burnunun önünde buğu kalır), sonra geri çekilir
+  sniff(t) {
+    const f = POSES.sit(0), k = t < .2 ? ease(t / .2) : t < .8 ? 1 : 1 - ease((t - .8) / .2), br = Math.max(0, Math.sin((t - .2) / .6 * 2 * Math.PI * 2)) * (t > .2 && t < .8 ? 1 : 0);
+    f.sho = P(53 + k * 2, 56 + k * .5);
+    f.head = { x: 59 + k * 6, y: 41 + k * 1.5, rot: k * .1, eye: k > .5 ? 'happy' : 'open', mouth: br * .12 };
+    return f;
+  },
+  // Tıslama (sarsılınca): yan döner, sırtı kamburlaşır, bacaklar dikleşip toplanır, tüyler ve kuyruk kabarıp dikilir,
+  // kulaklar geriye yatar, ağız açık tıslar; hafifçe titrer
+  hiss(t) {
+    const k = ease(Math.min(1, t / .2)), sh = Math.sin(t * 60) * .35 * k, hs = t > .2 ? Math.min(1, (t - .2) / .1) : 0;
+    return {
+      hip: P(lerp(33, 36, k) + sh, lerp(63, 57, k)), sho: P(lerp(58, 56, k) + sh, lerp(62, 59, k)), arch: lerp(0, 12, k), puff: k > .3,
+      head: { x: lerp(70, 66, k) + sh, y: lerp(49, 55, k), rot: lerp(0, .18, k), eye: 'wide', ears: k > .3 ? 'flat' : undefined, mouth: hs * (.75 + Math.sin(t * 30) * .08) },
+      paws: { hn: fp(lerp(37, 41, k), GROUND), hf: fp(lerp(31, 36, k), GROUND), fn: fp(lerp(61, 55, k), GROUND), ff: fp(lerp(56, 51, k), GROUND) },
+      tail: { base: P(lerp(23, 27, k), lerp(60, 53, k)), seg: lerp(6.5, 5.3, k), angles: [-1.9, -1.75, -1.62, -1.55, -1.5, -1.45, -1.4].map((a, i) => lerp(TAIL[i], a, k) + sh * .05) },
+    };
+  },
   jump(t) {
     // sıçrama: gövde öne uzanır, arka bacaklar geride, ön patiler ileride
     const k = Math.sin(t * 2 * Math.PI) * 1.5;
@@ -793,7 +816,10 @@ const ANIMS = {
   knead: { frames: 8, fps: 6, loop: true },
   yawn: { frames: 14, fps: 8, loop: false },
   tailchase: { frames: 8, fps: 12, loop: true },
-  scratch: { frames: 12, fps: 12, loop: false, hit: [74, 62] },   // hit: çiziklerin ortası (pençe ekrana değdiği yer)
+  scratch: { frames: 12, fps: 12, loop: false, hit: [74, 62] },   // hit: izin ortası (pençenin ya da burnun ekrana değdiği yer)
+  tap: { frames: 18, fps: 12, loop: false, hit: [78, 56] },
+  sniff: { frames: 20, fps: 10, loop: false, hit: [81, 45] },
+  hiss: { frames: 14, fps: 10, loop: false },
 };
 
 // ---- Sprite sayfası ----
@@ -906,9 +932,9 @@ function pixelate(f, c) {
   return img;
 }
 
-function renderFrame(name, i, coat = 'mainecoon', kitten = false, weight = 'normal') {
+function renderFrame(name, i, coat = 'mainecoon', kitten = false) {
   const c = COATS[coat], a = ANIMS[name], f0 = POSES[name](i / a.frames), fix = a.anchor || [48, GROUND];
-  KITTEN = kitten; WEIGHT = weight;
+  KITTEN = kitten;
   const f = kitten ? kittenPose(f0, fix[0], fix[1], name === 'held') : f0;
   const cv = document.createElement('canvas'); cv.width = cv.height = CELL;
   cv.getContext('2d').putImageData(pixelate(f, c), 0, 0);
@@ -916,12 +942,12 @@ function renderFrame(name, i, coat = 'mainecoon', kitten = false, weight = 'norm
 }
 
 // Satır başına bir animasyon; sütunlar kareler
-function buildSheet(coat = 'mainecoon', kitten = false, weight = 'normal') {
+function buildSheet(coat = 'mainecoon', kitten = false) {
   const names = Object.keys(ANIMS), cell = CELL;
   const cols = Math.max(...names.map(n => ANIMS[n].frames));
   const cv = document.createElement('canvas'); cv.width = cols * cell; cv.height = names.length * cell;
   const ctx = cv.getContext('2d');
-  names.forEach((n, r) => { for (let i = 0; i < ANIMS[n].frames; i++) ctx.drawImage(renderFrame(n, i, coat, kitten, weight), i * cell, r * cell); });
+  names.forEach((n, r) => { for (let i = 0; i < ANIMS[n].frames; i++) ctx.drawImage(renderFrame(n, i, coat, kitten), i * cell, r * cell); });
   return cv;
 }
 
@@ -931,7 +957,7 @@ function petJson() {
   Object.keys(ANIMS).forEach((n, r) => { anims[n] = Object.assign({ row: r }, ANIMS[n]); });
   return {
     id: 'cat', name: { tr: 'Kedi', en: 'Cat' }, logical: 96, feet: [48, GROUND],
-    cell: CELL, coats: Object.keys(COATS), kitten: KITTEN_SCALE, weights: Object.keys(WEIGHTS),
+    cell: CELL, coats: Object.keys(COATS), kitten: KITTEN_SCALE,
     anims,
   };
 }

@@ -2,9 +2,9 @@
 //
 // Yaptıkları:
 //   1. Canlıyı (şimdilik kedi) her pencerenin üstünde, görev çubuğunu zemin bilen saydam bir pencerede yaşatır (PetWindow, Brain);
-//      sesleri ve ekrana bıraktığı geçici izler (Effects)
-//   2. Ayar penceresi (ui/settings.html, WebView2): maskot ve adı, yaş, cins, kilo, boy, hareketlilik, ses, davranışlar, dil,
-//      güncelleme; güncellemeden sonraki ilk açılışta yenilikler bu pencerede gösterilir
+//      ve ekrana bıraktığı geçici izler (Effects)
+//   2. Ayar penceresi (ui/settings.html, WebView2): maskot ve adı, yaş, cins, boy, hareketlilik, davranışlar, dil, güncelleme,
+//      kaynak kullanımı (ResourceMonitor); güncellemeden sonraki ilk açılışta yenilikler bu pencerede gösterilir
 //      Tepsi simgesi: sol tık ayarlar, sağ tık menü (ayarlar, çağır, uyut, gizle, Windows ile başlat, güncelle, çıkış)
 //   3. Tam ekran uygulamada, kilitli oturumda ve kapalı ekranda canlıyı gizler
 //   4. Güncelleme: GitHub'daki tools/version.json yeniyse tools\update.ps1 (git pull, derleme, yeniden açma)
@@ -119,19 +119,16 @@ static class Settings
     public static string Name = "";                     // kullanıcının verdiği ad (boşsa "kedin")
     public static string Coat = "mainecoon";            // cins: pet.json "coats" listesinden
     public static bool Kitten;                          // 1-2 aylık yavru hâli
-    public static string Weight = "normal";             // slim, normal, chubby
     public static int Size = 158;                       // mantıksal px: 94 küçük, 125 orta, 158 büyük
     public static string Activity = "playful";          // calm, normal, playful
     public static bool Windows = true;                  // pencerelerin üstüne çıkma
     public static bool Interact = true;                 // ekranla oynama: çizik, pati izi
-    public static int Volume = 60;                      // ses düzeyi 0-100 (0: sessiz)
     public static string Lang = "auto";
     public static string SeenVersion = "";              // yenilikleri gösterilmiş son sürüm (boşsa ilk kurulum)
     public static bool FirstRun;                        // ayar dosyası yoktu
 
     public static readonly int[] Sizes = { 94, 125, 158 };
     public static readonly string[] Activities = { "calm", "normal", "playful" };
-    public static readonly string[] Weights = { "slim", "normal", "chubby" };
     public const int NameMax = 24;
 
     public static double ActivityFactor { get { return Activity == "calm" ? 1.56 : Activity == "playful" ? 3.84 : 2.4; } }
@@ -147,7 +144,6 @@ static class Settings
             if (root.TryGetValue("name", out v) && v is string) Name = CleanName((string)v);
             if (root.TryGetValue("coat", out v) && v is string) Coat = (string)v;   // canlının listesinde yoksa ilk cins kullanılır
             if (root.TryGetValue("kitten", out v) && v is bool) Kitten = (bool)v;
-            if (root.TryGetValue("weight", out v) && Array.IndexOf(Weights, v as string) >= 0) Weight = (string)v;
             if (root.TryGetValue("size", out v) && v is int)
             {
                 int n = (int)v, old = Math.Max(Array.IndexOf(new[] { 64, 80, 96 }, n), Array.IndexOf(new[] { 78, 104, 132 }, n));   // eski boylar
@@ -157,7 +153,6 @@ static class Settings
             if (root.TryGetValue("activity", out v) && Array.IndexOf(Activities, v as string) >= 0) Activity = (string)v;
             if (root.TryGetValue("windows", out v) && v is bool) Windows = (bool)v;
             if (root.TryGetValue("interact", out v) && v is bool) Interact = (bool)v;
-            if (root.TryGetValue("volume", out v) && v is int) Volume = Math.Max(0, Math.Min(100, (int)v));
             if (root.TryGetValue("lang", out v) && v is string) Lang = (string)v;
             if (root.TryGetValue("seen", out v) && v is string) SeenVersion = (string)v;
             Log.Write("Ayarlar okundu: " + Coat + ", " + Size + ", " + Activity);
@@ -171,8 +166,8 @@ static class Settings
         {
             Directory.CreateDirectory(Log.DataDir);
             string tmp = FilePath + ".tmp";               // önce geçici dosya: yarıda kesilen yazma ayarları bozmasın
-            File.WriteAllText(tmp, Json.Stringify(Json.Obj("version", 3, "pet", Pet, "name", Name, "coat", Coat, "kitten", Kitten, "weight", Weight,
-                "size", Size, "activity", Activity, "windows", Windows, "interact", Interact, "volume", Volume, "lang", Lang, "seen", SeenVersion)), new UTF8Encoding(false));
+            File.WriteAllText(tmp, Json.Stringify(Json.Obj("version", 3, "pet", Pet, "name", Name, "coat", Coat, "kitten", Kitten,
+                "size", Size, "activity", Activity, "windows", Windows, "interact", Interact, "lang", Lang, "seen", SeenVersion)), new UTF8Encoding(false));
             if (File.Exists(FilePath)) File.Replace(tmp, FilePath, null); else File.Move(tmp, FilePath);
         }
         catch (Exception ex) { Log.Write("Ayarlar kaydedilemedi: " + ex.Message); }
@@ -277,13 +272,16 @@ class HostContext : ApplicationContext
     readonly ToolStripMenuItem settingsItem, updateItem, callItem, sleepItem, hideItem, autoStartItem, exitItem;
     readonly Icon icon;
     SettingsWindow settingsWin;
-    readonly CatSounds sounds;
     Dictionary<string, List<string>> whatsNew;          // güncellemeden sonra gösterilecek yenilikler, dile göre (yoksa null)
     readonly SessionWatch session = new SessionWatch();
     readonly System.Windows.Forms.Timer watch = new System.Windows.Forms.Timer(), updateTimer = new System.Windows.Forms.Timer();
     readonly EventWaitHandle exitEvent, settingsEvent;
     DateTime saveDue = DateTime.MaxValue;
     bool manualHide, exiting;
+    readonly ResourceMonitor monitor = new ResourceMonitor();
+    volatile string statsMessage;                       // arka planda ölçülen kaynak kullanımı, Watch() sayfaya gönderir
+    volatile bool statsBusy;
+    DateTime nextStats;
 
     // güncelleme
     string notifiedVersion, updateVersion;
@@ -327,14 +325,12 @@ class HostContext : ApplicationContext
         tray.Visible = true;
         ApplyTexts();
 
-        sounds = new CatSounds(root, Settings.Volume);
         petWin = new PetWindow(def) { PopupMenu = menu };
         petWin.Pet.Activity = Settings.ActivityFactor;
         petWin.Hidden = delegate { return manualHide || session.Locked || session.DisplayOff || FullscreenFront(); };
         petWin.Pet.CanUseWindows = Settings.Windows;
         petWin.Pet.CanInteract = Settings.Interact;
-        petWin.Say = delegate(string name) { sounds.Play(name, Settings.Kitten); };
-        petWin.Configure(Settings.Coat, Settings.Kitten, Settings.Weight, Settings.Size);
+        petWin.Configure(Settings.Coat, Settings.Kitten, Settings.Size);
         petWin.Show();
 
         if (Settings.FirstRun) { SetAutoStart(true); Settings.SeenVersion = CurrentVersion(); SaveSoon(); }   // ilk kurulumda Windows ile başlar
@@ -394,8 +390,8 @@ class HostContext : ApplicationContext
         {
             case "hello":
                 Post("t", "init", "pet", def.Id, "pets", new[] { Json.Obj("id", def.Id, "name", def.Name) }, "name", Settings.Name,
-                    "coat", def.Coats.Contains(Settings.Coat) ? Settings.Coat : def.Coats[0], "coats", def.Coats, "kitten", Settings.Kitten, "weight", Settings.Weight,
-                    "size", Settings.Size, "activity", Settings.Activity, "windows", Settings.Windows, "interact", Settings.Interact, "volume", Settings.Volume,
+                    "coat", def.Coats.Contains(Settings.Coat) ? Settings.Coat : def.Coats[0], "coats", def.Coats, "kitten", Settings.Kitten,
+                    "size", Settings.Size, "activity", Settings.Activity, "windows", Settings.Windows, "interact", Settings.Interact,
                     "lang", Settings.Lang, "langEff", I18n.Code, "autostart", IsAutoStart(), "isolated", InstallProfile.Isolated,
                     "version", CurrentVersion(), "whatsNew", whatsNew, "welcome", Settings.FirstRun);
                 if (updateStatus != "") PostUpdateState();
@@ -409,7 +405,6 @@ class HostContext : ApplicationContext
                 Settings.SeenVersion = CurrentVersion();
                 SaveSoon();
                 break;
-            case "soundTest": sounds.Play("meow", Settings.Kitten); break;
             case "updateCheck": CheckForUpdates(false, true); break;
             case "updateProgram": StartUpdate(true); break;
         }
@@ -421,9 +416,7 @@ class HostContext : ApplicationContext
         if (key == "coat" && def.Coats.Contains(v as string)) Settings.Coat = (string)v;
         else if (key == "name" && v is string) { Settings.Name = Settings.CleanName((string)v); ApplyTexts(); }
         else if (key == "kitten" && v is int) Settings.Kitten = (int)v == 1;
-        else if (key == "weight" && Array.IndexOf(Settings.Weights, v as string) >= 0) Settings.Weight = (string)v;
         else if (key == "interact" && v is int) petWin.Pet.CanInteract = Settings.Interact = (int)v == 1;
-        else if (key == "volume" && v is int) sounds.Volume = Settings.Volume = Math.Max(0, Math.Min(100, (int)v));
         else if (key == "size" && v is int && Array.IndexOf(Settings.Sizes, (int)v) >= 0) Settings.Size = (int)v;
         else if (key == "activity" && Array.IndexOf(Settings.Activities, v as string) >= 0) { Settings.Activity = (string)v; petWin.Pet.Activity = Settings.ActivityFactor; }
         else if (key == "windows" && v is int) petWin.Pet.CanUseWindows = Settings.Windows = (int)v == 1;
@@ -435,7 +428,7 @@ class HostContext : ApplicationContext
             Post("t", "lang", "eff", I18n.Code);
         }
         else return;
-        if (key == "coat" || key == "kitten" || key == "size" || key == "weight") petWin.Configure(Settings.Coat, Settings.Kitten, Settings.Weight, Settings.Size);
+        if (key == "coat" || key == "kitten" || key == "size") petWin.Configure(Settings.Coat, Settings.Kitten, Settings.Size);
         Log.Write("Tercih: " + key + " = " + v);
         SaveSoon();
     }
@@ -707,6 +700,27 @@ class HostContext : ApplicationContext
             Balloon(I18n.T("updateTitle"), I18n.T(code == 2 ? "updateLocal" : code == 3 ? "updateNet" : "updateFail"));
         }
         if (DateTime.Now >= saveDue) { saveDue = DateTime.MaxValue; Settings.Save(); }
+        PumpStats();
+    }
+
+    // Ayar penceresi açıkken kaynak kullanımı 2 saniyede bir arka planda ölçülür (GPU sayaçlarını okumak yavaş olabilir)
+    void PumpStats()
+    {
+        string msg = statsMessage;
+        if (msg != null) { statsMessage = null; if (settingsWin != null) settingsWin.Post(msg); }
+        if (settingsWin == null || statsBusy || DateTime.Now < nextStats) return;
+        nextStats = DateTime.Now.AddSeconds(2);
+        statsBusy = true;
+        ThreadPool.QueueUserWorkItem(delegate
+        {
+            try
+            {
+                monitor.Sample();
+                statsMessage = Json.Stringify(Json.Obj("t", "stats", "cpu", monitor.Cpu, "ram", monitor.Ram, "gpu", monitor.Gpu));
+            }
+            catch (Exception ex) { Log.Write("Kaynak kullanımı okunamadı: " + ex.Message); }
+            finally { statsBusy = false; }
+        });
     }
 
     void Exit()
@@ -721,6 +735,75 @@ class HostContext : ApplicationContext
         petWin.Close();
         Log.Write("Çıkış");
         ExitThread();
+    }
+}
+
+// Canlının (Alive.exe) kaynak kullanımı; ayar penceresinin WebView2 süreçleri sayılmaz, pencere kapanınca onlar da kapanır.
+// CPU = işlemci süresi artışı / (aralık × mantıksal işlemci); RAM = çalışma kümesi (MB); GPU = "GPU Engine" sayaçlarında
+// motor türlerinin en yükseği (çizimi Windows'un masaüstü birleştiricisi yaptığı için çoğunlukla sıfıra yakın). Alınamayan -1.
+class ResourceMonitor
+{
+    public double Cpu = -1, Ram = -1, Gpu = -1;
+    readonly Dictionary<string, PerformanceCounter> gpuCounters = new Dictionary<string, PerformanceCounter>();
+    TimeSpan lastCpu;
+    DateTime lastTime = DateTime.MinValue;
+    int gpuFails;
+    bool gpuOff;
+
+    public void Sample()
+    {
+        DateTime now = DateTime.UtcNow;
+        using (Process p = Process.GetCurrentProcess())
+        {
+            TimeSpan t = p.TotalProcessorTime;
+            if (lastTime != DateTime.MinValue)
+            {
+                double wall = (now - lastTime).TotalMilliseconds * Environment.ProcessorCount;
+                Cpu = wall > 0 ? Math.Min(100, (t - lastCpu).TotalMilliseconds / wall * 100) : 0;
+            }
+            lastCpu = t; lastTime = now;
+            Ram = p.WorkingSet64 / 1048576.0;
+            Gpu = SampleGpu("pid_" + p.Id + "_");
+        }
+    }
+
+    double SampleGpu(string prefix)
+    {
+        if (gpuOff) return -1;
+        try
+        {
+            var live = new Dictionary<string, bool>();
+            var byType = new Dictionary<string, double>();
+            foreach (string n in new PerformanceCounterCategory("GPU Engine").GetInstanceNames())
+            {
+                if (!n.StartsWith(prefix)) continue;           // pid_1234_luid_0x..._phys_0_eng_0_engtype_3D
+                live[n] = true;
+                PerformanceCounter c;
+                if (!gpuCounters.TryGetValue(n, out c))
+                {
+                    gpuCounters[n] = c = new PerformanceCounter("GPU Engine", "Utilization Percentage", n, true);
+                    c.NextValue();                              // ilk okuma anlamsızdır
+                    continue;
+                }
+                int et = n.LastIndexOf("engtype_");
+                string type = et >= 0 ? n.Substring(et) : "";
+                double sum;
+                byType.TryGetValue(type, out sum);
+                byType[type] = sum + c.NextValue();
+            }
+            var stale = new List<string>();
+            foreach (string k in gpuCounters.Keys) if (!live.ContainsKey(k)) stale.Add(k);
+            foreach (string k in stale) { try { gpuCounters[k].Dispose(); } catch { } gpuCounters.Remove(k); }
+            double max = 0;
+            foreach (double v in byType.Values) if (v > max) max = v;
+            gpuFails = 0;
+            return Math.Min(100, max);
+        }
+        catch (Exception ex)
+        {
+            if (++gpuFails >= 3) { gpuOff = true; Log.Write("GPU kullanımı alınamıyor: " + ex.Message); }
+            return -1;
+        }
     }
 }
 

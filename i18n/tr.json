@@ -78,21 +78,17 @@
     "name": "Adı",
     "namePlaceholder": "Kedine bir ad ver…",
     "petFallback": "Kedin",
-    "weight": "Kilo",
-    "weight_slim": "Zayıf",
-    "weight_normal": "Normal",
-    "weight_chubby": "Tombul",
     "size_94": "Küçük",
     "size_125": "Orta",
     "size_158": "Büyük",
-    "sound": "Ses",
-    "soundOff": "Kapalı",
-    "soundNote": "Miyavlar, mırlar, cama çizik atar",
-    "interact": "Ekranla oynasın (çizik, pati izi)",
+    "interact": "Ekranla oynasın (çizik, cama vurma, buğu)",
     "whatsNewTitle": "Alive güncellendi",
     "whatsNewVersion": "Sürüm {version}: yenilikler",
     "gotIt": "Anladım",
     "welcomeTitle": "{name} geldi",
-    "welcomeBody": "Tıklayınca mırlar, basılı tutup sürükleyince ensesinden kaldırırsınız. Bu pencereyi tepsideki kedi simgesine tıklayarak açarsınız; sağ tık menüsünde çağır, uyut ve gizle var."
+    "welcomeBody": "Tıklayınca mırlar, basılı tutup sürükleyince ensesinden kaldırırsınız. Bu pencereyi tepsideki kedi simgesine tıklayarak açarsınız; sağ tık menüsünde çağır, uyut ve gizle var.",
+    "statsTitle": "Kedinin şu an kullandığı kaynaklar (bu ayar penceresi hariç). İşlemci ve ekran kartı yüzde, bellek MB olarak gösterilir.",
+    "statsHigh": "Kullanım yüksek: hareketliliği ya da boyu düşürün",
+    "statsNoGpu": "Ekran kartı verisi bu bilgisayarda alınamıyor"
   }
 }
