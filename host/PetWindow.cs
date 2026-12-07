@@ -76,7 +76,8 @@ class Sprites : IDisposable
         if (!def.Styles.TryGetValue(style, out st)) st = def.Styles["hd"];
         pixel = style == "pixel";
         cell = st.Value;
-        sheet = new Bitmap(Path.Combine(def.Dir, st.Key));
+        // kopya alınır: dosya kilitli kalırsa güncelleme (git pull) onu değiştiremez
+        using (var file = new Bitmap(Path.Combine(def.Dir, st.Key))) sheet = new Bitmap(file);
         Size = (int)Math.Round(def.Logical * wantScale);
         Scale = Size / def.Logical;
     }
