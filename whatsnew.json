@@ -120,5 +120,16 @@
       "While falling it reaches its legs down, ready to land",
       "Wall climbing and ceiling hanging are removed"
     ]
+  },
+  "0.6.1": {
+    "major": false,
+    "tr": [
+      "Tarçın ensesinden tutulunca gerçekçi sallanır: fareyi hızla çekince gövdesi geride kalır, durunca birkaç kez gidip gelip durulur (piksel çizimde de)",
+      "Tutarken görüntü iki kat akıcı (saniyede yaklaşık 60 kare)"
+    ],
+    "en": [
+      "Tarçın swings realistically when held by the scruff: yank the mouse and the body lags behind, stop and it sways back and forth before settling (pixel art too)",
+      "Twice as smooth while held (about 60 frames per second)"
+    ]
   }
 }

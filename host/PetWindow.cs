@@ -68,6 +68,8 @@ class Sprites : IDisposable
     public readonly int Size;                           // ekrandaki hücre (fiziksel px)
     public readonly double Scale;                       // fiziksel px / mantıksal px
     readonly Dictionary<long, IntPtr> cache = new Dictionary<long, IntPtr>();
+    readonly Dictionary<long, Bitmap> sources = new Dictionary<long, Bitmap>();   // kesilmiş (piksel: tam kat büyütülmüş) kareler
+    public int Pad { get { return Size / 3; } }         // döndürülmüş kare taşmasın diye her yanda boşluk
 
     public Sprites(PetDef def, string style, string coat, double wantScale)
     {
@@ -81,40 +83,51 @@ class Sprites : IDisposable
         Scale = Size / def.Logical;
     }
 
-    Bitmap Draw(AnimInfo a, int frame, int dir, double angle, double ax, double ay)
+    // Sayfadan kesilen kare; piksel çizim önce tam kat büyütülür (pikseller eşit kalsın). Kare ayrı bit eşleme olarak
+    // kesilir: büyütürken komşu karelerden renk sızmasın
+    Bitmap Source(AnimInfo a, int frame)
     {
-        var bmp = new Bitmap(Size, Size, PixelFormat.Format32bppArgb);
-        using (Graphics g = Graphics.FromImage(bmp))
+        long key = ((long)a.Row << 32) + frame;
+        Bitmap from;
+        if (sources.TryGetValue(key, out from)) return from;
+        int m = pixel ? Math.Max(1, (int)Math.Ceiling((double)Size / cell)) : 1;
+        from = sheet.Clone(new Rectangle(frame * cell, a.Row * cell, cell, cell), PixelFormat.Format32bppArgb);
+        if (m > 1)
         {
-            // piksel çizim önce tam kat büyütülür (pikseller eşit kalsın), sonra yumuşakça hedef boya getirilir
-            int m = pixel ? Math.Max(1, (int)Math.Ceiling((double)Size / cell)) : 1;
-            g.InterpolationMode = pixel && m * cell == Size ? InterpolationMode.NearestNeighbor : InterpolationMode.HighQualityBicubic;
+            var up = new Bitmap(cell * m, cell * m, PixelFormat.Format32bppArgb);
+            using (Graphics u = Graphics.FromImage(up))
+            {
+                u.InterpolationMode = InterpolationMode.NearestNeighbor; u.PixelOffsetMode = PixelOffsetMode.Half;
+                u.DrawImage(from, new Rectangle(0, 0, up.Width, up.Height), 0, 0, cell, cell, GraphicsUnit.Pixel);
+            }
+            from.Dispose();
+            from = up;
+        }
+        sources[key] = from;
+        return from;
+    }
+
+    // pad: her yanda boşluk (döndürülmüş kare için); açı, anchor çevresinde
+    Bitmap Draw(AnimInfo a, int frame, int dir, double angle, int pad)
+    {
+        var bmp = new Bitmap(Size + 2 * pad, Size + 2 * pad, PixelFormat.Format32bppArgb);
+        Bitmap from = Source(a, frame);
+        using (Graphics g = Graphics.FromImage(bmp))
+        using (var attr = new ImageAttributes())
+        {
+            // tam katta piksel çizim olduğu gibi kopyalanır; döndürülürken ya da ara boyda yumuşak örneklenir
+            g.InterpolationMode = pixel && from.Width == Size && angle == 0 ? InterpolationMode.NearestNeighbor : InterpolationMode.HighQualityBicubic;
             g.PixelOffsetMode = PixelOffsetMode.Half;
             g.SmoothingMode = SmoothingMode.HighQuality;
+            g.TranslateTransform(pad, pad);
             if (angle != 0)
             {
-                float px = (float)((dir > 0 ? ax : 96 - ax) * Scale), py = (float)(ay * Scale);
+                float px = (float)((dir > 0 ? a.AnchorX : 96 - a.AnchorX) * Scale), py = (float)(a.AnchorY * Scale);
                 g.TranslateTransform(px, py); g.RotateTransform((float)(angle * 180 / Math.PI)); g.TranslateTransform(-px, -py);
             }
             if (dir < 0) { g.TranslateTransform(Size, 0); g.ScaleTransform(-1, 1); }
-            // kare önce ayrı bit eşleme olarak kesilir: büyütürken komşu karelerden renk sızmasın
-            using (Bitmap one = sheet.Clone(new Rectangle(frame * cell, a.Row * cell, cell, cell), PixelFormat.Format32bppArgb))
-            using (Bitmap up = m > 1 ? new Bitmap(cell * m, cell * m, PixelFormat.Format32bppArgb) : null)
-            using (var attr = new ImageAttributes())
-            {
-                Bitmap from = one;
-                if (up != null)
-                {
-                    using (Graphics u = Graphics.FromImage(up))
-                    {
-                        u.InterpolationMode = InterpolationMode.NearestNeighbor; u.PixelOffsetMode = PixelOffsetMode.Half;
-                        u.DrawImage(one, new Rectangle(0, 0, up.Width, up.Height), 0, 0, cell, cell, GraphicsUnit.Pixel);
-                    }
-                    from = up;
-                }
-                attr.SetWrapMode(WrapMode.TileFlipXY);
-                g.DrawImage(from, new Rectangle(0, 0, Size, Size), 0, 0, from.Width, from.Height, GraphicsUnit.Pixel, attr);
-            }
+            attr.SetWrapMode(WrapMode.TileFlipXY);
+            g.DrawImage(from, new Rectangle(0, 0, Size, Size), 0, 0, from.Width, from.Height, GraphicsUnit.Pixel, attr);
         }
         return bmp;
     }
@@ -125,24 +138,23 @@ class Sprites : IDisposable
         long key = ((long)a.Row << 32) | ((long)frame << 1) | (dir > 0 ? 1L : 0L);
         IntPtr h;
         if (cache.TryGetValue(key, out h)) return h;
-        using (Bitmap b = Draw(a, frame, dir, 0, 0, 0)) h = b.GetHbitmap(Color.FromArgb(0));
+        using (Bitmap b = Draw(a, frame, dir, 0, 0)) h = b.GetHbitmap(Color.FromArgb(0));
         cache[key] = h;
         return h;
     }
 
-    // Piksel çizim döndürülmez: kenarları tırtıklanır
-    public bool CanRotate { get { return !pixel; } }
-
-    // Döndürülmüş kare (tutulurken sallanma): çağıran DeleteObject eder
+    // Döndürülmüş kare (tutulurken sallanma), her yanda Pad boşluklu: çağıran DeleteObject eder
     public IntPtr Rotated(AnimInfo a, int frame, int dir, double angle)
     {
-        using (Bitmap b = Draw(a, frame, dir, angle, a.AnchorX, a.AnchorY)) return b.GetHbitmap(Color.FromArgb(0));
+        using (Bitmap b = Draw(a, frame, dir, angle, Pad)) return b.GetHbitmap(Color.FromArgb(0));
     }
 
     public void Dispose()
     {
         foreach (IntPtr h in cache.Values) Native.DeleteObject(h);
         cache.Clear();
+        foreach (Bitmap b in sources.Values) b.Dispose();
+        sources.Clear();
         sheet.Dispose();
     }
 }
@@ -236,6 +248,8 @@ class PetWindow : Form
         }
         if (dragging) pet.Drag(c.X, c.Y, dt);
         else pet.See(c.X, c.Y, dt);
+        int interval = dragging ? 15 : 33;              // tutarken imleci ve sallanmayı akıcı izler (~60 fps), sonra ~30 fps
+        if (timer.Interval != interval) timer.Interval = interval;
         World w = CurrentWorld();
         // pencere kenarları 150 ms'de bir okunur
         if (++ledgeTick >= 5) { ledgeTick = 0; ledges = pet.CanUseWindows ? Desktop.Ledges(Screen.PrimaryScreen.WorkingArea, 120 * pet.Scale, 110 * pet.Scale) : new List<Ledge>(); }
@@ -255,11 +269,12 @@ class PetWindow : Form
         if (sprites == null) return;
         AnimInfo a = def.Anims[pet.Anim];
         int frame = pet.Frame, dir = pet.Dir;
-        bool rotated = pet.State == PetState.Held && sprites.CanRotate && Math.Abs(pet.Angle) > 0.01;
+        bool rotated = pet.State == PetState.Held && Math.Abs(pet.Angle) > 0.005;
         IntPtr bmp = rotated ? sprites.Rotated(a, frame, dir, pet.Angle) : sprites.Frame(a, frame, dir);
         double s = sprites.Scale, ax = dir > 0 ? a.AnchorX : def.Logical - a.AnchorX;
-        var dst = new Native.POINT((int)Math.Round(pet.X - ax * s), (int)Math.Round(pet.Y - a.AnchorY * s));
-        var size = new Native.SIZE(sprites.Size, sprites.Size);
+        int pad = rotated ? sprites.Pad : 0;
+        var dst = new Native.POINT((int)Math.Round(pet.X - ax * s) - pad, (int)Math.Round(pet.Y - a.AnchorY * s) - pad);
+        var size = new Native.SIZE(sprites.Size + 2 * pad, sprites.Size + 2 * pad);
         var src = new Native.POINT(0, 0);
         var blend = new Native.BLENDFUNCTION { Op = 0, Flags = 0, Alpha = 255, Format = 1 /* AC_SRC_ALPHA */ };
         IntPtr screen = Native.GetDC(IntPtr.Zero), mem = Native.CreateCompatibleDC(screen);

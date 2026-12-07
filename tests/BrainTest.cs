@@ -45,6 +45,11 @@ static class BrainTest
         Check(p.State == PetState.Held, "tutulur");
         for (int i = 1; i <= 10; i++) { p.Drag(800 + i * 30, 400, 1 / 30.0); p.Update(1 / 30.0, w); }
         Check(p.Angle > 0, "sağa çekilince geride sallanır " + p.Angle);
+        // el durunca gidip gelir ve yavaşça durulur
+        double minA = 0, maxLate = 0;
+        for (int i = 0; i < 30 * 4; i++) { p.Drag(1100, 400, 1 / 30.0); p.Update(1 / 30.0, w); minA = Math.Min(minA, p.Angle); if (i > 90) maxLate = Math.Max(maxLate, Math.Abs(p.Angle)); }
+        Check(minA < -0.1, "el durunca öbür yana salınır " + minA);
+        Check(maxLate < 0.15, "salınım söner " + maxLate);
         p.Release();
         Check(p.State == PetState.Fall && p.Vx > 0, "bırakınca fırlar");
         Run(p, w, 3);

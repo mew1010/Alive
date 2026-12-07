@@ -46,10 +46,11 @@ class Pet
     public double Activity = 2;                         // 1.3 sakin, 2 normal, 3.2 yaramaz
     public bool Drowsy;                                 // gece ya da kullanıcı uzun süredir boşta: daha çok uyur
     public bool CanUseWindows = true;
-    public double Angle, AngVel;                        // tutulurken sallanma (radyan)
+    public double Angle, AngVel;                        // tutulurken sallanma (radyan, saat yönü +) ve açısal hız
     public long On;                                     // üstünde durduğu kenar (0 = görev çubuğu)
     double onX1;                                        // o kenarın son görülen sol ucu: pencere taşınınca kedi de taşınır
     double holdVx, holdVy, lastHx, lastHy;
+    double comX, comY, comPx, comPy, handX, handY;      // sarkaç: kütle merkezinin şimdiki ve önceki konumu, son adımdaki el
     bool forcedSleep;
     World world;
     double goal = double.NaN;                           // yürüyüşün hedef x'i (NaN: serbest dolaşma)
@@ -320,12 +321,34 @@ class Pet
         Enter(PetState.Land, Anims["land"].Length);
     }
 
-    // Sarkaç: tutma noktası hızına göre hedef açı, yay ve sönüm
+    // Sarkaç: kedi enseden asılı bir kütle. Kütle merkezi Verlet ile yerçekimine ve hava/eklem sönümüne göre ilerler,
+    // sonra elden sabit uzaklığa çekilir; el hızlanınca gövde geride kalır, el durunca birkaç kez gidip gelir.
+    // Kedi boyuna göre gerçek yerçekimi (≈64 mantıksal px ≈ 45 cm) ve kol boyu: salınım ≈ 1.1 sn.
+    const double SwingG = 1400, SwingL = 42, SwingDamp = 1.5, SwingMax = 1.1;
     void Swing(double dt)
     {
-        double target = Math.Max(-0.6, Math.Min(0.6, holdVx / S * 0.0012));
-        AngVel += ((target - Angle) * 60 - AngVel * 7) * dt;
-        Angle += AngVel * dt;
+        int n = Math.Max(1, (int)Math.Ceiling(dt / 0.004));
+        double h = dt / n, g = SwingG * S, L = SwingL * S, before = Angle;
+        for (int k = 1; k <= n; k++)
+        {
+            double hx = handX + (X - handX) * k / n, hy = handY + (Y - handY) * k / n;   // el adımlar boyunca düzgün ilerler
+            double vx = (comX - comPx) * (1 - SwingDamp * h), vy = (comY - comPy) * (1 - SwingDamp * h);
+            comPx = comX; comPy = comY;
+            comX += vx; comY += vy + g * h * h;
+            double dx = comX - hx, dy = comY - hy, d = Math.Sqrt(dx * dx + dy * dy);
+            if (d < 1e-6) { dx = 0; dy = 1; d = 1; }
+            double a = Math.Atan2(-dx, dy);
+            if (Math.Abs(a) > SwingMax)                 // gövde ele fazla kalkmaz: sınırda hızı kesilir
+            {
+                a = Math.Sign(a) * SwingMax;
+                comX = hx - Math.Sin(a) * L; comY = hy + Math.Cos(a) * L;
+                comPx = comX; comPy = comY;
+            }
+            else { comX = hx + dx / d * L; comY = hy + dy / d * L; }
+            Angle = a;
+        }
+        handX = X; handY = Y;
+        AngVel = dt > 0 ? (Angle - before) / dt : 0;
     }
 
     // ---- Kullanıcı ----
@@ -334,8 +357,9 @@ class Pet
     {
         forcedSleep = false;
         Enter(PetState.Held, 0);
-        X = lastHx = x; Y = lastHy = y;
+        X = lastHx = handX = x; Y = lastHy = handY = y;
         holdVx = holdVy = 0; Angle = 0; AngVel = 0;
+        comX = comPx = x; comY = comPy = y + SwingL * S;
     }
 
     public void Drag(double x, double y, double dt)
