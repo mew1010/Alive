@@ -35,5 +35,18 @@
       "Bigger sizes, with larger steps between small, medium and large",
       "Every activity level is livelier: more walking, running and climbing, shorter rests"
     ]
+  },
+  "0.4.0": {
+    "major": true,
+    "tr": [
+      "Tüy rengi seçimi: turuncu tekir, gri tekir, siyah ya da krem",
+      "Tarçın fareyi fark eder: yakında durursa bakar, hızla geçerse kovalar",
+      "Pencere kenarından aşağı bakar, uyumadan önce köşeye gider"
+    ],
+    "en": [
+      "Choose a coat: orange tabby, gray tabby, black or cream",
+      "Tarçın notices the mouse: watches it when nearby, chases it when it zips past",
+      "Peeks down from window edges and heads to a corner before napping"
+    ]
   }
 }

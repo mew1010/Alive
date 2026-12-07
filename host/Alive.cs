@@ -115,6 +115,7 @@ static class Settings
     static readonly string FilePath = Path.Combine(Log.DataDir, "settings.json");
     public static string Pet = "cat";
     public static string Style = "hd";                  // "hd" yüksek çözünürlük, "pixel" piksel
+    public static string Coat = "orange";               // tüy rengi: pet.json "coats" listesinden
     public static int Size = 132;                       // mantıksal px: 78 küçük, 104 orta, 132 büyük
     public static string Activity = "normal";           // calm, normal, playful
     public static bool Climb = true, Windows = true;   // kenarlara tırmanma, pencerelerin üstüne çıkma
@@ -136,6 +137,7 @@ static class Settings
             if (root == null) return;
             object v;
             if (root.TryGetValue("style", out v) && Array.IndexOf(Styles, v as string) >= 0) Style = (string)v;
+            if (root.TryGetValue("coat", out v) && v is string) Coat = (string)v;   // canlının listesinde yoksa ilk renk kullanılır
             if (root.TryGetValue("size", out v) && v is int)
             {
                 int n = (int)v, old = Array.IndexOf(new[] { 64, 80, 96 }, n);   // 0.3.0 öncesi boylar
@@ -158,7 +160,7 @@ static class Settings
         {
             Directory.CreateDirectory(Log.DataDir);
             string tmp = FilePath + ".tmp";               // önce geçici dosya: yarıda kesilen yazma ayarları bozmasın
-            File.WriteAllText(tmp, Json.Stringify(Json.Obj("version", 1, "pet", Pet, "style", Style, "size", Size,
+            File.WriteAllText(tmp, Json.Stringify(Json.Obj("version", 1, "pet", Pet, "style", Style, "coat", Coat, "size", Size,
                 "activity", Activity, "climb", Climb, "windows", Windows, "lang", Lang, "seen", SeenVersion)), new UTF8Encoding(false));
             if (File.Exists(FilePath)) File.Replace(tmp, FilePath, null); else File.Move(tmp, FilePath);
         }
@@ -307,7 +309,7 @@ class HostContext : ApplicationContext
         petWin.Hidden = delegate { return manualHide || session.Locked || session.DisplayOff || FullscreenFront(); };
         petWin.Pet.CanClimb = Settings.Climb;
         petWin.Pet.CanUseWindows = Settings.Windows;
-        petWin.Configure(Settings.Style, Settings.Size);
+        petWin.Configure(Settings.Style, Settings.Coat, Settings.Size);
         petWin.Show();
 
         ShowWelcomeOrNews();
@@ -365,7 +367,7 @@ class HostContext : ApplicationContext
         {
             case "hello":
                 Post("t", "init", "pet", def.Id, "pets", new[] { Json.Obj("id", def.Id, "name", def.Name) },
-                    "style", Settings.Style, "size", Settings.Size, "activity", Settings.Activity, "climb", Settings.Climb, "windows", Settings.Windows,
+                    "style", Settings.Style, "coat", Settings.Coat, "coats", def.Coats, "size", Settings.Size, "activity", Settings.Activity, "climb", Settings.Climb, "windows", Settings.Windows,
                     "lang", Settings.Lang, "langEff", I18n.Code, "autostart", IsAutoStart(), "isolated", InstallProfile.Isolated,
                     "version", CurrentVersion(), "sleeping", petWin.Pet.Sleeping, "hidden", manualHide);
                 if (updateStatus != "") PostUpdateState();
@@ -385,6 +387,7 @@ class HostContext : ApplicationContext
     {
         if (key == "autostart") { SetAutoStart(Equals(v, 1)); return; }   // Windows kaydıdır, settings.json'a yazılmaz
         if (key == "style" && Array.IndexOf(Settings.Styles, v as string) >= 0) Settings.Style = (string)v;
+        else if (key == "coat" && def.Coats.Contains(v as string)) Settings.Coat = (string)v;
         else if (key == "size" && v is int && Array.IndexOf(Settings.Sizes, (int)v) >= 0) Settings.Size = (int)v;
         else if (key == "activity" && Array.IndexOf(Settings.Activities, v as string) >= 0) { Settings.Activity = (string)v; petWin.Pet.Activity = Settings.ActivityFactor; }
         else if (key == "climb" && v is int) petWin.Pet.CanClimb = Settings.Climb = (int)v == 1;
@@ -397,7 +400,7 @@ class HostContext : ApplicationContext
             Post("t", "lang", "eff", I18n.Code);
         }
         else return;
-        if (key == "style" || key == "size") petWin.Configure(Settings.Style, Settings.Size);
+        if (key == "style" || key == "coat" || key == "size") petWin.Configure(Settings.Style, Settings.Coat, Settings.Size);
         Log.Write("Tercih: " + key + " = " + v);
         SaveSoon();
     }

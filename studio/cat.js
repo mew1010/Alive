@@ -3,10 +3,21 @@
 // kendisidir; piksel sayfa aynı çizimin küçültülüp gölge tonlu bir palete oturtulmuş hâlidir.
 // Koordinatlar 96×96 mantıksal hücrededir, kedi sağa bakar, zemin y=88.
 
-const CAT_COLORS = {
-  fur: '#e8913f', far: '#c97633', stripe: '#a9531a', cream: '#f7e0bb',
-  line: '#6e3512', ink: '#4a2812', eye: '#c9d649', eyeEdge: '#7f9a24', pupil: '#1d1208', nose: '#d98585', ear: '#e9a493', white: '#ffffff', heart: '#e8475a',
+// Tüy renkleri: her biri ayrı sprite sayfası olarak üretilir (pets/cat/<tarz>-<renk>.png)
+const SHARED = { pupil: '#1d1208', white: '#ffffff', heart: '#e8475a' };
+const COATS = {
+  orange: Object.assign({ fur: '#e8913f', far: '#c97633', stripe: '#a9531a', cream: '#f7e0bb', line: '#6e3512', ink: '#4a2812', shadow: '110,45,8',
+    eye: '#c9d649', eyeLight: '#e9e98a', eyeEdge: '#7f9a24', nose: '#d98585', ear: '#e9a493' }, SHARED),
+  gray: Object.assign({ fur: '#9a9ea6', far: '#7f838b', stripe: '#4c5058', cream: '#e8e6e1', line: '#33363c', ink: '#222428', shadow: '30,34,44',
+    eye: '#9fd36a', eyeLight: '#d8f0a8', eyeEdge: '#4f8a2a', nose: '#c98a8f', ear: '#d9a3a3' }, SHARED),
+  black: Object.assign({ fur: '#3a3637', far: '#2a2728', stripe: '#232021', cream: '#4d4849', line: '#151313', ink: '#0d0c0c', shadow: '0,0,0',
+    eye: '#e8c23a', eyeLight: '#fbe98f', eyeEdge: '#a8741a', nose: '#6b4a4e', ear: '#7a5a5c' }, SHARED),
+  cream: Object.assign({ fur: '#f0e2cb', far: '#d8c7ab', stripe: '#d1b087', cream: '#fcf8f1', line: '#8a7458', ink: '#5a4a38', shadow: '120,90,50',
+    eye: '#8cc4ea', eyeLight: '#d4ecfa', eyeEdge: '#3f7fb0', nose: '#e39a9a', ear: '#f0b2a8' }, SHARED),
 };
+const CAT_COLORS = COATS.orange;
+const fade = hex => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},0)`;
+let SHADOW = CAT_COLORS.shadow;   // gölge tonu: drawCat o anki renge göre ayarlar
 const GROUND = 88;
 let PX = false;   // piksel çizimi: ince ayrıntı (bıyık, kulak tüyü) çizilmez, göz iri
 
@@ -52,7 +63,7 @@ function shade(ctx, build, top, bottom, strength = 1) {
   ctx.save(); ctx.beginPath(); build(0); ctx.clip();
   const g = ctx.createLinearGradient(top.x, top.y, bottom.x, bottom.y);
   g.addColorStop(0, `rgba(255,236,200,${.38 * strength})`); g.addColorStop(.35, 'rgba(255,236,200,0)');
-  g.addColorStop(.6, 'rgba(110,45,8,0)'); g.addColorStop(1, `rgba(110,45,8,${.45 * strength})`);
+  g.addColorStop(.6, `rgba(${SHADOW},0)`); g.addColorStop(1, `rgba(${SHADOW},${.45 * strength})`);
   ctx.fillStyle = g; ctx.fillRect(-40, -40, 180, 180);
   ctx.restore();
 }
@@ -134,10 +145,10 @@ function drawBody(ctx, f, c) {
   const belly = B.at(.6, -13);
   ctx.save(); ctx.translate(belly.x, belly.y); ctx.rotate(Math.atan2(B.d.y, B.d.x)); ctx.scale(1.9, .6);
   const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 16);
-  g.addColorStop(0, c.cream); g.addColorStop(.55, c.cream); g.addColorStop(1, 'rgba(247,224,187,0)');
+  g.addColorStop(0, c.cream); g.addColorStop(.55, c.cream); g.addColorStop(1, fade(c.cream));
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 16, 0, 2 * Math.PI); ctx.fill(); ctx.restore();
   const chest = B.at(1.15, -7), g2 = ctx.createRadialGradient(chest.x, chest.y, 1, chest.x, chest.y, 9);
-  g2.addColorStop(0, c.cream); g2.addColorStop(.4, c.cream); g2.addColorStop(1, 'rgba(247,224,187,0)'); ctx.fillStyle = g2; ctx.fillRect(chest.x - 10, chest.y - 10, 20, 20);
+  g2.addColorStop(0, c.cream); g2.addColorStop(.4, c.cream); g2.addColorStop(1, fade(c.cream)); ctx.fillStyle = g2; ctx.fillRect(chest.x - 10, chest.y - 10, 20, 20);
   // sırttan böğre inen tekir çizgileri
   const n = PX ? 4 : 7;
   for (let i = 0; i < n; i++) {
@@ -182,7 +193,7 @@ function drawHead(ctx, h, c) {
   ctx.save(); ctx.beginPath(); build(0); ctx.clip();
   ctx.fillStyle = c.fur; ctx.fillRect(-4, -9.5, 10, 4);   // kulak tabanı kafanın içinde kalsın
   const g = ctx.createRadialGradient(9, 5, 1, 9, 5, 8);
-  g.addColorStop(0, c.cream); g.addColorStop(.55, c.cream); g.addColorStop(1, 'rgba(247,224,187,0)');
+  g.addColorStop(0, c.cream); g.addColorStop(.55, c.cream); g.addColorStop(1, fade(c.cream));
   ctx.fillStyle = g; ctx.fillRect(-2, -4, 20, 16);
   // alında M çizgileri, yanakta çizgiler
   stripe(ctx, P(-2.5, -8.6), P(-1.6, -3.8), .9, .3, c, .7);
@@ -208,7 +219,7 @@ function drawHead(ctx, h, c) {
     if (PX) { ctx.fillStyle = c.eye; ctx.fill(); ctx.beginPath(); ctx.ellipse(ex + .7, ey - .3, 1.2, 2.2, 0, 0, 2 * Math.PI); ctx.fillStyle = c.pupil; ctx.fill(); }
     else {
       const ig = ctx.createRadialGradient(ex + .5, ey - .3, .3, ex + .5, ey - .3, 3.4);
-      ig.addColorStop(0, '#e9e98a'); ig.addColorStop(.55, c.eye); ig.addColorStop(1, c.eyeEdge);
+      ig.addColorStop(0, c.eyeLight); ig.addColorStop(.55, c.eye); ig.addColorStop(1, c.eyeEdge);
       ctx.fillStyle = ig; ctx.fill();
       ctx.save(); almond(); ctx.clip();
       ctx.beginPath(); ctx.ellipse(ex + .7, ey - .3, h.eye === 'wide' ? 1.5 : .85, 2.6 * open, 0, 0, 2 * Math.PI); ctx.fillStyle = c.pupil; ctx.fill();
@@ -279,6 +290,7 @@ function zee(ctx, x, y, s, a, c) {
 // ---- Bütün kedi ----
 
 function drawCat(ctx, f, c = CAT_COLORS) {
+  SHADOW = c.shadow;
   ctx.save();
   if (f.rot) { ctx.translate(f.to.x, f.to.y); ctx.rotate(f.rot); ctx.translate(-f.pivot.x, -f.pivot.y); }
   if (f.curl) drawCurl(ctx, f, c);
@@ -472,6 +484,23 @@ const POSES = {
       tail: { base: P(43, 74), seg: 5, angles: [1.75, 1.7 + s * .2, 1.6 + s * .25, 1.5 + s * .3] },
     };
   },
+  // İmlece bakar: oturur, başını kaldırır, kuyruk ucu seğirir
+  watch(t) {
+    const f = POSES.sit(0), k = Math.sin(t * 2 * Math.PI), flick = Math.sin(t * 4 * Math.PI) * .6;
+    f.head = { x: 60, y: 40, rot: -.32 + k * .05, eye: 'wide' };
+    f.tail.angles = [2.3, .5, .05, 0, -.05, -.15 + flick * .4, -.45 + flick];
+    return f;
+  },
+  // Kenardan aşağı bakar: ön patiler kenarda (konum noktası), baş boşluğa uzanır
+  peek(t) {
+    const k = Math.sin(t * 2 * Math.PI);
+    return {
+      hip: P(24, 62), sho: P(47, 68), arch: .5,
+      head: { x: 60 + k, y: 71, rot: .75 + k * .06, eye: 'open' },
+      paws: { hn: fp(28, GROUND), hf: fp(22, GROUND), fn: fp(50, GROUND), ff: fp(46, GROUND) },
+      tail: { base: P(14, 59), seg: 6.5, angles: tailWave(t, .25) },
+    };
+  },
   jump(t) {
     // sıçrama: gövde öne uzanır, arka bacaklar geride, ön patiler ileride
     const k = Math.sin(t * 2 * Math.PI) * 1.5;
@@ -502,6 +531,8 @@ const ANIMS = {
   cling: { frames: 12, fps: 8, loop: true, anchor: [88, 50] },
   hang: { frames: 8, fps: 7, loop: true, speed: 26, anchor: [52, 8] },
   jump: { frames: 4, fps: 10, loop: true },
+  watch: { frames: 8, fps: 6, loop: true },
+  peek: { frames: 8, fps: 6, loop: true },
 };
 
 // ---- Sprite sayfası ----
@@ -509,19 +540,25 @@ const ANIMS = {
 // palete oturtulur (dithering yok), 1 px koyu dış çizgi eklenir.
 
 const HDC = 256, PXC = 64;
-const PIXEL_PALETTE = ['#fbcf8d', '#f2a858', '#e08c3c', '#c86f28', '#a9531a', '#7c3a12', '#4a2812',
-  '#fbecd2', '#eed2a8', '#d9b384', '#c9d649', '#7f9a24', '#1d1208', '#d98585', '#e9a493', '#ffffff', '#e8475a', '#8fa3bb']
-  .map(h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+// Piksel paleti: tüy için açıktan koyuya tonlar, krem tonları, göz, burun ve efekt renkleri; 6. renk dış çizgi
+function pixelPalette(c) {
+  const fur = hex(c.fur), W = hex('#ffffff'), cr = hex(c.cream);
+  return [mix(fur, W, .45), mix(fur, W, .2), fur, hex(c.far), hex(c.stripe), hex(c.line), hex(c.ink),
+    cr, mix(cr, fur, .25), mix(cr, fur, .5), hex(c.eye), hex(c.eyeEdge), hex(c.pupil), hex(c.nose), hex(c.ear), W, hex(c.heart), hex('#8fa3bb')];
+}
 
-function renderFrame(name, i, style) {
+function renderFrame(name, i, style, coat = 'orange') {
+  const c = COATS[coat], PAL = pixelPalette(c);
   const a = ANIMS[name], f = POSES[name](i / a.frames);
   const cell = style === 'hd' ? HDC : PXC;
   const cv = document.createElement('canvas'); cv.width = cv.height = cell;
   const ctx = cv.getContext('2d');
   PX = style !== 'hd';
-  if (!PX) { ctx.scale(HDC / 96, HDC / 96); drawCat(ctx, f); return cv; }
+  if (!PX) { ctx.scale(HDC / 96, HDC / 96); drawCat(ctx, f, c); return cv; }
   const W = PXC, big = document.createElement('canvas'); big.width = big.height = W * 4;
-  const b = big.getContext('2d'); b.scale(W * 4 / 96, W * 4 / 96); drawCat(b, f);
+  const b = big.getContext('2d'); b.scale(W * 4 / 96, W * 4 / 96); drawCat(b, f, c);
   const src = b.getImageData(0, 0, W * 4, W * 4).data, img = ctx.createImageData(W, W), d = img.data, opaque = new Uint8Array(W * W);
   const put = (p, q) => { d[p * 4] = q[0]; d[p * 4 + 1] = q[1]; d[p * 4 + 2] = q[2]; d[p * 4 + 3] = 255; };
   for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
@@ -533,24 +570,24 @@ function renderFrame(name, i, style) {
     if (al / 16 < 120) continue;
     r /= al; g /= al; bl /= al;
     let best = 0, bd = 1e9;
-    PIXEL_PALETTE.forEach((q, k) => { const dd = (r - q[0]) ** 2 * 2 + (g - q[1]) ** 2 * 4 + (bl - q[2]) ** 2 * 3; if (dd < bd) { bd = dd; best = k; } });
-    put(y * W + x, PIXEL_PALETTE[best]); opaque[y * W + x] = 1;
+    PAL.forEach((q, k) => { const dd = (r - q[0]) ** 2 * 2 + (g - q[1]) ** 2 * 4 + (bl - q[2]) ** 2 * 3; if (dd < bd) { bd = dd; best = k; } });
+    put(y * W + x, PAL[best]); opaque[y * W + x] = 1;
   }
   for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
     const p = y * W + x;
-    if (!opaque[p] && ((x > 0 && opaque[p - 1]) || (x < W - 1 && opaque[p + 1]) || (y > 0 && opaque[p - W]) || (y < W - 1 && opaque[p + W]))) put(p, PIXEL_PALETTE[6]);
+    if (!opaque[p] && ((x > 0 && opaque[p - 1]) || (x < W - 1 && opaque[p + 1]) || (y > 0 && opaque[p - W]) || (y < W - 1 && opaque[p + W]))) put(p, PAL[6]);
   }
   ctx.putImageData(img, 0, 0);
   return cv;
 }
 
 // Satır başına bir animasyon; sütunlar kareler
-function buildSheet(style) {
+function buildSheet(style, coat = 'orange') {
   const names = Object.keys(ANIMS), cell = style === 'hd' ? HDC : PXC;
   const cols = Math.max(...names.map(n => ANIMS[n].frames));
   const cv = document.createElement('canvas'); cv.width = cols * cell; cv.height = names.length * cell;
   const ctx = cv.getContext('2d');
-  names.forEach((n, r) => { for (let i = 0; i < ANIMS[n].frames; i++) ctx.drawImage(renderFrame(n, i, style), i * cell, r * cell); });
+  names.forEach((n, r) => { for (let i = 0; i < ANIMS[n].frames; i++) ctx.drawImage(renderFrame(n, i, style, coat), i * cell, r * cell); });
   return cv;
 }
 
@@ -560,7 +597,7 @@ function petJson() {
   Object.keys(ANIMS).forEach((n, r) => { anims[n] = Object.assign({ row: r }, ANIMS[n]); });
   return {
     id: 'cat', name: { tr: 'Tarçın', en: 'Tarçın' }, logical: 96, feet: [48, GROUND],
-    styles: { hd: { file: 'hd.png', cell: HDC }, pixel: { file: 'pixel.png', cell: PXC } },
+    styles: { hd: { cell: HDC }, pixel: { cell: PXC } }, coats: Object.keys(COATS),
     anims,
   };
 }
@@ -598,4 +635,4 @@ function drawIcon(size) {
   return cv;
 }
 
-if (typeof window !== 'undefined') Object.assign(window, { CAT_COLORS, ANIMS, POSES, drawCat, renderFrame, buildSheet, petJson, drawIcon });
+if (typeof window !== 'undefined') Object.assign(window, { CAT_COLORS, COATS, ANIMS, POSES, drawCat, renderFrame, buildSheet, petJson, drawIcon });

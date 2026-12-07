@@ -11,14 +11,18 @@
   ],
   "styles": {
     "hd": {
-      "file": "hd.png",
       "cell": 256
     },
     "pixel": {
-      "file": "pixel.png",
       "cell": 64
     }
   },
+  "coats": [
+    "orange",
+    "gray",
+    "black",
+    "cream"
+  ],
   "anims": {
     "stand": {
       "row": 0,
@@ -128,6 +132,18 @@
       "row": 14,
       "frames": 4,
       "fps": 10,
+      "loop": true
+    },
+    "watch": {
+      "row": 15,
+      "frames": 8,
+      "fps": 6,
+      "loop": true
+    },
+    "peek": {
+      "row": 16,
+      "frames": 8,
+      "fps": 6,
       "loop": true
     }
   }

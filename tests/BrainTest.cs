@@ -16,6 +16,7 @@ static class BrainTest
         a("groom", 8, 8, true, 0); a("stretch", 12, 8, false, 0); a("sleep", 12, 4, true, 0); a("purr", 10, 8, false, 0);
         a("held", 8, 8, true, 0); a("fall", 4, 10, true, 0); a("land", 4, 14, false, 0);
         a("jump", 4, 10, true, 0); a("climb", 12, 16, true, 43); a("cling", 12, 8, true, 0); a("hang", 8, 7, true, 26);
+        a("watch", 8, 6, true, 0); a("peek", 8, 6, true, 0);
         d["climb"].AnchorX = d["cling"].AnchorX = 88; d["climb"].AnchorY = d["cling"].AnchorY = 50;
         d["hang"].AnchorX = 52; d["hang"].AnchorY = 8;
         d["held"].AnchorX = 41; d["held"].AnchorY = 31;
@@ -95,6 +96,36 @@ static class BrainTest
         Check(onLedge, "pencerenin üstüne çıkar");
         Check(!floating, "yerdeyken hep bir kenarın üstündedir");
         Check(!outside, "alanın dışına çıkmaz");
+        Check(seen.Contains(PetState.Peek), "pencere kenarından aşağı bakar");
+
+        // kendiliğinden uyurken çoğunlukla köşede kıvrılır
+        var z = new Pet(Anims(), 11);
+        z.Call(900, w);
+        int sleeps = 0, cornerSleeps = 0; bool wasSleeping = false;
+        for (int i = 0; i < 30 * 7200; i++)
+        {
+            z.Update(1 / 30.0, w);
+            if (z.State == PetState.Sleep && !wasSleeping) { sleeps++; if (z.X < 100 || z.X > w.Right - 100) cornerSleeps++; }
+            wasSleeping = z.State == PetState.Sleep;
+        }
+        Check(sleeps > 0 && cornerSleeps * 2 > sleeps, "köşede uyur " + cornerSleeps + "/" + sleeps);
+
+        // imleç yakında durursa bakar; zemin hizasında hızla geçerse yaramaz kedi kovalar
+        var c = new Pet(Anims(), 13);
+        c.Call(800, w);
+        Run(c, w, 2);
+        bool watched = false;
+        for (int i = 0; i < 30 * 60 && !watched; i++) { c.See(c.X + 120, c.Y - 80, 1 / 30.0); c.Update(1 / 30.0, w); watched = c.State == PetState.Watch; }
+        Check(watched, "yakındaki imlece bakar");
+        c.Activity = 3.2;
+        bool chased = false; double cx = 300;
+        for (int i = 0; i < 30 * 60 && !chased; i++)
+        {
+            cx = cx > 1600 ? 300 : cx + 90;             // saniyede 2700 px
+            c.See(cx, c.Y - 30, 1 / 30.0); c.Update(1 / 30.0, w);
+            chased = c.State == PetState.Run;
+        }
+        Check(chased, "hızlı geçen imleci kovalar");
 
         // pencere taşınınca kedi de taşınır; pencere kapanınca düşer
         var r = new Pet(Anims(), 5);

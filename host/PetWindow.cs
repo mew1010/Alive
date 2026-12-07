@@ -11,13 +11,14 @@ using System.IO;
 using System.Text;
 using System.Windows.Forms;
 
-// pets/<id>/pet.json: animasyonlar, ayak noktası, çizim tarzlarının sprite sayfaları
+// pets/<id>/pet.json: animasyonlar, ayak noktası, çizim tarzları ve tüy renkleri (sprite sayfası: <tarz>-<renk>.png)
 class PetDef
 {
     public string Id, Dir;
     public Dictionary<string, string> Name = new Dictionary<string, string>();
     public Dictionary<string, AnimInfo> Anims = new Dictionary<string, AnimInfo>();
-    public Dictionary<string, KeyValuePair<string, int>> Styles = new Dictionary<string, KeyValuePair<string, int>>();   // tarz → (dosya, hücre)
+    public Dictionary<string, int> Styles = new Dictionary<string, int>();   // tarz → hücre boyu
+    public List<string> Coats = new List<string>();
     public double Logical = 96, FeetX = 48, FeetY = 88;
 
     public static PetDef Load(string dir)
@@ -28,10 +29,8 @@ class PetDef
         d.FeetX = Convert.ToDouble(feet[0]); d.FeetY = Convert.ToDouble(feet[1]);
         foreach (var kv in (Dictionary<string, object>)root["name"]) d.Name[kv.Key] = (string)kv.Value;
         foreach (var kv in (Dictionary<string, object>)root["styles"])
-        {
-            var s = (Dictionary<string, object>)kv.Value;
-            d.Styles[kv.Key] = new KeyValuePair<string, int>((string)s["file"], Convert.ToInt32(s["cell"]));
-        }
+            d.Styles[kv.Key] = Convert.ToInt32(((Dictionary<string, object>)kv.Value)["cell"]);
+        foreach (object c in (object[])root["coats"]) d.Coats.Add((string)c);
         foreach (var kv in (Dictionary<string, object>)root["anims"])
         {
             var a = (Dictionary<string, object>)kv.Value;
@@ -70,14 +69,14 @@ class Sprites : IDisposable
     public readonly double Scale;                       // fiziksel px / mantıksal px
     readonly Dictionary<long, IntPtr> cache = new Dictionary<long, IntPtr>();
 
-    public Sprites(PetDef def, string style, double wantScale)
+    public Sprites(PetDef def, string style, string coat, double wantScale)
     {
-        KeyValuePair<string, int> st;
-        if (!def.Styles.TryGetValue(style, out st)) st = def.Styles["hd"];
+        if (!def.Styles.ContainsKey(style)) style = "hd";
+        if (!def.Coats.Contains(coat)) coat = def.Coats[0];
         pixel = style == "pixel";
-        cell = st.Value;
+        cell = def.Styles[style];
         // kopya alınır: dosya kilitli kalırsa güncelleme (git pull) onu değiştiremez
-        using (var file = new Bitmap(Path.Combine(def.Dir, st.Key))) sheet = new Bitmap(file);
+        using (var file = new Bitmap(Path.Combine(def.Dir, style + "-" + coat + ".png"))) sheet = new Bitmap(file);
         Size = (int)Math.Round(def.Logical * wantScale);
         Scale = Size / def.Logical;
     }
@@ -176,10 +175,10 @@ class PetWindow : Form
     protected override bool ShowWithoutActivation { get { return true; } }
 
     // Çizim tarzı ya da boy değişince kareler yeniden üretilir
-    public void Configure(string style, int size)
+    public void Configure(string style, string coat, int size)
     {
         double dpi = Native.GetDpiForSystem() / 96.0;
-        var next = new Sprites(def, style, size / def.Logical * dpi);
+        var next = new Sprites(def, style, coat, size / def.Logical * dpi);
         if (sprites != null) sprites.Dispose();
         sprites = next;
         pet.Scale = sprites.Scale;
@@ -223,6 +222,7 @@ class PetWindow : Form
             pet.Grab(c.X, c.Y);
         }
         if (dragging) pet.Drag(c.X, c.Y, dt);
+        else pet.See(c.X, c.Y, dt);
         World w = CurrentWorld();
         // pencere kenarları 150 ms'de bir okunur
         if (++ledgeTick >= 5) { ledgeTick = 0; ledges = pet.CanUseWindows ? Desktop.Ledges(Screen.PrimaryScreen.WorkingArea, 120 * pet.Scale, 110 * pet.Scale) : new List<Ledge>(); }

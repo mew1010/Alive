@@ -30,13 +30,16 @@ Alive\host\bin\Alive.exe --exit
 - **Basılı tutup sürükleme:** Tarçın ensesinden kaldırılır. Ayakları ve kuyruğu sarkar, fareyi oynattıkça sallanır. Bırakınca fırlatıldığı hızla düşer ve ayaklarının üstüne iner.
 - **Tepsideki kedi simgesine tıklama** ayar penceresini açar:
   - Maskot ve çizim tarzı: yüksek çözünürlük ya da piksel. Önizlemede seçili canlı dolaşır.
+  - Tüy rengi: turuncu tekir, gri tekir, siyah ya da krem.
   - Boy: küçük, orta ya da büyük.
   - Hareketlilik: sakin, normal ya da yaramaz.
   - Davranışlar: kenarlara ve tavana tırmanma, pencerelerin üstüne çıkma. İkisi de kapatılabilir.
   - Dil, Windows ile başlatma, güncelleme.
 - **Sağ tıklama** (Tarçın'a ya da tepsideki simgeye) kısa menüyü açar: ayarlar, çağır, uyut, gizle, Windows ile başlat, güncelle, çıkış.
 - Program zaten açıkken `Alive.exe` yeniden çalıştırılırsa ayar penceresi açılır.
-- **Pencereler:** Tarçın pencerelerin görünen üst kenarlarına zıplar. Pencere taşınınca onunla birlikte gider, kapanınca ya da küçülünce düşer.
+- **Pencereler:** Tarçın pencerelerin görünen üst kenarlarına zıplar. Pencere taşınınca onunla birlikte gider, kapanınca ya da küçülünce düşer. Kenara gelince bazen aşağı bakar.
+- **Fare:** İmleç Tarçın'ın yakınında durursa dönüp ona bakar. İmleç onun hizasında hızla geçerse kovalar; yaramaz modda daha sık, sakin modda nadiren. Uyurken imlece aldırmaz.
+- Kendiliğinden uyuyacağı zaman çoğunlukla ekranın köşesine gidip orada kıvrılır.
 - Tam ekran bir uygulama açıkken, oturum kilitliyken ve ekran kapalıyken Tarçın görünmez. Gece ve siz uzun süre boşta kalınca daha çok uyur.
 
 ## Güncelleme
