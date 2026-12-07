@@ -1,8 +1,8 @@
 {
   "id": "cat",
   "name": {
-    "tr": "Tarçın",
-    "en": "Tarçın"
+    "tr": "Kedi",
+    "en": "Cat"
   },
   "logical": 96,
   "feet": [
@@ -26,6 +26,11 @@
     "abyssinian"
   ],
   "kitten": 0.7,
+  "weights": [
+    "slim",
+    "normal",
+    "chubby"
+  ],
   "anims": {
     "stand": {
       "row": 0,
@@ -140,6 +145,16 @@
       "frames": 8,
       "fps": 12,
       "loop": true
+    },
+    "scratch": {
+      "row": 18,
+      "frames": 12,
+      "fps": 12,
+      "loop": false,
+      "hit": [
+        74,
+        62
+      ]
     }
   }
 }

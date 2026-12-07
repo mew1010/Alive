@@ -184,5 +184,24 @@
       "High resolution art removed, the cat is always pixel art; the app takes less space",
       "Age is now right below Mascot in settings"
     ]
+  },
+  "0.10.0": {
+    "major": true,
+    "tr": [
+      "Daha gerçekçi ve sevimli kediler: eklem yerlerindeki çizgiler kalktı, patiler küçük ve yuvarlak, oturuşta kalça sade, kuyruk sırtın devamı (sağrıdaki çıkıntı kalktı); gözler iri ve parlak, yavrular daha da tatlı",
+      "Sesler: miyavlama, mırlama, cıvıltı; yavrunun sesi ince. Ayarlarda ses düzeyi",
+      "Ekranla oynama: kedi ara sıra cama çizik atar (üç pençe izi birkaç saniye kalır) ya da pati izi bırakır",
+      "Kedine ad verebilirsin; kilo seçimi (zayıf, normal, tombul); boylar %20 daha büyük, kedi daha hareketli",
+      "Kedi çoğunlukla görev çubuğunun sağında, tepsi simgelerinin yanında dolaşır",
+      "Yenilikler artık ekranın ortasında gösterilir; yeni tepsi ve uygulama simgesi"
+    ],
+    "en": [
+      "More realistic and cuter cats: no seams at the joints, small round paws, a simpler sitting pose, the tail continues the spine (no bump above it); big shiny eyes, even cuter kittens",
+      "Sounds: meows, purring and chirps; kittens sound thinner. Volume in settings",
+      "Plays with the screen: now and then the cat scratches the glass (three claw marks stay for a few seconds) or leaves a paw print",
+      "Name your cat; choose a weight (slim, normal, chubby); sizes are 20% larger and the cat is livelier",
+      "The cat mostly hangs out on the right of the taskbar, next to the tray icons",
+      "What's new is now shown in the middle of the screen; new tray and app icon"
+    ]
   }
 }

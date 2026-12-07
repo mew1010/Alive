@@ -9,9 +9,11 @@
   - Ana program (host/bin/Alive.exe) WebView2 içinde https://app.local/ui/settings.html olarak açar; app.local depo köküdür
   - Tarayıcıda tek başına açılınca sahte veriyle çalışır (npx http-server . → /ui/settings.html)
   - Ana programla iletiler (JSON metni):
-      gönderilen: hello / pref {key,v} (coat, kitten, size, activity, windows, lang, autostart) / call / sleep {v} / hide {v} / updateCheck / updateProgram
-      alınan: init {pet,pets,coat,coats,kitten,size,activity,windows,lang,langEff,autostart,isolated,version,sleeping,hidden}
-              / state {sleeping,hidden} / lang {eff} / autostart {v} / updateState {version,status,error} (checking / available / installing / latest / error)
+      gönderilen: hello / pref {key,v} (name, coat, kitten, weight, size, activity, windows, interact, volume, lang, autostart) / soundTest
+                  / whatsNewSeen / updateCheck / updateProgram
+      alınan: init {pet,pets,name,coat,coats,kitten,weight,size,activity,windows,interact,volume,lang,langEff,autostart,isolated,version,whatsNew,welcome}
+              / lang {eff} / autostart {v} / updateState {version,status,error} (checking / available / installing / latest / error)
+      whatsNew: güncellemeden sonra {dil: [madde]} (yoksa null); welcome: ilk kurulum. Pencere kapanınca whatsNewSeen gönderilir
 -->
 <style>
   :root {
@@ -96,6 +98,26 @@
   .toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 5; max-width: calc(100% - 32px); padding: 16px 28px; pointer-events: none;
     font-size: 16px; font-weight: 600; background: var(--panel); border: 1px solid var(--accent); border-radius: 14px; box-shadow: 0 20px 60px rgba(0, 0, 0, .45); }
   .toast:empty { opacity: 0; }
+  .whatsnew-pop { width: 420px; text-align: left; }
+  .whatsnew-pop b, .whatsnew-pop #whatsNewVersion { text-align: center; }
+  .whatsnew-pop ul { list-style: disc; margin: 14px 0 0; padding: 0 0 0 18px; max-height: 46vh; overflow: auto; font-size: 13px; line-height: 1.5; user-select: text; }
+  .whatsnew-pop li { margin-top: 5px; }
+  .whatsnew-pop li::marker { color: var(--accent); }
+  .whatsnew-pop .btn { flex: none; padding: 8px 28px; }
+
+  /* Ad: boşken kesikli turuncu çerçeve ve kalem, kullanıcı oraya ad yazacağını görsün */
+  .name { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 0 12px; height: 40px; max-width: 340px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); }
+  .name:has(input:placeholder-shown) { border: 1.5px dashed var(--accent); background: var(--accent-soft); }
+  .name:focus-within { border: 1.5px solid var(--accent); }
+  .name svg { flex: none; width: 16px; height: 16px; color: var(--accent); }
+  .name label { color: var(--muted); font-size: 12px; }
+  .name input { flex: 1; min-width: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--text); background: transparent; border: 0; outline: 0; user-select: text; }
+  .name input::placeholder { color: var(--accent); font-weight: 500; opacity: .9; }
+
+  /* Ses düzeyi */
+  .volume { display: flex; align-items: center; gap: 10px; }
+  .volume input { flex: 1; accent-color: var(--accent); cursor: pointer; }
+  .volume output { width: 46px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
@@ -116,6 +138,11 @@
     <div class="sec" style="margin-top:16px">
       <h2 data-t="mascot"></h2>
       <div class="choices" id="pets"></div>
+      <div class="name">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 3.5l3 3L7 16H4v-3z"/><path d="M11.5 5.5l3 3"/></svg>
+        <label for="name" data-t="name"></label>
+        <input id="name" maxlength="24" autocomplete="off" spellcheck="false">
+      </div>
     </div>
     <div class="sec">
       <h2 data-t="age"></h2>
@@ -133,17 +160,22 @@
       <div class="seg" id="size"></div>
     </div>
     <div class="sec">
+      <h2 data-t="weight"></h2>
+      <div class="seg" id="weight"></div>
+    </div>
+    <div class="sec">
       <h2 data-t="activity"></h2>
       <div class="seg" id="activity"></div>
     </div>
     <div class="sec">
+      <h2 data-t="sound"></h2>
+      <div class="volume"><input type="range" id="volume" min="0" max="100" step="5"><output id="volumeOut"></output></div>
+      <p class="note" data-t="soundNote"></p>
+    </div>
+    <div class="sec">
       <h2 data-t="behavior"></h2>
       <label class="switch-row"><span data-t="windows"></span><input type="checkbox" id="windows"><span class="switch"></span></label>
-      <label class="switch-row"><span id="hideLabel"></span><input type="checkbox" id="hide"><span class="switch"></span></label>
-    </div>
-    <div class="sec actions">
-      <button class="btn primary" id="call"></button>
-      <button class="btn" id="sleep"></button>
+      <label class="switch-row"><span data-t="interact"></span><input type="checkbox" id="interact"><span class="switch"></span></label>
     </div>
     <div class="sec">
       <h2 data-t="general"></h2>
@@ -160,14 +192,19 @@
     <button class="btn primary" type="button" id="updateProgram"></button>
   </form>
 </dialog>
+<dialog class="update-pop whatsnew-pop" id="whatsNewPop" aria-labelledby="whatsNewTitle">
+  <b id="whatsNewTitle"></b><p id="whatsNewVersion"></p>
+  <ul id="whatsNewList"></ul>
+  <form method="dialog"><button class="btn primary" data-t="gotIt" autofocus></button></form>
+</dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 const $ = id => document.getElementById(id);
 const host = window.chrome && window.chrome.webview;
 const send = m => { if (host) host.postMessage(JSON.stringify(m)); };
-const state = { pet: 'cat', pets: [], coat: 'mainecoon', coats: [], kitten: false, size: 132, activity: 'normal', windows: true, lang: 'auto', autostart: false,
-  version: '', sleeping: false, hidden: false, updateStatus: '', updateVersion: '', updateError: '' };
+const state = { pet: 'cat', pets: [], name: '', coat: 'mainecoon', coats: [], kitten: false, weight: 'normal', size: 158, activity: 'playful', windows: true, interact: true,
+  volume: 60, lang: 'auto', autostart: false, version: '', updateStatus: '', updateVersion: '', updateError: '' };
 
 /* ---------- Dil: i18n/<dil>.json "ui" bölümü ---------- */
 let texts = {}, lang = 'en';
@@ -178,7 +215,7 @@ async function setLang(code) {
   texts = (await (await fetch('../i18n/' + lang + '.json', { cache: 'no-store' })).json()).ui;
   render();
 }
-const petName = () => { const p = state.pets.find(p => p.id === state.pet); return p ? (p.name[lang] || p.name.en) : ''; };
+const petName = () => state.name.trim() || t('petFallback');
 
 /* ---------- Sprite sayfaları: pets/<id>/pet.json ---------- */
 const defs = {};
@@ -188,16 +225,17 @@ async function loadPet(id) {
   def.images = {};
   return defs[id] = def;
 }
-// Sayfa (<cins>[-kitten].png) ilk gerektiğinde yüklenir, gelince arayüz yeniden çizilir; hazır değilse null
+// Sayfa (<cins>[-kitten][-<kilo>].png) ilk gerektiğinde yüklenir, gelince arayüz yeniden çizilir; hazır değilse null
 function sheet(def, name) {
   let img = def.images[name];
   if (!img) { img = def.images[name] = new Image(); img.onload = () => render(); img.src = '../pets/' + def.id + '/' + name + '.png'; }
   return img.complete && img.naturalWidth ? img : null;
 }
 // Bir kareyi tuvale çizer; x, y ayakların yeri (CSS px), h hücre boyu
-function drawFrame(ctx, def, anim, i, x, y, h, dir, coat = state.coat, kitten = state.kitten) {
+function drawFrame(ctx, def, anim, i, x, y, h, dir, coat = state.coat, kitten = state.kitten, weight = state.weight) {
   if (!def.coats.includes(coat)) coat = def.coats[0];
-  const a = def.anims[anim], cell = def.cell, img = sheet(def, coat + (kitten && def.kitten ? '-kitten' : ''));
+  const heavy = weight !== 'normal' && (def.weights || []).includes(weight) ? '-' + weight : '';
+  const a = def.anims[anim], cell = def.cell, img = sheet(def, coat + (kitten && def.kitten ? '-kitten' : '') + heavy);
   if (!img) return;
   const k = h / def.logical;
   ctx.save();
@@ -209,7 +247,7 @@ function drawFrame(ctx, def, anim, i, x, y, h, dir, coat = state.coat, kitten = 
 }
 
 /* ---------- Önizleme: görev çubuğunda dolaşan seçili canlı ---------- */
-const SCRIPT = [['walk', 4], ['sit', 3], ['knead', 3], ['groom', 2.5], ['walk', 3], ['pounce', 1.5], ['run', 1.6], ['tailchase', 2], ['stretch', 1.5], ['sleep', 4], ['yawn', 1.75], ['purr', 1.25], ['stand', 1.5]];
+const SCRIPT = [['walk', 4], ['sit', 3], ['scratch', 1], ['knead', 3], ['groom', 2.5], ['walk', 3], ['pounce', 1.5], ['run', 1.6], ['tailchase', 2], ['stretch', 1.5], ['sleep', 4], ['yawn', 1.75], ['purr', 1.25], ['stand', 1.5]];
 const scene = { x: 120, dir: 1, step: 0, t: 0, last: 0 };
 function tick(now) {
   const cv = $('stage'), def = defs[state.pet];
@@ -219,7 +257,7 @@ function tick(now) {
   const ctx = cv.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
   if (def) {
-    const [anim, dur] = SCRIPT[scene.step], a = def.anims[anim], size = state.size * (state.kitten && def.kitten || 1);   // yavru küçük
+    const [anim, dur] = SCRIPT[scene.step], a = def.anims[anim] || def.anims.stand, size = state.size * (state.kitten && def.kitten || 1);   // yavru küçük
     scene.t += dt;
     if (a.speed) {
       scene.x += scene.dir * a.speed * (size / def.logical) * dt;
@@ -232,12 +270,12 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 
-// Kart üstünde küçük, duran resim
-function thumb(def, anim = 'sit', frame = 0, coat = state.coat, kitten = state.kitten) {
+// Kart üstünde küçük, duran resim: kuyruğu havada yürürken
+function thumb(def, anim = 'walk', frame = 0, coat = state.coat, kitten = state.kitten) {
   const cv = document.createElement('canvas'), k = devicePixelRatio || 1;
   cv.width = cv.height = 56 * k;
   const ctx = cv.getContext('2d'); ctx.scale(k, k);
-  drawFrame(ctx, def, anim, frame, 28, 54, 60, 1, coat, kitten);
+  drawFrame(ctx, def, anim, frame, 28, 54, kitten ? 58 : 62, 1, coat, kitten);
   return cv;
 }
 
@@ -263,19 +301,21 @@ function seg(id, values, key) {
 function render() {
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
   const def = defs[state.pet];
-  $('pets').replaceChildren(...state.pets.map(p => choice(p.id === state.pet, p.name[lang] || p.name.en, t('pet_' + p.id), defs[p.id] && thumb(defs[p.id]),
+  $('pets').replaceChildren(...state.pets.map(p => choice(p.id === state.pet, state.name.trim() || t('pet_' + p.id), state.name.trim() ? t('pet_' + p.id) : '', defs[p.id] && thumb(defs[p.id]),
     () => {})), choice(false, t('soon'), t('soonNote'), null, null));
+  $('name').placeholder = t('namePlaceholder');
+  if (document.activeElement !== $('name')) $('name').value = state.name;
   $('coats').replaceChildren(...(def ? def.coats : []).map(c =>
-    choice(c === state.coat, t('coat_' + c), '', thumb(def, 'sit', 0, c), () => { state.coat = c; send({ t: 'pref', key: 'coat', v: c }); render(); })));
+    choice(c === state.coat, t('coat_' + c), '', thumb(def, 'walk', 0, c), () => { state.coat = c; send({ t: 'pref', key: 'coat', v: c }); render(); })));
   $('ages').replaceChildren(...(def && def.kitten ? [false, true] : []).map(k =>
-    choice(k === state.kitten, t(k ? 'age_kitten' : 'age_adult'), t(k ? 'ageNote_kitten' : 'ageNote_adult'), thumb(def, 'sit', 0, state.coat, k),
+    choice(k === state.kitten, t(k ? 'age_kitten' : 'age_adult'), t(k ? 'ageNote_kitten' : 'ageNote_adult'), thumb(def, 'walk', 0, state.coat, k),
       () => { state.kitten = k; send({ t: 'pref', key: 'kitten', v: k ? 1 : 0 }); render(); })));
-  seg('size', [78, 104, 132], 'size');
+  seg('size', [94, 125, 158], 'size');
+  seg('weight', def && def.weights ? def.weights : ['normal'], 'weight');
   seg('activity', ['calm', 'normal', 'playful'], 'activity');
-  $('windows').checked = state.windows; $('hide').checked = state.hidden;
-  $('hideLabel').textContent = t('hide', { name: petName() });
-  $('call').textContent = t('call', { name: petName() });
-  $('sleep').textContent = t(state.sleeping ? 'wake' : 'sleep', { name: petName() });
+  $('volume').value = state.volume;
+  $('volumeOut').textContent = state.volume ? state.volume + '%' : t('soundOff');
+  $('windows').checked = state.windows; $('interact').checked = state.interact;
   $('autostart').checked = state.autostart;
   $('autostartRow').classList.toggle('off', !!state.isolated);
   $('autostart').disabled = !!state.isolated;
@@ -283,11 +323,15 @@ function render() {
   $('version').textContent = t('version', { version: state.version });
   showUpdate();
 }
-for (const k of ['windows']) $(k).onchange = e => { state[k] = e.target.checked; send({ t: 'pref', key: k, v: state[k] ? 1 : 0 }); };
-$('hide').onchange = e => { state.hidden = e.target.checked; send({ t: 'hide', v: state.hidden ? 1 : 0 }); };
+for (const k of ['windows', 'interact']) $(k).onchange = e => { state[k] = e.target.checked; send({ t: 'pref', key: k, v: state[k] ? 1 : 0 }); };
 $('autostart').onchange = e => send({ t: 'pref', key: 'autostart', v: e.target.checked ? 1 : 0 });
-$('call').onclick = () => { state.hidden = false; send({ t: 'call' }); render(); };
-$('sleep').onclick = () => { state.sleeping = !state.sleeping; send({ t: 'sleep', v: state.sleeping ? 1 : 0 }); render(); };
+// ad yazıldıkça kaydedilir (yarım saniye bekleyip)
+let nameTimer;
+$('name').oninput = e => { state.name = e.target.value; clearTimeout(nameTimer); nameTimer = setTimeout(() => { send({ t: 'pref', key: 'name', v: state.name.trim() }); render(); }, 500); };
+$('name').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
+// ses: kaydırırken değer, bırakınca bir miyav örneği
+$('volume').oninput = e => { state.volume = +e.target.value; $('volumeOut').textContent = state.volume ? state.volume + '%' : t('soundOff'); };
+$('volume').onchange = () => { send({ t: 'pref', key: 'volume', v: state.volume }); if (state.volume) send({ t: 'soundTest' }); };
 $('lang').onchange = e => { state.lang = e.target.value; send({ t: 'pref', key: 'lang', v: state.lang }); };
 
 /* ---------- Güncelleme: durum ana programdan gelir ---------- */
@@ -302,15 +346,32 @@ function showUpdate() {
 }
 $('updateCheck').onclick = () => send({ t: 'updateCheck' });
 $('updateProgram').onclick = () => send({ t: 'updateProgram' });
+/* ---------- Yenilikler (güncellemeden sonra) ya da ilk kurulumda hoş geldin: ekranın ortasında ---------- */
+let news = null, welcome = false;
+function renderWhatsNew() {
+  const items = news && (news[lang] || news.en) || [];
+  $('whatsNewTitle').textContent = welcome && !items.length ? t('welcomeTitle', { name: petName() }) : t('whatsNewTitle');
+  $('whatsNewVersion').textContent = items.length ? t('whatsNewVersion', { version: state.version }) : '';
+  $('whatsNewList').replaceChildren(...(items.length ? items : [t('welcomeBody')]).map(text => Object.assign(document.createElement('li'), { textContent: text })));
+  $('whatsNewList').style.listStyle = items.length ? '' : 'none';
+  $('whatsNewList').style.paddingLeft = items.length ? '' : '0';
+}
+function showWhatsNew() {
+  if (!news && !welcome) return;
+  renderWhatsNew();
+  if (!$('whatsNewPop').open) $('whatsNewPop').showModal();
+}
+$('whatsNewPop').addEventListener('close', () => { news = null; welcome = false; send({ t: 'whatsNewSeen' }); });
 let toastTimer;
 function toast(text) { $('toast').textContent = text; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').textContent = ''; }, 3500); }
 
 function onHost(m) {
   if (m.t === 'init') {
     Object.assign(state, m);
-    Promise.all(state.pets.map(p => loadPet(p.id))).then(() => setLang(m.langEff)).then(() => document.documentElement.classList.add('ready'));
-  } else if (m.t === 'state') { state.sleeping = !!m.sleeping; state.hidden = !!m.hidden; render(); }
-  else if (m.t === 'lang') setLang(m.eff);
+    news = m.whatsNew || null; welcome = !!m.welcome;
+    Promise.all(state.pets.map(p => loadPet(p.id))).then(() => setLang(m.langEff)).then(() => { document.documentElement.classList.add('ready'); showWhatsNew(); });
+  }
+  else if (m.t === 'lang') setLang(m.eff).then(() => { if ($('whatsNewPop').open) renderWhatsNew(); });
   else if (m.t === 'autostart') { state.autostart = !!m.v; render(); }
   else if (m.t === 'updateState') {
     const before = state.updateStatus, wasChecking = before === 'checking';
@@ -325,8 +386,9 @@ function onHost(m) {
 }
 
 if (host) { host.addEventListener('message', e => onHost(JSON.parse(e.data))); send({ t: 'hello' }); }
-else onHost({ t: 'init', pet: 'cat', pets: [{ id: 'cat', name: { tr: 'Tarçın', en: 'Tarçın' } }], coat: 'mainecoon', kitten: false, size: 132, activity: 'normal', windows: true,
-  lang: 'auto', langEff: navigator.language.startsWith('tr') ? 'tr' : 'en', autostart: true, version: '0.0.0', sleeping: false, hidden: false });   // tarayıcıda sahte veri
+else onHost({ t: 'init', pet: 'cat', pets: [{ id: 'cat', name: { tr: 'Kedi', en: 'Cat' } }], name: '', coat: 'mainecoon', kitten: false, weight: 'normal', size: 158, activity: 'playful',
+  windows: true, interact: true, volume: 60, lang: 'auto', langEff: navigator.language.startsWith('tr') ? 'tr' : 'en', autostart: true, version: '0.0.0',
+  whatsNew: new URLSearchParams(location.search).has('news') ? { tr: ['Örnek yenilik'], en: ['Sample news'] } : null });   // tarayıcıda sahte veri
 requestAnimationFrame(tick);
 </script>
 </body>

@@ -11,7 +11,8 @@ using System.IO;
 using System.Text;
 using System.Windows.Forms;
 
-// pets/<id>/pet.json: animasyonlar, ayak noktası, piksel hücre boyu ve cinsler (sprite sayfası: <cins>.png, yavru <cins>-kitten.png)
+// pets/<id>/pet.json: animasyonlar, ayak noktası, piksel hücre boyu, cinsler ve kilolar
+// (sprite sayfası: <cins>[-kitten][-<kilo>].png; normal kiloda ek yok)
 class PetDef
 {
     public string Id, Dir;
@@ -19,6 +20,7 @@ class PetDef
     public Dictionary<string, AnimInfo> Anims = new Dictionary<string, AnimInfo>();
     public int Cell;                                    // sayfadaki kare (piksel)
     public List<string> Coats = new List<string>();
+    public List<string> Weights = new List<string>();   // slim, normal, chubby
     public double Logical = 96, FeetX = 48, FeetY = 88;
     public double Kitten;                               // yavru sayfalarının (<cins>-kitten.png) gösterim ölçeği; 0: yavru yok
 
@@ -33,6 +35,7 @@ class PetDef
         foreach (object c in (object[])root["coats"]) d.Coats.Add((string)c);
         object k;
         if (root.TryGetValue("kitten", out k)) d.Kitten = Convert.ToDouble(k);
+        if (root.TryGetValue("weights", out k)) foreach (object w in (object[])k) d.Weights.Add((string)w);
         foreach (var kv in (Dictionary<string, object>)root["anims"])
         {
             var a = (Dictionary<string, object>)kv.Value;
@@ -49,16 +52,16 @@ class PetDef
                 var p = (object[])v;
                 info.AnchorX = Convert.ToDouble(p[0]); info.AnchorY = Convert.ToDouble(p[1]);
             }
+            if (a.TryGetValue("hit", out v))
+            {
+                var p = (object[])v;
+                info.HitX = Convert.ToDouble(p[0]); info.HitY = Convert.ToDouble(p[1]);
+            }
             d.Anims[kv.Key] = info;
         }
         return d;
     }
 
-    public string NameIn(string lang)
-    {
-        string n;
-        return Name.TryGetValue(lang, out n) || Name.TryGetValue("en", out n) ? n : Id;
-    }
 }
 
 // Sprite sayfasından ekran boyunda kareler (sağa ve sola bakan); GDI bit eşlemleri bir kez üretilip saklanır
@@ -72,14 +75,16 @@ class Sprites : IDisposable
     readonly Dictionary<long, Bitmap> sources = new Dictionary<long, Bitmap>();   // kesilmiş (piksel: tam kat büyütülmüş) kareler
     public int Pad { get { return Size / 3; } }         // döndürülmüş kare taşmasın diye her yanda boşluk
 
-    public Sprites(PetDef def, string coat, bool kitten, double wantScale)
+    public Sprites(PetDef def, string coat, bool kitten, string weight, double wantScale)
     {
         kitten = kitten && def.Kitten > 0;
         if (kitten) wantScale *= def.Kitten;              // yavru küçük gösterilir; fizik de bu ölçekle küçülür
         if (!def.Coats.Contains(coat)) coat = def.Coats[0];
         cell = def.Cell;
         // kopya alınır: dosya kilitli kalırsa güncelleme (git pull) onu değiştiremez
-        using (var file = new Bitmap(Path.Combine(def.Dir, coat + (kitten ? "-kitten" : "") + ".png"))) sheet = new Bitmap(file);
+        string name = coat + (kitten ? "-kitten" : ""), heavy = name + "-" + weight + ".png";
+        string path = weight != "normal" && def.Weights.Contains(weight) && File.Exists(Path.Combine(def.Dir, heavy)) ? heavy : name + ".png";
+        using (var file = new Bitmap(Path.Combine(def.Dir, path))) sheet = new Bitmap(file);
         Size = (int)Math.Round(def.Logical * wantScale);
         Scale = Size / def.Logical;
     }
@@ -174,6 +179,8 @@ class PetWindow : Form
     List<Ledge> ledges = new List<Ledge>();
     public Func<bool> Hidden;                           // program kediyi gizlemek istiyor (elle, kilit, tam ekran)
     public ContextMenuStrip PopupMenu;
+    public Action<string> Say;                          // kedinin sesi (ana program çalar)
+    readonly List<MarkWindow> marks = new List<MarkWindow>();   // ekrandaki geçici çizikler ve pati izleri
 
     public Pet Pet { get { return pet; } }
 
@@ -187,6 +194,7 @@ class PetWindow : Form
         Text = "Alive";
         timer.Interval = 33;                            // ~30 fps
         timer.Tick += delegate { Tick(); };
+        pet.Mark = delegate(string kind, double x, double y) { if (marks.Count < 6) marks.Add(new MarkWindow(kind, x, y, pet.Scale, pet.Dir)); };
     }
 
     protected override CreateParams CreateParams
@@ -200,11 +208,11 @@ class PetWindow : Form
     }
     protected override bool ShowWithoutActivation { get { return true; } }
 
-    // Cins, yaş ya da boy değişince kareler yeniden üretilir
-    public void Configure(string coat, bool kitten, int size)
+    // Cins, yaş, kilo ya da boy değişince kareler yeniden üretilir
+    public void Configure(string coat, bool kitten, string weight, int size)
     {
         double dpi = Native.GetDpiForSystem() / 96.0;
-        var next = new Sprites(def, coat, kitten, size / def.Logical * dpi);
+        var next = new Sprites(def, coat, kitten, weight, size / def.Logical * dpi);
         if (sprites != null) sprites.Dispose();
         sprites = next;
         pet.Scale = sprites.Scale;
@@ -220,7 +228,7 @@ class PetWindow : Form
     {
         base.OnShown(e);
         World w = CurrentWorld();
-        pet.Call(w.Left + (w.Right - w.Left) * (0.3 + new Random().NextDouble() * 0.4), w);
+        pet.Call(w.Left + (w.Right - w.Left) * (Pet.Home + new Random().NextDouble() * (0.95 - Pet.Home)), w);   // sağda, tepsinin yanında belirir
         last = clock.Elapsed.TotalSeconds;
         timer.Start();
     }
@@ -236,7 +244,8 @@ class PetWindow : Form
         double now = clock.Elapsed.TotalSeconds, dt = now - last;
         last = now;
         bool hide = Hidden != null && Hidden();
-        if (hide) { if (Visible) { CancelDrag(); Hide(); } return; }
+        for (int i = marks.Count - 1; i >= 0; i--) if (hide || !marks[i].Fade()) { marks[i].Close(); marks[i].Dispose(); marks.RemoveAt(i); }
+        if (hide) { if (Visible) { CancelDrag(); Hide(); } pet.Sound = null; return; }
         if (!Visible) Show();
 
         int hour = DateTime.Now.Hour;
@@ -256,6 +265,7 @@ class PetWindow : Form
         if (++ledgeTick >= 5) { ledgeTick = 0; ledges = pet.CanUseWindows ? Desktop.Ledges(Screen.PrimaryScreen.WorkingArea, 120 * pet.Scale, 110 * pet.Scale) : new List<Ledge>(); }
         w.Ledges = ledges;
         pet.Update(dt, w);
+        if (pet.Sound != null) { if (Say != null) Say(pet.Sound); pet.Sound = null; }
         Render();
         // görev çubuğuna tıklanınca o öne geçer; kedi yeniden en üste alınır
         if (++topmostTick >= 60)
@@ -323,7 +333,7 @@ class PetWindow : Form
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) { timer.Dispose(); if (sprites != null) sprites.Dispose(); }
+        if (disposing) { timer.Dispose(); if (sprites != null) sprites.Dispose(); foreach (MarkWindow m in marks) m.Dispose(); }
         base.Dispose(disposing);
     }
 }

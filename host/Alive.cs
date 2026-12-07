@@ -1,8 +1,10 @@
 // Alive · masaüstünde yaşayan canlılar
 //
 // Yaptıkları:
-//   1. Canlıyı (şimdilik Tarçın) her pencerenin üstünde, görev çubuğunu zemin bilen saydam bir pencerede yaşatır (PetWindow, Brain)
-//   2. Ayar penceresi (ui/settings.html, WebView2): maskot, yaş, cins, boy, hareketlilik, davranışlar, dil, güncelleme
+//   1. Canlıyı (şimdilik kedi) her pencerenin üstünde, görev çubuğunu zemin bilen saydam bir pencerede yaşatır (PetWindow, Brain);
+//      sesleri ve ekrana bıraktığı geçici izler (Effects)
+//   2. Ayar penceresi (ui/settings.html, WebView2): maskot ve adı, yaş, cins, kilo, boy, hareketlilik, ses, davranışlar, dil,
+//      güncelleme; güncellemeden sonraki ilk açılışta yenilikler bu pencerede gösterilir
 //      Tepsi simgesi: sol tık ayarlar, sağ tık menü (ayarlar, çağır, uyut, gizle, Windows ile başlat, güncelle, çıkış)
 //   3. Tam ekran uygulamada, kilitli oturumda ve kapalı ekranda canlıyı gizler
 //   4. Güncelleme: GitHub'daki tools/version.json yeniyse tools\update.ps1 (git pull, derleme, yeniden açma)
@@ -114,37 +116,48 @@ static class Settings
 {
     static readonly string FilePath = Path.Combine(Log.DataDir, "settings.json");
     public static string Pet = "cat";
+    public static string Name = "";                     // kullanıcının verdiği ad (boşsa "kedin")
     public static string Coat = "mainecoon";            // cins: pet.json "coats" listesinden
     public static bool Kitten;                          // 1-2 aylık yavru hâli
-    public static int Size = 132;                       // mantıksal px: 78 küçük, 104 orta, 132 büyük
-    public static string Activity = "normal";           // calm, normal, playful
-    public static bool Windows = true;   // pencerelerin üstüne çıkma
+    public static string Weight = "normal";             // slim, normal, chubby
+    public static int Size = 158;                       // mantıksal px: 94 küçük, 125 orta, 158 büyük
+    public static string Activity = "playful";          // calm, normal, playful
+    public static bool Windows = true;                  // pencerelerin üstüne çıkma
+    public static bool Interact = true;                 // ekranla oynama: çizik, pati izi
+    public static int Volume = 60;                      // ses düzeyi 0-100 (0: sessiz)
     public static string Lang = "auto";
     public static string SeenVersion = "";              // yenilikleri gösterilmiş son sürüm (boşsa ilk kurulum)
+    public static bool FirstRun;                        // ayar dosyası yoktu
 
-    public static readonly int[] Sizes = { 78, 104, 132 };
+    public static readonly int[] Sizes = { 94, 125, 158 };
     public static readonly string[] Activities = { "calm", "normal", "playful" };
+    public static readonly string[] Weights = { "slim", "normal", "chubby" };
+    public const int NameMax = 24;
 
-    public static double ActivityFactor { get { return Activity == "calm" ? 1.3 : Activity == "playful" ? 3.2 : 2; } }
+    public static double ActivityFactor { get { return Activity == "calm" ? 1.56 : Activity == "playful" ? 3.84 : 2.4; } }
 
     public static void Load()
     {
         try
         {
-            if (!File.Exists(FilePath)) return;
+            if (!File.Exists(FilePath)) { FirstRun = true; return; }
             var root = Json.Parse(File.ReadAllText(FilePath, Encoding.UTF8)) as Dictionary<string, object>;
             if (root == null) return;
             object v;
+            if (root.TryGetValue("name", out v) && v is string) Name = CleanName((string)v);
             if (root.TryGetValue("coat", out v) && v is string) Coat = (string)v;   // canlının listesinde yoksa ilk cins kullanılır
             if (root.TryGetValue("kitten", out v) && v is bool) Kitten = (bool)v;
+            if (root.TryGetValue("weight", out v) && Array.IndexOf(Weights, v as string) >= 0) Weight = (string)v;
             if (root.TryGetValue("size", out v) && v is int)
             {
-                int n = (int)v, old = Array.IndexOf(new[] { 64, 80, 96 }, n);   // 0.3.0 öncesi boylar
+                int n = (int)v, old = Math.Max(Array.IndexOf(new[] { 64, 80, 96 }, n), Array.IndexOf(new[] { 78, 104, 132 }, n));   // eski boylar
                 if (Array.IndexOf(Sizes, n) >= 0) Size = n;
                 else if (old >= 0) Size = Sizes[old];
             }
             if (root.TryGetValue("activity", out v) && Array.IndexOf(Activities, v as string) >= 0) Activity = (string)v;
             if (root.TryGetValue("windows", out v) && v is bool) Windows = (bool)v;
+            if (root.TryGetValue("interact", out v) && v is bool) Interact = (bool)v;
+            if (root.TryGetValue("volume", out v) && v is int) Volume = Math.Max(0, Math.Min(100, (int)v));
             if (root.TryGetValue("lang", out v) && v is string) Lang = (string)v;
             if (root.TryGetValue("seen", out v) && v is string) SeenVersion = (string)v;
             Log.Write("Ayarlar okundu: " + Coat + ", " + Size + ", " + Activity);
@@ -158,11 +171,20 @@ static class Settings
         {
             Directory.CreateDirectory(Log.DataDir);
             string tmp = FilePath + ".tmp";               // önce geçici dosya: yarıda kesilen yazma ayarları bozmasın
-            File.WriteAllText(tmp, Json.Stringify(Json.Obj("version", 2, "pet", Pet, "coat", Coat, "kitten", Kitten, "size", Size,
-                "activity", Activity, "windows", Windows, "lang", Lang, "seen", SeenVersion)), new UTF8Encoding(false));
+            File.WriteAllText(tmp, Json.Stringify(Json.Obj("version", 3, "pet", Pet, "name", Name, "coat", Coat, "kitten", Kitten, "weight", Weight,
+                "size", Size, "activity", Activity, "windows", Windows, "interact", Interact, "volume", Volume, "lang", Lang, "seen", SeenVersion)), new UTF8Encoding(false));
             if (File.Exists(FilePath)) File.Replace(tmp, FilePath, null); else File.Move(tmp, FilePath);
         }
         catch (Exception ex) { Log.Write("Ayarlar kaydedilemedi: " + ex.Message); }
+    }
+
+    // ad: denetim karakterleri atılır, kırpılır, en çok 24 karakter
+    public static string CleanName(string s)
+    {
+        var b = new StringBuilder();
+        foreach (char ch in s) if (!char.IsControl(ch)) b.Append(ch);
+        string n = b.ToString().Trim();
+        return n.Length > NameMax ? n.Substring(0, NameMax) : n;
     }
 }
 
@@ -255,6 +277,8 @@ class HostContext : ApplicationContext
     readonly ToolStripMenuItem settingsItem, updateItem, callItem, sleepItem, hideItem, autoStartItem, exitItem;
     readonly Icon icon;
     SettingsWindow settingsWin;
+    readonly CatSounds sounds;
+    Dictionary<string, List<string>> whatsNew;          // güncellemeden sonra gösterilecek yenilikler, dile göre (yoksa null)
     readonly SessionWatch session = new SessionWatch();
     readonly System.Windows.Forms.Timer watch = new System.Windows.Forms.Timer(), updateTimer = new System.Windows.Forms.Timer();
     readonly EventWaitHandle exitEvent, settingsEvent;
@@ -283,8 +307,8 @@ class HostContext : ApplicationContext
         updateItem = new ToolStripMenuItem("", UpdateArrow(), delegate { CheckForUpdates(false, false); }) { Font = bold };
         settingsItem = new ToolStripMenuItem("", null, delegate { OpenSettings(); }) { Font = bold };
         callItem = new ToolStripMenuItem("", null, delegate { CallPet(); });
-        sleepItem = new ToolStripMenuItem("", null, delegate { petWin.Pet.SetSleep(!petWin.Pet.Sleeping); PostState(); });
-        hideItem = new ToolStripMenuItem("", null, delegate { manualHide = !manualHide; PostState(); });
+        sleepItem = new ToolStripMenuItem("", null, delegate { petWin.Pet.SetSleep(!petWin.Pet.Sleeping); });
+        hideItem = new ToolStripMenuItem("", null, delegate { manualHide = !manualHide; });
         autoStartItem = new ToolStripMenuItem("", null, delegate { SetAutoStart(!IsAutoStart()); });
         exitItem = new ToolStripMenuItem("", null, delegate { Exit(); });
 
@@ -301,37 +325,44 @@ class HostContext : ApplicationContext
         tray = new NotifyIcon { Icon = icon, Text = "Alive", ContextMenuStrip = menu };
         tray.MouseUp += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) OpenSettings(); };   // sol tık: ayarlar
         tray.Visible = true;
+        ApplyTexts();
 
+        sounds = new CatSounds(root, Settings.Volume);
         petWin = new PetWindow(def) { PopupMenu = menu };
         petWin.Pet.Activity = Settings.ActivityFactor;
         petWin.Hidden = delegate { return manualHide || session.Locked || session.DisplayOff || FullscreenFront(); };
         petWin.Pet.CanUseWindows = Settings.Windows;
-        petWin.Configure(Settings.Coat, Settings.Kitten, Settings.Size);
+        petWin.Pet.CanInteract = Settings.Interact;
+        petWin.Say = delegate(string name) { sounds.Play(name, Settings.Kitten); };
+        petWin.Configure(Settings.Coat, Settings.Kitten, Settings.Weight, Settings.Size);
         petWin.Show();
 
-        ShowWelcomeOrNews();
+        if (Settings.FirstRun) { SetAutoStart(true); Settings.SeenVersion = CurrentVersion(); SaveSoon(); }   // ilk kurulumda Windows ile başlar
+        else PrepareWhatsNew();
+        if (whatsNew != null) showSettings = true;      // güncellemeden sonra yenilikler ekranda (oturum açılışında da)
         watch.Interval = 500;
         watch.Tick += delegate { Watch(); };
         watch.Start();
         updateTimer.Interval = 30000;                    // açılıştan 30 sn sonra ilk denetim, sonra saatte bir
         updateTimer.Tick += delegate { updateTimer.Interval = 3600000; CheckForUpdates(true, true); };
         updateTimer.Start();
-        if (showSettings) OpenSettings();             // elle açılınca; oturum açılışında pencere yok
+        if (showSettings) OpenSettings();             // elle açılınca ya da yenilik varsa; yoksa oturum açılışında pencere yok
     }
 
-    string PetName { get { return def.NameIn(I18n.Code); } }
+    string PetName { get { return Settings.Name != "" ? Settings.Name : I18n.T("petFallback"); } }
 
     void ApplyTexts()
     {
         updateItem.Text = I18n.T("trayUpdate") + "  ·  " + I18n.T("trayVersion", "version", CurrentVersion());
-        callItem.Text = I18n.T("trayCall", "name", PetName);
-        sleepItem.Text = I18n.T(petWin != null && petWin.Pet.Sleeping ? "trayWake" : "traySleep", "name", PetName);
-        hideItem.Text = I18n.T("trayHide", "name", PetName);
+        callItem.Text = I18n.T("trayCall");
+        sleepItem.Text = I18n.T(petWin != null && petWin.Pet.Sleeping ? "trayWake" : "traySleep");
+        hideItem.Text = I18n.T("trayHide");
         hideItem.Checked = manualHide;
         settingsItem.Text = I18n.T("traySettings");
         autoStartItem.Text = I18n.T("trayAutostart");
         autoStartItem.Checked = IsAutoStart();
         exitItem.Text = I18n.T("trayExit");
+        if (tray != null) tray.Text = "Alive · " + PetName;   // simgenin ipucunda kedinin adı
     }
 
     // ---- Ayar penceresi ----
@@ -349,7 +380,6 @@ class HostContext : ApplicationContext
     }
 
     void Post(params object[] kv) { if (settingsWin != null) settingsWin.Post(Json.Stringify(Json.Obj(kv))); }
-    void PostState() { Post("t", "state", "sleeping", petWin.Pet.Sleeping, "hidden", manualHide); }
     void PostUpdateState() { Post("t", "updateState", "version", updateVersion, "status", updateStatus, "error", updateError); }
 
     // Ayar sayfasından gelen iletiler; değerler yalnız tanınan listelerden kabul edilir
@@ -363,18 +393,23 @@ class HostContext : ApplicationContext
         switch (t as string)
         {
             case "hello":
-                Post("t", "init", "pet", def.Id, "pets", new[] { Json.Obj("id", def.Id, "name", def.Name) },
-                    "coat", def.Coats.Contains(Settings.Coat) ? Settings.Coat : def.Coats[0], "coats", def.Coats, "kitten", Settings.Kitten, "size", Settings.Size, "activity", Settings.Activity, "windows", Settings.Windows,
+                Post("t", "init", "pet", def.Id, "pets", new[] { Json.Obj("id", def.Id, "name", def.Name) }, "name", Settings.Name,
+                    "coat", def.Coats.Contains(Settings.Coat) ? Settings.Coat : def.Coats[0], "coats", def.Coats, "kitten", Settings.Kitten, "weight", Settings.Weight,
+                    "size", Settings.Size, "activity", Settings.Activity, "windows", Settings.Windows, "interact", Settings.Interact, "volume", Settings.Volume,
                     "lang", Settings.Lang, "langEff", I18n.Code, "autostart", IsAutoStart(), "isolated", InstallProfile.Isolated,
-                    "version", CurrentVersion(), "sleeping", petWin.Pet.Sleeping, "hidden", manualHide);
+                    "version", CurrentVersion(), "whatsNew", whatsNew, "welcome", Settings.FirstRun);
                 if (updateStatus != "") PostUpdateState();
                 break;
             case "pref":
                 SetPref(m["key"] as string, v);
                 break;
-            case "call": CallPet(); break;
-            case "sleep": petWin.Pet.SetSleep(Equals(v, 1)); PostState(); break;
-            case "hide": manualHide = Equals(v, 1); PostState(); break;
+            case "whatsNewSeen":                        // yenilikler ya da hoş geldin penceresi kapandı
+                whatsNew = null;
+                Settings.FirstRun = false;
+                Settings.SeenVersion = CurrentVersion();
+                SaveSoon();
+                break;
+            case "soundTest": sounds.Play("meow", Settings.Kitten); break;
             case "updateCheck": CheckForUpdates(false, true); break;
             case "updateProgram": StartUpdate(true); break;
         }
@@ -384,7 +419,11 @@ class HostContext : ApplicationContext
     {
         if (key == "autostart") { SetAutoStart(Equals(v, 1)); return; }   // Windows kaydıdır, settings.json'a yazılmaz
         if (key == "coat" && def.Coats.Contains(v as string)) Settings.Coat = (string)v;
+        else if (key == "name" && v is string) { Settings.Name = Settings.CleanName((string)v); ApplyTexts(); }
         else if (key == "kitten" && v is int) Settings.Kitten = (int)v == 1;
+        else if (key == "weight" && Array.IndexOf(Settings.Weights, v as string) >= 0) Settings.Weight = (string)v;
+        else if (key == "interact" && v is int) petWin.Pet.CanInteract = Settings.Interact = (int)v == 1;
+        else if (key == "volume" && v is int) sounds.Volume = Settings.Volume = Math.Max(0, Math.Min(100, (int)v));
         else if (key == "size" && v is int && Array.IndexOf(Settings.Sizes, (int)v) >= 0) Settings.Size = (int)v;
         else if (key == "activity" && Array.IndexOf(Settings.Activities, v as string) >= 0) { Settings.Activity = (string)v; petWin.Pet.Activity = Settings.ActivityFactor; }
         else if (key == "windows" && v is int) petWin.Pet.CanUseWindows = Settings.Windows = (int)v == 1;
@@ -396,7 +435,7 @@ class HostContext : ApplicationContext
             Post("t", "lang", "eff", I18n.Code);
         }
         else return;
-        if (key == "coat" || key == "kitten" || key == "size") petWin.Configure(Settings.Coat, Settings.Kitten, Settings.Size);
+        if (key == "coat" || key == "kitten" || key == "size" || key == "weight") petWin.Configure(Settings.Coat, Settings.Kitten, Settings.Weight, Settings.Size);
         Log.Write("Tercih: " + key + " = " + v);
         SaveSoon();
     }
@@ -437,33 +476,36 @@ class HostContext : ApplicationContext
         return s.Equals(Screen.PrimaryScreen.Bounds) && r.Left <= s.Left && r.Top <= s.Top && r.Right >= s.Right && r.Bottom >= s.Bottom;
     }
 
-    // İlk açılışta hoş geldin; güncellemeden sonraki ilk açılışta whatsnew.json'daki yenilikler
-    void ShowWelcomeOrNews()
+    // Güncellemeden sonraki ilk açılış: whatsnew.json'da görülen sürümden yeni maddeler, her dil için (en çok 6, yeni sürüm önce).
+    // Ayar penceresi açılınca ekranda gösterilir; kapatılınca (whatsNewSeen) görüldü sayılır
+    void PrepareWhatsNew()
     {
         string cur = CurrentVersion(), seen = Settings.SeenVersion;
         if (seen == cur) return;
-        if (seen == "") Balloon(I18n.T("welcomeTitle", "name", PetName), I18n.T("welcomeBody", "name", PetName));
-        else
+        try
         {
-            try
+            var news = Json.Parse(File.ReadAllText(Path.Combine(root, "whatsnew.json"), Encoding.UTF8)) as Dictionary<string, object>;
+            var versions = new List<string>();
+            if (news != null) foreach (string k in news.Keys) if (IsNewer(k, seen) && !IsNewer(k, cur)) versions.Add(k);
+            versions.Sort(delegate(string a, string b) { return IsNewer(a, b) ? -1 : IsNewer(b, a) ? 1 : 0; });
+            var all = new Dictionary<string, List<string>>();
+            foreach (string code in I18n.Supported)
             {
-                var news = Json.Parse(File.ReadAllText(Path.Combine(root, "whatsnew.json"), Encoding.UTF8)) as Dictionary<string, object>;
-                var lines = new List<string>();
-                if (news != null)
-                    foreach (var kv in news)
-                    {
-                        if (!IsNewer(kv.Key, seen) || IsNewer(kv.Key, cur)) continue;
-                        var entry = kv.Value as Dictionary<string, object>;
-                        object list;
-                        if (entry == null || (!entry.TryGetValue(I18n.Code, out list) && !entry.TryGetValue("en", out list))) continue;
-                        foreach (object o in (object[])list) if (o is string && lines.Count < 5) lines.Add("• " + o);
-                    }
-                if (lines.Count > 0) Balloon(I18n.T("newsTitle", "version", cur), string.Join("\n", lines.ToArray()));
+                var items = new List<string>();
+                foreach (string ver in versions)
+                {
+                    var entry = news[ver] as Dictionary<string, object>;
+                    object list;
+                    if (entry == null || (!entry.TryGetValue(code, out list) && !entry.TryGetValue("en", out list))) continue;
+                    var arr = list as object[];
+                    if (arr != null) foreach (object o in arr) if (o is string && items.Count < 6) items.Add((string)o);
+                }
+                if (items.Count > 0) all[code] = items;
             }
-            catch (Exception ex) { Log.Write("Yenilikler okunamadı: " + ex.Message); }
+            if (all.Count > 0) whatsNew = all;
         }
-        Settings.SeenVersion = cur;
-        SaveSoon();
+        catch (Exception ex) { Log.Write("Yenilikler okunamadı: " + ex.Message); }
+        if (whatsNew == null) { Settings.SeenVersion = cur; SaveSoon(); }
     }
 
     void Balloon(string title, string text)
