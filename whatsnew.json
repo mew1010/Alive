@@ -61,5 +61,16 @@
       "Legs are now one tapered shape from hip to paw, without joint bumps (both styles)",
       "The pixel cat scales with even pixels at every size"
     ]
+  },
+  "0.5.1": {
+    "major": false,
+    "tr": [
+      "Tarçın'ın kafası kedi oranlarına getirildi: yuvarlak kafa, kısa yüz, dolgun yanaklar, geniş tabanlı kulaklar, iri gözler",
+      "Koşarken ve zıplarken kuyruğun kesilmesi düzeltildi; hiçbir hareket çizim karesinden taşmıyor"
+    ],
+    "en": [
+      "Tarçın's head now has cat proportions: round skull, short face, full cheeks, wide-set ears, bigger eyes",
+      "Fixed the tail being cut off while running and jumping; no pose spills out of its frame"
+    ]
   }
 }
