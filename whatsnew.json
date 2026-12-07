@@ -169,5 +169,20 @@
       "Kittens: every breed can also be a 1-2 month old kitten (Age in settings); small and chubby with a big head and baby blue eyes",
       "The head joins the neck seamlessly; the bump behind the jaw is gone"
     ]
+  },
+  "0.9.0": {
+    "major": true,
+    "tr": [
+      "Altı yeni cins: Scottish Fold (katlı kulak), İran kedisi (basık yüz), Bengal (rozetli), Ragdoll (beyaz eldivenli), Rus mavisi ve Habeş kedisi",
+      "Cinsler yeniden incelendi: Siyam'ın profili alından burna düz, Sfenks'in karnı dolgun, Ankara'nın kulakları iri; Maine Coon ve Siyam'ın kuyruğu daha uzun",
+      "Yüksek çözünürlüklü çizim kaldırıldı, kedi her zaman piksel; program daha az yer kaplıyor",
+      "Ayarlarda Yaş seçimi Maskot'un hemen altında"
+    ],
+    "en": [
+      "Six new breeds: Scottish Fold (folded ears), Persian (flat face), Bengal (rosettes), Ragdoll (white mittens), Russian Blue and Abyssinian",
+      "Breeds reviewed: the Siamese has a straight profile, the Sphynx a rounded belly, the Angora large ears; longer tails for the Maine Coon and Siamese",
+      "High resolution art removed, the cat is always pixel art; the app takes less space",
+      "Age is now right below Mascot in settings"
+    ]
   }
 }

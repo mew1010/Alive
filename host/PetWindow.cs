@@ -11,16 +11,16 @@ using System.IO;
 using System.Text;
 using System.Windows.Forms;
 
-// pets/<id>/pet.json: animasyonlar, ayak noktası, çizim tarzları ve tüy renkleri (sprite sayfası: <tarz>-<renk>.png)
+// pets/<id>/pet.json: animasyonlar, ayak noktası, piksel hücre boyu ve cinsler (sprite sayfası: <cins>.png, yavru <cins>-kitten.png)
 class PetDef
 {
     public string Id, Dir;
     public Dictionary<string, string> Name = new Dictionary<string, string>();
     public Dictionary<string, AnimInfo> Anims = new Dictionary<string, AnimInfo>();
-    public Dictionary<string, int> Styles = new Dictionary<string, int>();   // tarz → hücre boyu
+    public int Cell;                                    // sayfadaki kare (piksel)
     public List<string> Coats = new List<string>();
     public double Logical = 96, FeetX = 48, FeetY = 88;
-    public double Kitten;                               // yavru sayfalarının (<tarz>-<cins>-kitten.png) gösterim ölçeği; 0: yavru yok
+    public double Kitten;                               // yavru sayfalarının (<cins>-kitten.png) gösterim ölçeği; 0: yavru yok
 
     public static PetDef Load(string dir)
     {
@@ -29,8 +29,7 @@ class PetDef
         var feet = (object[])root["feet"];
         d.FeetX = Convert.ToDouble(feet[0]); d.FeetY = Convert.ToDouble(feet[1]);
         foreach (var kv in (Dictionary<string, object>)root["name"]) d.Name[kv.Key] = (string)kv.Value;
-        foreach (var kv in (Dictionary<string, object>)root["styles"])
-            d.Styles[kv.Key] = Convert.ToInt32(((Dictionary<string, object>)kv.Value)["cell"]);
+        d.Cell = Convert.ToInt32(root["cell"]);
         foreach (object c in (object[])root["coats"]) d.Coats.Add((string)c);
         object k;
         if (root.TryGetValue("kitten", out k)) d.Kitten = Convert.ToDouble(k);
@@ -67,23 +66,20 @@ class Sprites : IDisposable
 {
     readonly Bitmap sheet;
     readonly int cell;
-    readonly bool pixel;
     public readonly int Size;                           // ekrandaki hücre (fiziksel px)
     public readonly double Scale;                       // fiziksel px / mantıksal px
     readonly Dictionary<long, IntPtr> cache = new Dictionary<long, IntPtr>();
     readonly Dictionary<long, Bitmap> sources = new Dictionary<long, Bitmap>();   // kesilmiş (piksel: tam kat büyütülmüş) kareler
     public int Pad { get { return Size / 3; } }         // döndürülmüş kare taşmasın diye her yanda boşluk
 
-    public Sprites(PetDef def, string style, string coat, bool kitten, double wantScale)
+    public Sprites(PetDef def, string coat, bool kitten, double wantScale)
     {
         kitten = kitten && def.Kitten > 0;
         if (kitten) wantScale *= def.Kitten;              // yavru küçük gösterilir; fizik de bu ölçekle küçülür
-        if (!def.Styles.ContainsKey(style)) style = "hd";
         if (!def.Coats.Contains(coat)) coat = def.Coats[0];
-        pixel = style == "pixel";
-        cell = def.Styles[style];
+        cell = def.Cell;
         // kopya alınır: dosya kilitli kalırsa güncelleme (git pull) onu değiştiremez
-        using (var file = new Bitmap(Path.Combine(def.Dir, style + "-" + coat + (kitten ? "-kitten" : "") + ".png"))) sheet = new Bitmap(file);
+        using (var file = new Bitmap(Path.Combine(def.Dir, coat + (kitten ? "-kitten" : "") + ".png"))) sheet = new Bitmap(file);
         Size = (int)Math.Round(def.Logical * wantScale);
         Scale = Size / def.Logical;
     }
@@ -95,7 +91,7 @@ class Sprites : IDisposable
         long key = ((long)a.Row << 32) + frame;
         Bitmap from;
         if (sources.TryGetValue(key, out from)) return from;
-        int m = pixel ? Math.Max(1, (int)Math.Ceiling((double)Size / cell)) : 1;
+        int m = Math.Max(1, (int)Math.Ceiling((double)Size / cell));
         from = sheet.Clone(new Rectangle(frame * cell, a.Row * cell, cell, cell), PixelFormat.Format32bppArgb);
         if (m > 1)
         {
@@ -121,7 +117,7 @@ class Sprites : IDisposable
         using (var attr = new ImageAttributes())
         {
             // tam katta piksel çizim olduğu gibi kopyalanır; döndürülürken ya da ara boyda yumuşak örneklenir
-            g.InterpolationMode = pixel && from.Width == Size && angle == 0 ? InterpolationMode.NearestNeighbor : InterpolationMode.HighQualityBicubic;
+            g.InterpolationMode = from.Width == Size && angle == 0 ? InterpolationMode.NearestNeighbor : InterpolationMode.HighQualityBicubic;
             g.PixelOffsetMode = PixelOffsetMode.Half;
             g.SmoothingMode = SmoothingMode.HighQuality;
             g.TranslateTransform(pad, pad);
@@ -204,11 +200,11 @@ class PetWindow : Form
     }
     protected override bool ShowWithoutActivation { get { return true; } }
 
-    // Çizim tarzı ya da boy değişince kareler yeniden üretilir
-    public void Configure(string style, string coat, bool kitten, int size)
+    // Cins, yaş ya da boy değişince kareler yeniden üretilir
+    public void Configure(string coat, bool kitten, int size)
     {
         double dpi = Native.GetDpiForSystem() / 96.0;
-        var next = new Sprites(def, style, coat, kitten, size / def.Logical * dpi);
+        var next = new Sprites(def, coat, kitten, size / def.Logical * dpi);
         if (sprites != null) sprites.Dispose();
         sprites = next;
         pet.Scale = sprites.Scale;

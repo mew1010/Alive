@@ -9,14 +9,7 @@
     48,
     88
   ],
-  "styles": {
-    "pixel": {
-      "cell": 128
-    },
-    "hd": {
-      "cell": 256
-    }
-  },
+  "cell": 128,
   "coats": [
     "mainecoon",
     "sphynx",
@@ -24,7 +17,13 @@
     "van",
     "siamese",
     "british",
-    "tuxedo"
+    "tuxedo",
+    "scottish",
+    "persian",
+    "bengal",
+    "ragdoll",
+    "russian",
+    "abyssinian"
   ],
   "kitten": 0.7,
   "anims": {

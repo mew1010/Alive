@@ -15,7 +15,7 @@
 </style>
 </head>
 <body>
-<h1>Tarçın · solda yüksek çözünürlük, sağda piksel (ikisi de 96 px)</h1>
+<h1>Tarçın · solda yetişkin, sağda yavru (varsayılan cins)</h1>
 <div id="grid"></div>
 <script src="cat.js"></script>
 <script>
@@ -24,11 +24,11 @@
     const card = document.createElement('div'); card.className = 'card';
     card.innerHTML = '<b>' + name + '</b><div class="row"></div>';
     const row = card.querySelector('.row');
-    for (const style of ['hd', 'pixel']) {
-      const cv = document.createElement('canvas'); cv.className = 'view' + (style === 'pixel' ? ' px' : '');
-      cv.width = cv.height = style === "hd" ? 256 : 128;
+    for (const kitten of [false, true]) {
+      const cv = document.createElement('canvas'); cv.className = 'view px';
+      cv.width = cv.height = CELL;
       row.appendChild(cv);
-      const frames = Array.from({ length: ANIMS[name].frames }, (_, i) => renderFrame(name, i, style));
+      const frames = Array.from({ length: ANIMS[name].frames }, (_, i) => renderFrame(name, i, undefined, kitten));
       views.push({ cv, frames, a: ANIMS[name] });
     }
     grid.appendChild(card);

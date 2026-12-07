@@ -1,5 +1,5 @@
 // Sprite sayfalarını, pet.json'u ve tepsi simgesi PNG'lerini üretir:
-//   node studio/export.mjs            → pets/cat/{<tarz>-<cins>[-kitten].png,pet.json}, studio/out/icon-*.png
+//   node studio/export.mjs            → pets/cat/{<cins>[-kitten].png,pet.json}, studio/out/icon-*.png
 // Simge dosyası: magick studio/out/icon-{16,20,24,32,40,48,64,256}.png host/Alive.ico
 import { createRequire } from 'node:module';
 import { writeFileSync, mkdirSync } from 'node:fs';
@@ -12,7 +12,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage();
 await page.goto(pathToFileURL(join(here, 'index.html')).href);
 const out = await page.evaluate(() => ({
-  sheets: Object.fromEntries(Object.keys(COATS).flatMap(c => ['hd', 'pixel'].flatMap(s => [[s + '-' + c, buildSheet(s, c).toDataURL()], [s + '-' + c + '-kitten', buildSheet(s, c, true).toDataURL()]]))), pet: petJson(),
+  sheets: Object.fromEntries(Object.keys(COATS).flatMap(c => [[c, buildSheet(c).toDataURL()], [c + '-kitten', buildSheet(c, true).toDataURL()]])), pet: petJson(),
   icons: Object.fromEntries([16, 20, 24, 32, 40, 48, 64, 256].map(s => [s, drawIcon(s).toDataURL()])),
 }));
 await browser.close();

@@ -2,7 +2,7 @@
 //
 // Yaptıkları:
 //   1. Canlıyı (şimdilik Tarçın) her pencerenin üstünde, görev çubuğunu zemin bilen saydam bir pencerede yaşatır (PetWindow, Brain)
-//   2. Ayar penceresi (ui/settings.html, WebView2): maskot, çizim tarzı, boy, hareketlilik, davranışlar, dil, güncelleme
+//   2. Ayar penceresi (ui/settings.html, WebView2): maskot, yaş, cins, boy, hareketlilik, davranışlar, dil, güncelleme
 //      Tepsi simgesi: sol tık ayarlar, sağ tık menü (ayarlar, çağır, uyut, gizle, Windows ile başlat, güncelle, çıkış)
 //   3. Tam ekran uygulamada, kilitli oturumda ve kapalı ekranda canlıyı gizler
 //   4. Güncelleme: GitHub'daki tools/version.json yeniyse tools\update.ps1 (git pull, derleme, yeniden açma)
@@ -114,7 +114,6 @@ static class Settings
 {
     static readonly string FilePath = Path.Combine(Log.DataDir, "settings.json");
     public static string Pet = "cat";
-    public static string Style = "pixel";               // "pixel" piksel (varsayılan), "hd" yüksek çözünürlük
     public static string Coat = "mainecoon";            // cins: pet.json "coats" listesinden
     public static bool Kitten;                          // 1-2 aylık yavru hâli
     public static int Size = 132;                       // mantıksal px: 78 küçük, 104 orta, 132 büyük
@@ -123,7 +122,6 @@ static class Settings
     public static string Lang = "auto";
     public static string SeenVersion = "";              // yenilikleri gösterilmiş son sürüm (boşsa ilk kurulum)
 
-    public static readonly string[] Styles = { "hd", "pixel" };
     public static readonly int[] Sizes = { 78, 104, 132 };
     public static readonly string[] Activities = { "calm", "normal", "playful" };
 
@@ -137,9 +135,6 @@ static class Settings
             var root = Json.Parse(File.ReadAllText(FilePath, Encoding.UTF8)) as Dictionary<string, object>;
             if (root == null) return;
             object v;
-            // 0.5.0 ile varsayılan piksel oldu: eski sürümün kaydettiği tarz (çoğunlukla eski varsayılan hd) okunmaz
-            bool v2 = root.TryGetValue("version", out v) && v is int && (int)v >= 2;
-            if (v2 && root.TryGetValue("style", out v) && Array.IndexOf(Styles, v as string) >= 0) Style = (string)v;
             if (root.TryGetValue("coat", out v) && v is string) Coat = (string)v;   // canlının listesinde yoksa ilk cins kullanılır
             if (root.TryGetValue("kitten", out v) && v is bool) Kitten = (bool)v;
             if (root.TryGetValue("size", out v) && v is int)
@@ -152,7 +147,7 @@ static class Settings
             if (root.TryGetValue("windows", out v) && v is bool) Windows = (bool)v;
             if (root.TryGetValue("lang", out v) && v is string) Lang = (string)v;
             if (root.TryGetValue("seen", out v) && v is string) SeenVersion = (string)v;
-            Log.Write("Ayarlar okundu: " + Style + ", " + Size + ", " + Activity);
+            Log.Write("Ayarlar okundu: " + Coat + ", " + Size + ", " + Activity);
         }
         catch (Exception ex) { Log.Write("Ayarlar okunamadı (varsayılanlar kullanılacak): " + ex.Message); }
     }
@@ -163,7 +158,7 @@ static class Settings
         {
             Directory.CreateDirectory(Log.DataDir);
             string tmp = FilePath + ".tmp";               // önce geçici dosya: yarıda kesilen yazma ayarları bozmasın
-            File.WriteAllText(tmp, Json.Stringify(Json.Obj("version", 2, "pet", Pet, "style", Style, "coat", Coat, "kitten", Kitten, "size", Size,
+            File.WriteAllText(tmp, Json.Stringify(Json.Obj("version", 2, "pet", Pet, "coat", Coat, "kitten", Kitten, "size", Size,
                 "activity", Activity, "windows", Windows, "lang", Lang, "seen", SeenVersion)), new UTF8Encoding(false));
             if (File.Exists(FilePath)) File.Replace(tmp, FilePath, null); else File.Move(tmp, FilePath);
         }
@@ -311,7 +306,7 @@ class HostContext : ApplicationContext
         petWin.Pet.Activity = Settings.ActivityFactor;
         petWin.Hidden = delegate { return manualHide || session.Locked || session.DisplayOff || FullscreenFront(); };
         petWin.Pet.CanUseWindows = Settings.Windows;
-        petWin.Configure(Settings.Style, Settings.Coat, Settings.Kitten, Settings.Size);
+        petWin.Configure(Settings.Coat, Settings.Kitten, Settings.Size);
         petWin.Show();
 
         ShowWelcomeOrNews();
@@ -369,7 +364,7 @@ class HostContext : ApplicationContext
         {
             case "hello":
                 Post("t", "init", "pet", def.Id, "pets", new[] { Json.Obj("id", def.Id, "name", def.Name) },
-                    "style", Settings.Style, "coat", def.Coats.Contains(Settings.Coat) ? Settings.Coat : def.Coats[0], "coats", def.Coats, "kitten", Settings.Kitten, "size", Settings.Size, "activity", Settings.Activity, "windows", Settings.Windows,
+                    "coat", def.Coats.Contains(Settings.Coat) ? Settings.Coat : def.Coats[0], "coats", def.Coats, "kitten", Settings.Kitten, "size", Settings.Size, "activity", Settings.Activity, "windows", Settings.Windows,
                     "lang", Settings.Lang, "langEff", I18n.Code, "autostart", IsAutoStart(), "isolated", InstallProfile.Isolated,
                     "version", CurrentVersion(), "sleeping", petWin.Pet.Sleeping, "hidden", manualHide);
                 if (updateStatus != "") PostUpdateState();
@@ -388,8 +383,7 @@ class HostContext : ApplicationContext
     void SetPref(string key, object v)
     {
         if (key == "autostart") { SetAutoStart(Equals(v, 1)); return; }   // Windows kaydıdır, settings.json'a yazılmaz
-        if (key == "style" && Array.IndexOf(Settings.Styles, v as string) >= 0) Settings.Style = (string)v;
-        else if (key == "coat" && def.Coats.Contains(v as string)) Settings.Coat = (string)v;
+        if (key == "coat" && def.Coats.Contains(v as string)) Settings.Coat = (string)v;
         else if (key == "kitten" && v is int) Settings.Kitten = (int)v == 1;
         else if (key == "size" && v is int && Array.IndexOf(Settings.Sizes, (int)v) >= 0) Settings.Size = (int)v;
         else if (key == "activity" && Array.IndexOf(Settings.Activities, v as string) >= 0) { Settings.Activity = (string)v; petWin.Pet.Activity = Settings.ActivityFactor; }
@@ -402,7 +396,7 @@ class HostContext : ApplicationContext
             Post("t", "lang", "eff", I18n.Code);
         }
         else return;
-        if (key == "style" || key == "coat" || key == "kitten" || key == "size") petWin.Configure(Settings.Style, Settings.Coat, Settings.Kitten, Settings.Size);
+        if (key == "coat" || key == "kitten" || key == "size") petWin.Configure(Settings.Coat, Settings.Kitten, Settings.Size);
         Log.Write("Tercih: " + key + " = " + v);
         SaveSoon();
     }

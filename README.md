@@ -29,9 +29,9 @@ Alive\host\bin\Alive.exe --exit
 - **Tıklama:** Tarçın mırlar, başının üstünde bir kalp çıkar.
 - **Basılı tutup sürükleme:** Tarçın ensesinden kaldırılır. Ayakları ve kuyruğu sarkar, fareyi oynattıkça sarkaç gibi sallanır. Bırakınca fırlatıldığı hızla düşer ve ayaklarının üstüne iner.
 - **Tepsideki kedi simgesine tıklama** ayar penceresini açar:
-  - Maskot ve çizim tarzı: piksel (varsayılan) ya da yüksek çözünürlük. Önizlemede seçili canlı dolaşır.
-  - Cins: Maine Coon (varsayılan), Sfenks, Ankara kedisi, Van kedisi, Siyam, British Shorthair ya da smokin (tuxedo). Her cinsin kendi yapısı, tüy uzunluğu, deseni ve göz rengi var.
+  - Maskot. Önizlemede seçili canlı dolaşır.
   - Yaş: yetişkin ya da 1-2 aylık yavru. Yavru küçük ve tombuldur; başı iri, kuyruğu kısa, gözleri bebek mavisi.
+  - Cins: Maine Coon (varsayılan), Sfenks, Ankara kedisi, Van kedisi, Siyam, British Shorthair, smokin (tuxedo), Scottish Fold, İran kedisi, Bengal, Ragdoll, Rus mavisi ya da Habeş kedisi. Her cinsin kendi yapısı, tüy uzunluğu, deseni ve göz rengi var: Scottish Fold'un katlı kulakları, İran kedisinin basık yüzü, Bengal'in rozetleri, Ragdoll'un beyaz eldivenleri gibi.
   - Boy: küçük, orta ya da büyük.
   - Hareketlilik: sakin, normal ya da yaramaz.
   - Davranış: pencerelerin üstüne çıkma (kapatılabilir).
@@ -51,7 +51,7 @@ Klasör `git clone` ile alınmış olmalıdır, ZIP olarak indirilen kopya günc
 
 ## Geliştirme
 
-- **Çizimler** `studio/cat.js` içinde kodla çizilir. Tarayıcıda `studio/index.html` dosyasını açınca bütün animasyonlar iki tarzda oynar.
+- **Çizimler** `studio/cat.js` içinde kodla çizilir. Tarayıcıda `studio/index.html` dosyasını açınca bütün animasyonlar yetişkin ve yavru hâliyle oynar.
 - **Sprite sayfaları** şu komutla yeniden üretilir:
 
   ```powershell
