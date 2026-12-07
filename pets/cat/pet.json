@@ -1,0 +1,96 @@
+{
+  "id": "cat",
+  "name": {
+    "tr": "Tarçın",
+    "en": "Tarçın"
+  },
+  "logical": 96,
+  "feet": [
+    48,
+    88
+  ],
+  "styles": {
+    "hd": {
+      "file": "hd.png",
+      "cell": 192
+    },
+    "pixel": {
+      "file": "pixel.png",
+      "cell": 48
+    }
+  },
+  "anims": {
+    "stand": {
+      "row": 0,
+      "frames": 12,
+      "fps": 8,
+      "loop": true
+    },
+    "walk": {
+      "row": 1,
+      "frames": 8,
+      "fps": 10,
+      "loop": true,
+      "speed": 33
+    },
+    "run": {
+      "row": 2,
+      "frames": 6,
+      "fps": 14,
+      "loop": true,
+      "speed": 120
+    },
+    "sit": {
+      "row": 3,
+      "frames": 12,
+      "fps": 6,
+      "loop": true
+    },
+    "groom": {
+      "row": 4,
+      "frames": 8,
+      "fps": 8,
+      "loop": true
+    },
+    "stretch": {
+      "row": 5,
+      "frames": 12,
+      "fps": 8,
+      "loop": false
+    },
+    "sleep": {
+      "row": 6,
+      "frames": 12,
+      "fps": 4,
+      "loop": true
+    },
+    "purr": {
+      "row": 7,
+      "frames": 10,
+      "fps": 8,
+      "loop": false
+    },
+    "held": {
+      "row": 8,
+      "frames": 8,
+      "fps": 8,
+      "loop": true,
+      "anchor": [
+        41,
+        31
+      ]
+    },
+    "fall": {
+      "row": 9,
+      "frames": 4,
+      "fps": 10,
+      "loop": true
+    },
+    "land": {
+      "row": 10,
+      "frames": 4,
+      "fps": 14,
+      "loop": false
+    }
+  }
+}

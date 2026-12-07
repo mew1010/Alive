@@ -1,0 +1,7 @@
+{
+  "0.1.0": {
+    "major": true,
+    "tr": ["Tarçın geldi: görev çubuğunda dolaşır, oturur, yalanır, uyur", "Tıklayınca mırlar, sürükleyince ensesinden kaldırılır"],
+    "en": ["Meet Tarçın: walks on the taskbar, sits, grooms and sleeps", "Click to make it purr, drag to pick it up by the scruff"]
+  }
+}

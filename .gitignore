@@ -1,0 +1,12 @@
+/host/bin/
+/host/lib/
+/studio/out/
+/node_modules/
+/.vs/
+/.vscode/
+/.idea/
+*.exe
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini

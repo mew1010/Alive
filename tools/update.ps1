@@ -1,0 +1,72 @@
+﻿# Alive'ı GitHub'daki son sürüme getirir; program dosyaları değiştiyse yeniden derler.
+#   powershell -ExecutionPolicy Bypass -File tools\update.ps1            güncelle ve programı aç
+#   -Silent  programın tepsi menüsündeki "Güncelle" kullanır: sonda bekleme ve soru yok
+param([switch]$Silent)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot -Parent
+$bin = Join-Path $root 'host\bin'
+$exe = Join-Path $bin 'Alive.exe'
+
+$logDir = Join-Path $env:LOCALAPPDATA 'Alive'
+New-Item -ItemType Directory -Force $logDir | Out-Null
+function Write-Step($text) {
+    Write-Host $text
+    Add-Content -LiteralPath (Join-Path $logDir 'update.log') -Encoding utf8 -Value "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $text"
+}
+# yalnız bu klasördeki kopya
+function Get-Alive { Get-Process Alive -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe } }
+function Start-Alive { Start-Process $exe -WorkingDirectory $bin }   # zaten açıksa canlıyı çağırır
+
+try {
+    Set-Location -LiteralPath $root
+    $before = git rev-parse HEAD
+    $env:LC_ALL = 'C'   # git iletileri İngilizce kalsın: aşağıdaki neden eşleştirmesi buna bakar
+    # git hata satırlarını stderr'e yazar; PowerShell 5.1 bunu 'Stop' ile istisnaya çevirmesin
+    $ErrorActionPreference = 'Continue'
+    $out = (git pull --ff-only origin main 2>&1 | ForEach-Object { "$_" }) -join ' '
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    $env:LC_ALL = $null   # yeniden açılan programa geçmesin
+    $pullFail = 0   # -Silent çıkış kodu, programdaki hata yazısını seçer: 2 yerel değişiklik, 3 indirilemedi
+    if ($code -ne 0) {
+        $pullFail = if ($out -match 'would be overwritten|Not possible to fast-forward|unmerged files|not concluded your merge') { 2 } else { 3 }
+        Write-Step "Güncelleme alınamadı, eldeki sürümle devam: $($out.Trim())"
+    }
+    $changed = $before -ne (git rev-parse HEAD)
+
+    # Çekilen değişiklik ya da daha önce yarım kalan derleme: kaynak exe'den yeniyse derle.
+    $built = Get-Item -LiteralPath $exe -ErrorAction SilentlyContinue
+    $sources = @(Get-ChildItem (Join-Path $root 'host\*') -File -Include *.cs, *.ps1, *.ico, *.manifest) +
+        @(Get-Item (Join-Path $root 'tools\version.json'))
+    $needBuild = -not $built -or [bool]($sources | Where-Object { $_.LastWriteTimeUtc -gt $built.LastWriteTimeUtc })
+
+    $running = Get-Alive
+    try {
+        if ($running -and ($changed -or $needBuild)) {
+            & $exe --exit
+            foreach ($p in $running) {
+                if (-not $p.WaitForExit(15000)) { $p | Stop-Process -Force; $p.WaitForExit() }
+            }
+        }
+        if ($needBuild) {
+            Write-Step 'Program derleniyor...'
+            $ErrorActionPreference = 'Continue'   # derleyici hataları da günlüğe düşsün
+            powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'host\build.ps1') 2>&1 |
+                ForEach-Object { Write-Step "$_" }
+            $code = $LASTEXITCODE
+            $ErrorActionPreference = 'Stop'
+            if ($code -ne 0) { throw 'Derleme başarısız.' }
+        }
+    }
+    finally {
+        if (Test-Path -LiteralPath $exe) { Start-Alive }
+    }
+    if ($changed) { Write-Step 'Güncellendi.' } elseif (-not $pullFail) { Write-Step 'Yeni sürüm yok.' }
+    if (-not $Silent) { Start-Sleep -Seconds 3 }   # pencere kapanmadan sonuç okunsun
+    if ($Silent) { exit $pullFail }
+}
+catch {
+    Write-Step "HATA: $_"
+    if (-not $Silent) { Read-Host 'Kapatmak için Enter' | Out-Null }
+    exit 1
+}
