@@ -22,7 +22,11 @@
     "updateFail": "The update could not be completed. See update.log for details.",
     "traySettings": "Settings…",
     "errSettings": "Could not open settings: {msg}",
-    "petFallback": "Your cat"
+    "petFallback": "Your cat",
+    "remindWater": "Time to drink some water!",
+    "remindStand": "Time to stand up!",
+    "remindOk": "OK",
+    "remindLater": "In 10 min"
   },
   "ui": {
     "lang": "Language",
@@ -91,6 +95,29 @@
     "welcomeBody": "Click it to make it purr; press and drag to lift it by the scruff. Open this window from the cat icon in the tray; right-click it for call, sleep and hide.",
     "statsTitle": "Resources the cat is using right now (this settings window not included). CPU and GPU in percent, memory in MB.",
     "statsHigh": "Usage is high: try a calmer activity or a smaller size",
-    "statsNoGpu": "GPU usage is not available on this PC"
+    "statsNoGpu": "GPU usage is not available on this PC",
+    "tabSettings": "Settings",
+    "tabReminders": "Reminders",
+    "remWater": "Drink water",
+    "remStand": "Stand up",
+    "remOwn": "Your reminders",
+    "remAdd": "+ Add reminder",
+    "remNote": "Time doesn't count while you're away.",
+    "remNoteTitle": "Waits while a full-screen game or video is open and tells you once it closes. A missed time is still shown if the computer is turned on within an hour.",
+    "remNew": "New reminder",
+    "remWhat": "What should I remind you of?",
+    "remWhatPlaceholder": "e.g. Go to class",
+    "remWhen": "When?",
+    "remAt": "At a time",
+    "remEvery": "Every so often",
+    "rep_once": "once",
+    "rep_daily": "every day",
+    "rep_weekdays": "weekdays",
+    "remEveryNote": "while you're at the computer",
+    "remCancel": "Cancel",
+    "remSave": "Add",
+    "remDelete": "Delete",
+    "everyMin": "every {n} min",
+    "everyHour": "every {n} h"
   }
 }

@@ -176,6 +176,7 @@ class PetWindow : Form
     public Func<bool> Hidden;                           // program kediyi gizlemek istiyor (elle, kilit, tam ekran)
     public ContextMenuStrip PopupMenu;
     readonly List<MarkWindow> marks = new List<MarkWindow>();   // ekrandaki geçici çizikler ve pati izleri
+    BubbleWindow bubble;                                // hatırlatma balonu (yoksa null)
 
     public Pet Pet { get { return pet; } }
 
@@ -231,6 +232,24 @@ class PetWindow : Form
         timer.Start();
     }
 
+    // Hatırlatma: kedi oturur, başının üstünde balon çıkar; düğmeye basılınca balon kapanır ve cevap bildirilir
+    public bool Asking { get { return bubble != null; } }
+    public void Ask(string text, string ok, string later, Action<bool> answer)
+    {
+        CloseBubble();
+        bubble = new BubbleWindow(text, ok, later);
+        bubble.Answer = delegate(bool yes) { CloseBubble(); answer(yes); };
+        pet.Wait(true);
+    }
+
+    void CloseBubble()
+    {
+        if (bubble == null) return;
+        bubble.Answer = null;
+        bubble.Close(); bubble.Dispose(); bubble = null;
+        pet.Wait(false);
+    }
+
     public void CallTo(int x)
     {
         pet.Call(x, CurrentWorld());
@@ -243,7 +262,7 @@ class PetWindow : Form
         last = now;
         bool hide = Hidden != null && Hidden();
         for (int i = marks.Count - 1; i >= 0; i--) if (hide || !marks[i].Fade()) { marks[i].Close(); marks[i].Dispose(); marks.RemoveAt(i); }
-        if (hide) { if (Visible) { CancelDrag(); Hide(); } return; }
+        if (hide) { if (Visible) { CancelDrag(); Hide(); } if (bubble != null && bubble.Visible) bubble.Hide(); return; }
         if (!Visible) Show();
 
         int hour = DateTime.Now.Hour;
@@ -264,6 +283,7 @@ class PetWindow : Form
         w.Ledges = ledges;
         pet.Update(dt, w);
         Render();
+        if (bubble != null) bubble.Place(pet.X + pet.Dir * 12 * pet.Scale, pet.Y - 66 * pet.Scale, Screen.PrimaryScreen.WorkingArea);
         // görev çubuğuna tıklanınca o öne geçer; kedi yeniden en üste alınır
         if (++topmostTick >= 60)
         {
@@ -330,7 +350,7 @@ class PetWindow : Form
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) { timer.Dispose(); if (sprites != null) sprites.Dispose(); foreach (MarkWindow m in marks) m.Dispose(); }
+        if (disposing) { timer.Dispose(); if (sprites != null) sprites.Dispose(); foreach (MarkWindow m in marks) m.Dispose(); if (bubble != null) bubble.Dispose(); }
         base.Dispose(disposing);
     }
 }

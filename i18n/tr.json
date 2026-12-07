@@ -22,7 +22,11 @@
     "updateFail": "Güncelleme tamamlanamadı. Ayrıntılar update.log içinde.",
     "traySettings": "Ayarlar…",
     "errSettings": "Ayar penceresi açılamadı: {msg}",
-    "petFallback": "Kedin"
+    "petFallback": "Kedin",
+    "remindWater": "Su içme vakti!",
+    "remindStand": "Ayağa kalkma vakti!",
+    "remindOk": "Tamam",
+    "remindLater": "10 dk sonra"
   },
   "ui": {
     "lang": "Dil",
@@ -91,6 +95,29 @@
     "welcomeBody": "Tıklayınca mırlar, basılı tutup sürükleyince ensesinden kaldırırsınız. Bu pencereyi tepsideki kedi simgesine tıklayarak açarsınız; sağ tık menüsünde çağır, uyut ve gizle var.",
     "statsTitle": "Kedinin şu an kullandığı kaynaklar (bu ayar penceresi hariç). İşlemci ve ekran kartı yüzde, bellek MB olarak gösterilir.",
     "statsHigh": "Kullanım yüksek: hareketliliği ya da boyu düşürün",
-    "statsNoGpu": "Ekran kartı verisi bu bilgisayarda alınamıyor"
+    "statsNoGpu": "Ekran kartı verisi bu bilgisayarda alınamıyor",
+    "tabSettings": "Ayarlar",
+    "tabReminders": "Hatırlatmalar",
+    "remWater": "Su iç",
+    "remStand": "Ayağa kalk",
+    "remOwn": "Kendi hatırlatmaların",
+    "remAdd": "+ Hatırlatma ekle",
+    "remNote": "Bilgisayar başında değilken süre işlemez.",
+    "remNoteTitle": "Tam ekran oyun ya da video açıkken bekler, kapanınca söyler. Kaçırılan saat, bilgisayar bir saat içinde açılırsa söylenir.",
+    "remNew": "Yeni hatırlatma",
+    "remWhat": "Ne hatırlatılsın?",
+    "remWhatPlaceholder": "örneğin: Derse git",
+    "remWhen": "Ne zaman?",
+    "remAt": "Belli saatte",
+    "remEvery": "Belli aralıkla",
+    "rep_once": "bir kez",
+    "rep_daily": "her gün",
+    "rep_weekdays": "hafta içi",
+    "remEveryNote": "bilgisayar başındayken",
+    "remCancel": "Vazgeç",
+    "remSave": "Ekle",
+    "remDelete": "Sil",
+    "everyMin": "her {n} dk",
+    "everyHour": "her {n} saat"
   }
 }

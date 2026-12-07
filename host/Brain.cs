@@ -59,6 +59,7 @@ class Pet
     double holdVx, holdVy, lastHx, lastHy;
     double comX, comY, comPx, comPy, handX, handY;      // sarkaç: kütle merkezinin şimdiki ve önceki konumu, son adımdaki el
     bool forcedSleep;
+    bool waiting;                                       // hatırlatma balonu açık: oturup bekler
     World world;
     double goal = double.NaN;                           // yürüyüşün hedef x'i (NaN: serbest dolaşma)
     PetState then;                                      // hedefe varınca başlanacak durum
@@ -275,6 +276,11 @@ class Pet
         if (Y < y - 2 && On == 0) { Drop(); return; }   // görev çubuğu alçaldı
         Y = y;
         if (On == 0) X = Math.Max(x1, Math.Min(x2, X));
+        if (waiting)
+        {
+            if (State != PetState.Sit && State != PetState.Land) Enter(PetState.Sit, double.MaxValue);
+            if (State == PetState.Sit) return;
+        }
 
         React(dt);
         if (State == PetState.Walk || State == PetState.Run)
@@ -551,6 +557,14 @@ class Pet
     }
 
     public bool Sleeping { get { return State == PetState.Sleep; } }
+
+    // Hatırlatma balonu açılınca olduğu yerde oturur (uyuyorsa uyanır), kapanınca az sonra kendi işine döner
+    public void Wait(bool on)
+    {
+        waiting = on;
+        if (on) forcedSleep = false;
+        else if (State == PetState.Sit && Dur == double.MaxValue) Dur = T + Range(1, 3);
+    }
 
     public void SetSleep(bool on)
     {

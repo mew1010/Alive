@@ -34,6 +34,7 @@ Alive\host\bin\Alive.exe --exit
   - Boy: küçük, orta ya da büyük (varsayılan büyük).
   - Hareketlilik: sakin, normal ya da yaramaz (varsayılan yaramaz).
   - Davranış: pencerelerin üstüne çıkma ve ekranla oynama (ikisi de açık gelir).
+  - Hatırlatmalar sekmesi: su iç (varsayılan saatte bir) ve ayağa kalk (varsayılan yarım saatte bir), ikisi de açık gelir. Kendi hatırlatmalarınız da eklenebilir: yazdığınız metin belli bir saatte (bir kez, her gün ya da hafta içi) ya da belli aralıkla (20 dakika ile 4 saat arası) söylenir.
   - Dil, Windows ile başlatma, güncelleme.
   - Üst köşede kedinin o an kullandığı işlemci, bellek ve ekran kartı (Flowers'taki gibi; ayar penceresi sayılmaz). Değer yükselince turuncu, sonra kırmızı olur.
 - **Sağ tıklama** (kediye ya da tepsideki simgeye) kısa menüyü açar: ayarlar, çağır, uyut, gizle, Windows ile başlat, güncelle, çıkış.
@@ -43,7 +44,7 @@ Alive\host\bin\Alive.exe --exit
 - **Sarsma:** Kedi tutulup hızla sallanırsa yere inince tüylerini kabartır, sırtını kamburlaştırıp tıslar, sonra kaçar.
 - **Saat:** Görev çubuğu alttaysa kedi ara sıra saatin üstüne gider, aşağı saate bakar ve bir süre orada oturur.
 - **Ekranla oynama:** Kedi ara sıra oturup patisini kaldırır ve cama çizik atar: ekranda birkaç saniye üç pençe izi kalır. Bazen cama üç kez vurur ve buğulu pati izleri bırakır, bazen de burnunu cama dayayıp soluk verir, camda buğu kalır.
-- **Sesler:** Kaldırılınca miyavlar, sevilince ve yoğururken mırlar, imlece cıvıldar, ara sıra kendiliğinden miyavlar. Yavrunun sesi incedir.
+- **Hatırlatma:** Vakti gelince kedi olduğu yerde oturur, başının üstünde bir balon çıkar: "Su içme vakti!" gibi kısa bir yazı, **Tamam** ve **10 dk sonra** düğmeleri. Aralıklı hatırlatmalar yalnız bilgisayar başındayken sayar; 10 dakika boşta kalınca baştan sayar. Tam ekran uygulama açıkken bekler, kapanınca söyler. Bilgisayar kapalıyken kaçırılan saatli hatırlatma, bilgisayar bir saat içinde açılırsa söylenir.
 - İlk kurulumda Windows ile başlatma açılır. Güncellemeden sonraki ilk açılışta yenilikler ayar penceresinde, ekranın ortasında gösterilir.
 - Kendiliğinden uyuyacağı zaman çoğunlukla ekranın köşesine gidip orada kıvrılır. Uyanınca esner ya da gerinir; otururken yoğurur, bazen hayali bir ava pusu kurar, yaramazken kuyruğunu kovalar.
 - Tam ekran bir uygulama açıkken, oturum kilitliyken ve ekran kapalıyken kedi görünmez. Gece ve siz uzun süre boşta kalınca daha çok uyur.

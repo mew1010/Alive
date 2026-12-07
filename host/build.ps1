@@ -62,7 +62,7 @@ using System.Reflection;
     /out:"$bin\Alive.exe" `
     /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll `
     /r:"$lib\Microsoft.Web.WebView2.Core.dll" /r:"$lib\Microsoft.Web.WebView2.WinForms.dll" `
-    "$root\Alive.cs" "$root\Brain.cs" "$root\PetWindow.cs" "$root\Native.cs" "$root\Desktop.cs" "$root\SettingsWindow.cs" "$root\Effects.cs" "$versionSource"
+    "$root\Alive.cs" "$root\Brain.cs" "$root\PetWindow.cs" "$root\Native.cs" "$root\Desktop.cs" "$root\SettingsWindow.cs" "$root\Effects.cs" "$root\Reminders.cs" "$root\Bubble.cs" "$versionSource"
 if ($LASTEXITCODE -ne 0) { throw 'Derleme başarısız' }
 foreach ($assembly in $assemblies) { Copy-Item -LiteralPath (Join-Path $lib $assembly.Name) -Destination $bin -Force }
 Copy-Item -LiteralPath (Join-Path $root 'Alive.ico') -Destination (Join-Path $bin 'Alive.ico') -Force

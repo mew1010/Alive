@@ -3,11 +3,12 @@
 // Yaptıkları:
 //   1. Canlıyı (şimdilik kedi) her pencerenin üstünde, görev çubuğunu zemin bilen saydam bir pencerede yaşatır (PetWindow, Brain);
 //      ve ekrana bıraktığı geçici izler (Effects)
-//   2. Ayar penceresi (ui/settings.html, WebView2): maskot ve adı, yaş, cins, boy, hareketlilik, davranışlar, dil, güncelleme,
+//   2. Ayar penceresi (ui/settings.html, WebView2): maskot ve adı, yaş, cins, boy, hareketlilik, davranışlar, hatırlatmalar, dil, güncelleme,
 //      kaynak kullanımı (ResourceMonitor); güncellemeden sonraki ilk açılışta yenilikler bu pencerede gösterilir
 //      Tepsi simgesi: sol tık ayarlar, sağ tık menü (ayarlar, çağır, uyut, gizle, Windows ile başlat, güncelle, çıkış)
 //   3. Tam ekran uygulamada, kilitli oturumda ve kapalı ekranda canlıyı gizler
-//   4. Güncelleme: GitHub'daki tools/version.json yeniyse tools\update.ps1 (git pull, derleme, yeniden açma)
+//   4. Hatırlatmalar (Reminders): su iç, ayağa kalk ve kullanıcının kendileri; vakti gelince kedinin başında balon (BubbleWindow)
+//   5. Güncelleme: GitHub'daki tools/version.json yeniyse tools\update.ps1 (git pull, derleme, yeniden açma)
 //
 // Windows'taki .NET Framework derleyicisiyle derlenir (C# 5), bkz. build.ps1.
 
@@ -126,6 +127,7 @@ static class Settings
     public static string Lang = "auto";
     public static string SeenVersion = "";              // yenilikleri gösterilmiş son sürüm (boşsa ilk kurulum)
     public static bool FirstRun;                        // ayar dosyası yoktu
+    public static readonly Reminders Reminders = new Reminders(DateTime.Now);
 
     public static readonly int[] Sizes = { 94, 125, 158 };
     public static readonly string[] Activities = { "calm", "normal", "playful" };
@@ -155,6 +157,7 @@ static class Settings
             if (root.TryGetValue("interact", out v) && v is bool) Interact = (bool)v;
             if (root.TryGetValue("lang", out v) && v is string) Lang = (string)v;
             if (root.TryGetValue("seen", out v) && v is string) SeenVersion = (string)v;
+            if (root.TryGetValue("reminders", out v)) Reminders.Apply(v, DateTime.Now);
             Log.Write("Ayarlar okundu: " + Coat + ", " + Size + ", " + Activity);
         }
         catch (Exception ex) { Log.Write("Ayarlar okunamadı (varsayılanlar kullanılacak): " + ex.Message); }
@@ -167,7 +170,8 @@ static class Settings
             Directory.CreateDirectory(Log.DataDir);
             string tmp = FilePath + ".tmp";               // önce geçici dosya: yarıda kesilen yazma ayarları bozmasın
             File.WriteAllText(tmp, Json.Stringify(Json.Obj("version", 3, "pet", Pet, "name", Name, "coat", Coat, "kitten", Kitten,
-                "size", Size, "activity", Activity, "windows", Windows, "interact", Interact, "lang", Lang, "seen", SeenVersion)), new UTF8Encoding(false));
+                "size", Size, "activity", Activity, "windows", Windows, "interact", Interact, "lang", Lang, "seen", SeenVersion,
+                "reminders", Reminders.Data(true))), new UTF8Encoding(false));
             if (File.Exists(FilePath)) File.Replace(tmp, FilePath, null); else File.Move(tmp, FilePath);
         }
         catch (Exception ex) { Log.Write("Ayarlar kaydedilemedi: " + ex.Message); }
@@ -393,7 +397,8 @@ class HostContext : ApplicationContext
                     "coat", def.Coats.Contains(Settings.Coat) ? Settings.Coat : def.Coats[0], "coats", def.Coats, "kitten", Settings.Kitten,
                     "size", Settings.Size, "activity", Settings.Activity, "windows", Settings.Windows, "interact", Settings.Interact,
                     "lang", Settings.Lang, "langEff", I18n.Code, "autostart", IsAutoStart(), "isolated", InstallProfile.Isolated,
-                    "version", CurrentVersion(), "whatsNew", whatsNew, "welcome", Settings.FirstRun);
+                    "version", CurrentVersion(), "whatsNew", whatsNew, "welcome", Settings.FirstRun, "reminders", Settings.Reminders.Data(false),
+                    "intervals", Reminders.Intervals);
                 if (updateStatus != "") PostUpdateState();
                 break;
             case "pref":
@@ -404,6 +409,10 @@ class HostContext : ApplicationContext
                 Settings.FirstRun = false;
                 Settings.SeenVersion = CurrentVersion();
                 SaveSoon();
+                break;
+            case "reminders":                           // hatırlatma listesi (eklendi, silindi, açıldı / kapandı, aralığı değişti)
+                object list;
+                if (m.TryGetValue("list", out list)) { Settings.Reminders.Apply(list, DateTime.Now); Log.Write("Hatırlatmalar: " + Settings.Reminders.List.Count); SaveSoon(); }
                 break;
             case "updateCheck": CheckForUpdates(false, true); break;
             case "updateProgram": StartUpdate(true); break;
@@ -701,6 +710,27 @@ class HostContext : ApplicationContext
         }
         if (DateTime.Now >= saveDue) { saveDue = DateTime.MaxValue; Settings.Save(); }
         PumpStats();
+        Remind();
+    }
+
+    // Vakti gelen hatırlatma, kedi görünürken ve başka balon yokken söylenir
+    DateTime lastRemind = DateTime.Now;
+    void Remind()
+    {
+        DateTime now = DateTime.Now;
+        double dt = (now - lastRemind).TotalSeconds;
+        lastRemind = now;
+        if (dt < 0 || dt > 60) dt = 0;                  // uyku ya da saat değişikliği sayılmaz
+        Reminder r = Settings.Reminders.Tick(now, dt, Native.IdleMs() / 1000.0);
+        if (r == null || petWin.Asking || petWin.Hidden()) return;
+        string text = r.Kind == "water" ? I18n.T("remindWater") : r.Kind == "stand" ? I18n.T("remindStand") : r.Text;
+        Log.Write("Hatırlatma: " + r.Kind);
+        petWin.Ask(text, I18n.T("remindOk"), I18n.T("remindLater"), delegate(bool ok)
+        {
+            if (ok) Settings.Reminders.Done(r, DateTime.Now); else Settings.Reminders.Later(r, DateTime.Now);
+            SaveSoon();
+            Post("t", "reminders", "list", Settings.Reminders.Data(false));   // bir kezlik olan kapanmış olabilir
+        });
     }
 
     // Ayar penceresi açıkken kaynak kullanımı 2 saniyede bir arka planda ölçülür (GPU sayaçlarını okumak yavaş olabilir)

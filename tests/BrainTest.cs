@@ -1,4 +1,5 @@
-// Aklın küçük testleri: mcs -r:System.Drawing.dll host/Brain.cs host/Desktop.cs host/Native.cs tests/BrainTest.cs -out:brain-test.exe && mono brain-test.exe
+// Aklın ve hatırlatmaların küçük testleri:
+// mcs -r:System.Drawing.dll host/Brain.cs host/Desktop.cs host/Native.cs host/Reminders.cs tests/BrainTest.cs -out:brain-test.exe && mono brain-test.exe
 using System;
 using System.Collections.Generic;
 
@@ -27,6 +28,95 @@ static class BrainTest
     }
 
     static void Run(Pet p, World w, double secs) { for (double t = 0; t < secs; t += 1 / 30.0) p.Update(1 / 30.0, w); }
+
+    static Dictionary<string, object> Item(params object[] kv)
+    {
+        var d = new Dictionary<string, object>();
+        for (int i = 0; i + 1 < kv.Length; i += 2) d[(string)kv[i]] = kv[i + 1];
+        return d;
+    }
+
+    // Saniye saniye ilerletir; ilk söyleme vaktinde durur ve o hatırlatmayı döner
+    static Reminder Tick(Reminders rs, ref DateTime now, double secs, double idle)
+    {
+        for (double t = 0; t < secs; t += 1) { now = now.AddSeconds(1); Reminder r = rs.Tick(now, 1, idle); if (r != null) return r; }
+        return null;
+    }
+
+    static void Reminders()
+    {
+        var t0 = new DateTime(2026, 12, 7, 8, 0, 0);   // pazartesi
+        var now = t0;
+        var rs = new Reminders(now);
+        Check(Tick(rs, ref now, 29 * 60, 0) == null, "ayağa kalk 30 dakikadan önce söylenmez");
+        Reminder r = Tick(rs, ref now, 120, 0);
+        Check(r != null && r.Kind == "stand", "ayağa kalk 30 dakikada söylenir");
+        rs.Later(r, now);
+        Check(Tick(rs, ref now, 9 * 60, 0) == null, "10 dk sonra denince erken söylenmez");
+        r = Tick(rs, ref now, 120, 0);
+        Check(r != null && r.Kind == "stand", "10 dakika sonra yeniden söylenir");
+        rs.Done(r, now);
+        r = Tick(rs, ref now, 20 * 60, 0);
+        Check(r != null && r.Kind == "water" && (now - t0).TotalMinutes <= 61, "su bir saatte söylenir");
+        rs.Done(r, now);
+
+        // bilgisayar başında değilken sayılmaz, 10 dakika boşta kalınca baştan sayar
+        now = t0; rs = new Reminders(now);
+        Check(Tick(rs, ref now, 25 * 60, 0) == null && Tick(rs, ref now, 30 * 60, 700) == null, "boştayken sayaç işlemez");
+        Check(Tick(rs, ref now, 25 * 60, 0) == null, "boşta kaldıktan sonra baştan sayar");
+
+        // geçersiz değerler alınmaz; su ve ayağa kalk silinemez
+        now = t0; rs = new Reminders(now);
+        rs.Apply(new object[] {
+            Item("id", "water", "kind", "water", "on", false, "every", 45),
+            Item("id", "c1", "kind", "custom", "text", "  Derse git\n", "every", 0, "at", 600, "repeat", "weekdays", "on", true),
+            Item("id", "c2", "kind", "custom", "text", "Bozuk", "every", 7, "at", 600, "repeat", "daily"),
+            Item("id", "c3", "kind", "custom", "text", "", "every", 0, "at", 600, "repeat", "daily"),
+            Item("id", "c1", "kind", "custom", "text", "Aynı kimlik", "every", 0, "at", 60, "repeat", "daily"),
+        }, now);
+        Check(rs.List.Count == 3 && rs.Find("stand") != null && !rs.Find("water").On && rs.Find("water").Every == 45, "su ve ayağa kalk kalır, ayarları değişir");
+        Check(rs.Find("c1") != null && rs.Find("c1").Text == "Derse git" && rs.Find("c2") == null && rs.Find("c3") == null, "yalnız geçerli hatırlatma eklenir");
+        rs.Find("stand").On = false;
+
+        // saatli: o saatte bir kez; hafta sonu yok; kaçırılanı bir saat içinde söyler
+        r = Tick(rs, ref now, 2 * 3600 - 2, 0);
+        Check(r == null, "saatinden önce söylenmez");
+        r = Tick(rs, ref now, 5, 0);
+        Check(r != null && r.Id == "c1" && now.Hour == 10 && now.Minute == 0, "10:00'da söylenir");
+        rs.Done(r, now);
+        Check(Tick(rs, ref now, 3 * 3600, 0) == null, "aynı gün yeniden söylenmez");
+        now = new DateTime(2026, 12, 12, 9, 0, 0);     // cumartesi
+        Check(Tick(rs, ref now, 2 * 3600, 0) == null, "hafta içi olan cumartesi söylenmez");
+        now = new DateTime(2026, 12, 14, 10, 40, 0);   // pazartesi, bilgisayar 10:40'ta açıldı
+        Check(Tick(rs, ref now, 2, 0) == r, "kaçırılan saat bir saat içinde söylenir");
+        rs.Done(r, now);
+        now = new DateTime(2026, 12, 15, 11, 30, 0);   // salı, 11:30'da açıldı
+        Check(Tick(rs, ref now, 2, 0) == null, "bir saatten eski kaçırılan söylenmez");
+
+        // bir kezlik: geçmiş saatte eklenirse ertesi gün söyler, söyleyince kapanır
+        now = new DateTime(2026, 12, 7, 11, 0, 0);
+        rs = new Reminders(now);
+        rs.Find("water").On = rs.Find("stand").On = false;
+        rs.Apply(new object[] { Item("id", "o1", "kind", "custom", "text", "Ara", "every", 0, "at", 600, "repeat", "once") }, now);
+        Check(Tick(rs, ref now, 3600, 0) == null, "geçmiş saatte eklenen hemen söylenmez");
+        now = new DateTime(2026, 12, 8, 9, 59, 0);
+        r = Tick(rs, ref now, 120, 0);
+        Check(r != null && r.Id == "o1", "bir kezlik ertesi gün söylenir");
+        rs.Done(r, now);
+        Check(!r.On, "bir kezlik söyleyince kapanır");
+
+        // aralıklı kendi hatırlatması ve kayıttan geri yükleme
+        now = t0;
+        rs = new Reminders(now);
+        rs.Find("water").On = rs.Find("stand").On = false;
+        rs.Apply(new object[] { Item("id", "e1", "kind", "custom", "text", "Göz", "every", 120, "at", 0, "repeat", "daily") }, now);
+        r = Tick(rs, ref now, 2 * 3600 + 5, 0);
+        Check(r != null && r.Id == "e1" && Math.Abs((now - t0).TotalMinutes - 120) < 0.1, "her 2 saatte söylenir");
+        var saved = rs.Data(true);
+        var back = new Reminders(now);
+        back.Apply(saved.ToArray(), now);
+        Check(back.List.Count == 3 && back.Find("e1").Every == 120 && !back.Find("water").On, "kayıttan aynen geri gelir");
+    }
 
     static int Main()
     {
@@ -256,6 +346,19 @@ static class BrainTest
         var vis = Desktop.Visible(100, 900, 300, new List<System.Drawing.Rectangle> { System.Drawing.Rectangle.FromLTRB(400, 200, 600, 500), System.Drawing.Rectangle.FromLTRB(0, 310, 2000, 600) });
         Check(vis.Count == 2 && vis[0][1] == 400 && vis[1][0] == 600, "örtülen kenar parçalanır");
 
+
+        // hatırlatma balonu açıkken oturup bekler, kapanınca kendi işine döner
+        var wp = new Pet(Anims(), 9);
+        wp.Call(900, w);
+        Run(wp, w, 3);
+        wp.Wait(true);
+        Run(wp, w, 60);
+        Check(wp.State == PetState.Sit && wp.Y == w.Floor, "balon açıkken oturur");
+        wp.Wait(false);
+        Run(wp, w, 4);
+        Check(wp.State != PetState.Sit || wp.Dur < 100, "balon kapanınca oturmayı bırakır");
+
+        Reminders();
         Console.WriteLine(fails == 0 ? "Tüm testler geçti" : fails + " test başarısız");
         return fails == 0 ? 0 : 1;
     }

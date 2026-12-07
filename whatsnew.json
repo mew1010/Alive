@@ -251,5 +251,18 @@
       "Breeds are now ordered by how common they are in Türkiye: tabby, British Shorthair, Scottish Fold, Persian, Maine Coon…",
       "Bigger breed pictures and names in the settings window, and a narrower name box"
     ]
+  },
+  "0.13.0": {
+    "major": true,
+    "tr": [
+      "Hatırlatmalar: kedi saatte bir su içmeyi, yarım saatte bir ayağa kalkmayı hatırlatır. Vakti gelince oturur, başında bir balon çıkar: Tamam ya da 10 dk sonra",
+      "Kendi hatırlatmanı yaz: belli bir saatte (bir kez, her gün, hafta içi) ya da belli aralıkla. Ayarlar penceresindeki Hatırlatmalar sekmesinden",
+      "Bilgisayar başında değilken süre işlemez; tam ekran oyun ya da video bitince söyler"
+    ],
+    "en": [
+      "Reminders: the cat reminds you to drink water every hour and to stand up every half hour. It sits down and a bubble appears above it: OK or In 10 min",
+      "Write your own reminders, at a set time (once, every day, weekdays) or every so often, from the Reminders tab in the settings window",
+      "Time doesn't count while you're away, and reminders wait until a full-screen game or video ends"
+    ]
   }
 }
