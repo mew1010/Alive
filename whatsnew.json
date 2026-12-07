@@ -72,5 +72,14 @@
       "Tarçın's head now has cat proportions: round skull, short face, full cheeks, wide-set ears, bigger eyes",
       "Fixed the tail being cut off while running and jumping; no pose spills out of its frame"
     ]
+  },
+  "0.5.2": {
+    "major": false,
+    "tr": [
+      "Piksel çizim 1,5 kat daha ayrıntılı: pikseller küçüldü, Tarçın daha net görünüyor"
+    ],
+    "en": [
+      "Pixel art is 1.5× more detailed: smaller pixels, a crisper Tarçın"
+    ]
   }
 }

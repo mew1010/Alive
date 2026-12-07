@@ -558,7 +558,7 @@ const ANIMS = {
 // ---- Sprite sayfası ----
 // hd: 256 px hücre. pixel: 64 px hücre (pixelate).
 
-const HDC = 256, PXC = 64;
+const HDC = 256, PXC = 96;   // piksel: mantıksal birim başına bir piksel
 const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 // Piksel paleti: tüy için açıktan (sıcak) koyuya rampa, uzak bacak tonları, krem rampası, göz, burun ve efekt renkleri
@@ -596,12 +596,13 @@ function pixelate(f, c) {
     if (x < B - 1 && y < B - 1) v = Math.min(v, D[i + B + 1] + 1.41); if (x > 0 && y < B - 1) v = Math.min(v, D[i + B - 1] + 1.41);
     D[i] = v;
   }
-  const H = i => Math.sqrt(Math.min(D[i], 36));
+  const u = B / 256, st = Math.round(2 * u);           // gölge ölçüleri 64'lük hücreye göre ayarlandı
+  const H = i => Math.sqrt(Math.min(D[i] / u, 36));
   const L = [-.45, -.8, .55], warm = [255, 238, 196];
   const lit = new Float32Array(B * B * 3);
-  for (let y = 2; y < B - 2; y++) for (let x = 2; x < B - 2; x++) {
+  for (let y = st; y < B - st; y++) for (let x = st; x < B - st; x++) {
     const i = y * B + x; if (!D[i]) continue;
-    const gx = (H(i + 2) - H(i - 2)) * 1.4, gy = (H(i + 2 * B) - H(i - 2 * B)) * 1.4, n = 1 / Math.hypot(gx, gy, 1);
+    const gx = (H(i + st) - H(i - st)) * 2.8 / st, gy = (H(i + st * B) - H(i - st * B)) * 2.8 / st, n = 1 / Math.hypot(gx, gy, 1);
     const lam = Math.max(0, (-gx * L[0] - gy * L[1] + L[2]) * n);
     const k = .78 + .42 * lam;                       // 0.78 gölge … 1.2 ışık
     for (let ch = 0; ch < 3; ch++) {
