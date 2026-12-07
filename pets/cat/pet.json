@@ -10,11 +10,11 @@
     88
   ],
   "styles": {
-    "hd": {
-      "cell": 256
-    },
     "pixel": {
       "cell": 64
+    },
+    "hd": {
+      "cell": 256
     }
   },
   "coats": [

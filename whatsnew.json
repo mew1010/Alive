@@ -48,5 +48,18 @@
       "Tarçın notices the mouse: watches it when nearby, chases it when it zips past",
       "Peeks down from window edges and heads to a corner before napping"
     ]
+  },
+  "0.5.0": {
+    "major": true,
+    "tr": [
+      "Piksel çizim yenilendi ve varsayılan oldu: bacaklar gövdeye doğal kaynıyor, tüy tonları yumuşak geçiyor",
+      "Bacaklar artık eklem boğumu olmadan, kalçadan patiye incelen tek parça (iki tarzda da)",
+      "Piksel kedi her boyda eşit piksellerle büyütülüyor"
+    ],
+    "en": [
+      "Pixel art redrawn and now the default: legs blend naturally into the body, smoother fur shading",
+      "Legs are now one tapered shape from hip to paw, without joint bumps (both styles)",
+      "The pixel cat scales with even pixels at every size"
+    ]
   }
 }

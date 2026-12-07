@@ -114,7 +114,7 @@ static class Settings
 {
     static readonly string FilePath = Path.Combine(Log.DataDir, "settings.json");
     public static string Pet = "cat";
-    public static string Style = "hd";                  // "hd" yüksek çözünürlük, "pixel" piksel
+    public static string Style = "pixel";               // "pixel" piksel (varsayılan), "hd" yüksek çözünürlük
     public static string Coat = "orange";               // tüy rengi: pet.json "coats" listesinden
     public static int Size = 132;                       // mantıksal px: 78 küçük, 104 orta, 132 büyük
     public static string Activity = "normal";           // calm, normal, playful
@@ -136,7 +136,9 @@ static class Settings
             var root = Json.Parse(File.ReadAllText(FilePath, Encoding.UTF8)) as Dictionary<string, object>;
             if (root == null) return;
             object v;
-            if (root.TryGetValue("style", out v) && Array.IndexOf(Styles, v as string) >= 0) Style = (string)v;
+            // 0.5.0 ile varsayılan piksel oldu: eski sürümün kaydettiği tarz (çoğunlukla eski varsayılan hd) okunmaz
+            bool v2 = root.TryGetValue("version", out v) && v is int && (int)v >= 2;
+            if (v2 && root.TryGetValue("style", out v) && Array.IndexOf(Styles, v as string) >= 0) Style = (string)v;
             if (root.TryGetValue("coat", out v) && v is string) Coat = (string)v;   // canlının listesinde yoksa ilk renk kullanılır
             if (root.TryGetValue("size", out v) && v is int)
             {
@@ -160,7 +162,7 @@ static class Settings
         {
             Directory.CreateDirectory(Log.DataDir);
             string tmp = FilePath + ".tmp";               // önce geçici dosya: yarıda kesilen yazma ayarları bozmasın
-            File.WriteAllText(tmp, Json.Stringify(Json.Obj("version", 1, "pet", Pet, "style", Style, "coat", Coat, "size", Size,
+            File.WriteAllText(tmp, Json.Stringify(Json.Obj("version", 2, "pet", Pet, "style", Style, "coat", Coat, "size", Size,
                 "activity", Activity, "climb", Climb, "windows", Windows, "lang", Lang, "seen", SeenVersion)), new UTF8Encoding(false));
             if (File.Exists(FilePath)) File.Replace(tmp, FilePath, null); else File.Move(tmp, FilePath);
         }

@@ -86,7 +86,9 @@ class Sprites : IDisposable
         var bmp = new Bitmap(Size, Size, PixelFormat.Format32bppArgb);
         using (Graphics g = Graphics.FromImage(bmp))
         {
-            g.InterpolationMode = pixel ? InterpolationMode.NearestNeighbor : InterpolationMode.HighQualityBicubic;
+            // piksel çizim önce tam kat büyütülür (pikseller eşit kalsın), sonra yumuşakça hedef boya getirilir
+            int m = pixel ? Math.Max(1, (int)Math.Ceiling((double)Size / cell)) : 1;
+            g.InterpolationMode = pixel && m * cell == Size ? InterpolationMode.NearestNeighbor : InterpolationMode.HighQualityBicubic;
             g.PixelOffsetMode = PixelOffsetMode.Half;
             g.SmoothingMode = SmoothingMode.HighQuality;
             if (angle != 0)
@@ -97,10 +99,21 @@ class Sprites : IDisposable
             if (dir < 0) { g.TranslateTransform(Size, 0); g.ScaleTransform(-1, 1); }
             // kare önce ayrı bit eşleme olarak kesilir: büyütürken komşu karelerden renk sızmasın
             using (Bitmap one = sheet.Clone(new Rectangle(frame * cell, a.Row * cell, cell, cell), PixelFormat.Format32bppArgb))
+            using (Bitmap up = m > 1 ? new Bitmap(cell * m, cell * m, PixelFormat.Format32bppArgb) : null)
             using (var attr = new ImageAttributes())
             {
+                Bitmap from = one;
+                if (up != null)
+                {
+                    using (Graphics u = Graphics.FromImage(up))
+                    {
+                        u.InterpolationMode = InterpolationMode.NearestNeighbor; u.PixelOffsetMode = PixelOffsetMode.Half;
+                        u.DrawImage(one, new Rectangle(0, 0, up.Width, up.Height), 0, 0, cell, cell, GraphicsUnit.Pixel);
+                    }
+                    from = up;
+                }
                 attr.SetWrapMode(WrapMode.TileFlipXY);
-                g.DrawImage(one, new Rectangle(0, 0, Size, Size), 0, 0, cell, cell, GraphicsUnit.Pixel, attr);
+                g.DrawImage(from, new Rectangle(0, 0, Size, Size), 0, 0, from.Width, from.Height, GraphicsUnit.Pixel, attr);
             }
         }
         return bmp;

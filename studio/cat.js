@@ -54,12 +54,15 @@ function capsule(ctx, a, ra, b, rb) {
 
 // Bir parçayı kenar çizgisiyle doldurur: önce biraz büyütülmüş hâli çizgi renginde, sonra kendisi (iç birleşim çizgisi kalmaz)
 function solid(ctx, build, fill, c, outline = .9) {
-  if (outline > 0) { ctx.beginPath(); build(outline); ctx.fillStyle = c.line; ctx.fill(); }
+  if (outline > 0 && !PX) { ctx.beginPath(); build(outline); ctx.fillStyle = c.line; ctx.fill(); }
+  // piksel çizimde çizgi yerine altındaki parçaya düşen yumuşak temas gölgesi
+  if (outline > 0 && PX) { ctx.save(); ctx.filter = 'blur(1.2px)'; ctx.beginPath(); build(1.1); ctx.fillStyle = `rgba(${SHADOW},.3)`; ctx.fill(); ctx.restore(); }
   ctx.beginPath(); build(0); ctx.fillStyle = fill; ctx.fill();
 }
 
 // Parçanın içinde üstte ışık, altta gölge
 function shade(ctx, build, top, bottom, strength = 1) {
+  if (PX) return;   // piksel çizimde gölge bütün kediye birden verilir (pixelate)
   ctx.save(); ctx.beginPath(); build(0); ctx.clip();
   const g = ctx.createLinearGradient(top.x, top.y, bottom.x, bottom.y);
   g.addColorStop(0, `rgba(255,236,200,${.38 * strength})`); g.addColorStop(.35, 'rgba(255,236,200,0)');
@@ -75,7 +78,7 @@ function stripe(ctx, from, to, w, bulge, c, alpha = .62) {
   ctx.moveTo(from.x, from.y);
   ctx.quadraticCurveTo(m.x + n.x * w, m.y + n.y * w, to.x, to.y);
   ctx.quadraticCurveTo(m.x - n.x * w, m.y - n.y * w, from.x, from.y);
-  ctx.fillStyle = c.stripe; ctx.globalAlpha = alpha; ctx.fill(); ctx.globalAlpha = 1;
+  ctx.fillStyle = c.stripe; ctx.globalAlpha = PX ? Math.min(1, alpha * 1.35) : alpha; ctx.fill(); ctx.globalAlpha = 1;
 }
 
 // ---- Bacaklar: kediler parmak ucunda basar; ön bacakta dirsek geriye, arka bacakta diz ileri, topuk (hock) geriye bakar ----
@@ -95,19 +98,34 @@ function frontLeg(sh, paw) {
   const f = paw.f || 0, up = paw.up || 0;
   const wrist = add(paw, rot(P(-1 - f * 3.8, -5.2 + f * 1.8), up));
   const elbow = ik(sh, wrist, 10.5, 10.5, 1);
-  return { pts: [sh, elbow, wrist, paw], r: [6.2, 4.1, 2.9, 3.1], toeRot: up + f * .9 };
+  // profil: [nokta, yarı kalınlık]; kol üstü kaslı, ön kol incelir, bilek ince
+  const at = (a, b, k) => add(a, mul(sub(b, a), k));
+  const prof = [[sh, 6], [at(sh, elbow, .5), 4.6], [elbow, 3.3], [at(elbow, wrist, .4), 2.9], [wrist, 2.2], [paw, 2.4]];
+  return { pts: [sh, elbow, wrist, paw], prof, toeRot: up + f * .9 };
 }
 function hindLeg(hip, paw) {
   const f = paw.f || 0, up = paw.up || 0;
   const hock = add(paw, rot(P(-4.2 - f * 3, -8.6 + f * 3.2), up));
   const kn = ik(hip, hock, 10.5, 9.8, -1);
-  return { pts: [hip, kn, hock, paw], r: [9.2, 5.4, 2.9, 3.1], toeRot: up + f * .7 };
+  // profil: iri uyluk, dizden sonra baldır, ince topuk
+  const at = (a, b, k) => add(a, mul(sub(b, a), k));
+  const prof = [[hip, 8.6], [at(hip, kn, .5), 6.2], [kn, 4], [at(kn, hock, .3), 3.4], [hock, 2.1], [paw, 2.4]];
+  return { pts: [hip, kn, hock, paw], prof, toeRot: up + f * .7 };
 }
 
 function drawLeg(ctx, L, near, c) {
   const toe = L.pts[3];
   const build = o => {
-    for (let i = 0; i < 3; i++) capsule(ctx, L.pts[i], L.r[i] + o, L.pts[i + 1], L.r[i + 1] + o);
+    // eklem yumruları olmadan, baştan uca incelen tek parça hat
+    const pr = L.prof, n = pr.length, left = [], right = [];
+    pr.forEach(([p, w], i) => {
+      const d = norm(sub(pr[Math.min(n - 1, i + 1)][0], pr[Math.max(0, i - 1)][0])), nn = P(-d.y, d.x);
+      left.push(add(p, mul(nn, w + o))); right.push(add(p, mul(nn, -(w + o))));
+    });
+    let loop = [...left, ...right.reverse()], area = 0;
+    loop.forEach((p, i) => { const q = loop[(i + 1) % loop.length]; area += p.x * q.y - q.x * p.y; });
+    if (area < 0) loop = loop.reverse();             // pati elipsiyle aynı yön: birleşim delik bırakmasın
+    spline(ctx, loop, true);
     const e = add(toe, rot(P(1.4, -1.3), L.toeRot));
     ctx.moveTo(e.x + 3.9 + o, e.y); ctx.ellipse(e.x, e.y, 3.9 + o, 2.4 + o, L.toeRot, 0, 2 * Math.PI);
   };
@@ -536,48 +554,105 @@ const ANIMS = {
 };
 
 // ---- Sprite sayfası ----
-// hd: 256 px hücre. pixel: 64 px hücreye 4×4 alan ortalamasıyla küçültülür, saydamlık eşiklenir, renkler gölge tonlu
-// palete oturtulur (dithering yok), 1 px koyu dış çizgi eklenir.
+// hd: 256 px hücre. pixel: 64 px hücre (pixelate).
 
 const HDC = 256, PXC = 64;
 const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
-// Piksel paleti: tüy için açıktan koyuya tonlar, krem tonları, göz, burun ve efekt renkleri; 6. renk dış çizgi
+// Piksel paleti: tüy için açıktan (sıcak) koyuya rampa, uzak bacak tonları, krem rampası, göz, burun ve efekt renkleri
 function pixelPalette(c) {
-  const fur = hex(c.fur), W = hex('#ffffff'), cr = hex(c.cream);
-  return [mix(fur, W, .45), mix(fur, W, .2), fur, hex(c.far), hex(c.stripe), hex(c.line), hex(c.ink),
-    cr, mix(cr, fur, .25), mix(cr, fur, .5), hex(c.eye), hex(c.eyeEdge), hex(c.pupil), hex(c.nose), hex(c.ear), W, hex(c.heart), hex('#8fa3bb')];
+  const fur = hex(c.fur), st = hex(c.stripe), ln = hex(c.line), cr = hex(c.cream), far = hex(c.far), warm = [255, 238, 196];
+  return [mix(fur, warm, .55), mix(fur, warm, .33), mix(fur, warm, .15), fur, mix(fur, st, .3), mix(fur, st, .6), st, mix(st, ln, .5), ln, hex(c.ink),
+    far, mix(far, st, .5), cr, mix(cr, fur, .22), mix(cr, fur, .45), mix(cr, st, .45),
+    hex(c.eye), hex(c.eyeEdge), hex(c.pupil), hex(c.nose), hex(c.ear), [255, 255, 255], hex(c.heart), [143, 163, 187]];
+}
+const KEEP = 16, UNLIT = [16, 17, 18, 22, 23];   // göz, göz kenarı, göz bebeği, kalp, uyku harfi
+let DITHER = 0;   // paletteki bu sıradan sonraki renkler (göz, burun, efekt) temizlikte korunur
+
+// Piksel kare: kedi 4 kat büyük, çizgisiz ve gölgesiz tek parça çizilir. Gölge bütün siluete birden verilir: kenardan
+// uzaklık hacim gibi kullanılır, ışık üst-soldan. Sonra 4×4 ortalama, hafif desenli (Bayer) palet eşleme, tek kalan
+// piksellerin temizlenmesi ve komşu rengin koyusundan dış çizgi.
+function pixelate(f, c) {
+  const W = PXC, B = W * 4;
+  const big = document.createElement('canvas'); big.width = big.height = B;
+  const bc = big.getContext('2d'); bc.scale(B / 96, B / 96); drawCat(bc, f, c);
+  const src = bc.getImageData(0, 0, B, B).data;
+  // kenar uzaklığı (chamfer)
+  const D = new Float32Array(B * B);
+  for (let i = 0; i < B * B; i++) D[i] = src[i * 4 + 3] > 128 ? 1e6 : 0;
+  for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) {
+    const i = y * B + x; if (!D[i]) continue;
+    let v = D[i];
+    if (x > 0) v = Math.min(v, D[i - 1] + 1); if (y > 0) v = Math.min(v, D[i - B] + 1);
+    if (x > 0 && y > 0) v = Math.min(v, D[i - B - 1] + 1.41); if (x < B - 1 && y > 0) v = Math.min(v, D[i - B + 1] + 1.41);
+    D[i] = x === 0 || y === 0 ? 1 : v;
+  }
+  for (let y = B - 1; y >= 0; y--) for (let x = B - 1; x >= 0; x--) {
+    const i = y * B + x; if (!D[i]) continue;
+    let v = D[i];
+    if (x < B - 1) v = Math.min(v, D[i + 1] + 1); if (y < B - 1) v = Math.min(v, D[i + B] + 1);
+    if (x < B - 1 && y < B - 1) v = Math.min(v, D[i + B + 1] + 1.41); if (x > 0 && y < B - 1) v = Math.min(v, D[i + B - 1] + 1.41);
+    D[i] = v;
+  }
+  const H = i => Math.sqrt(Math.min(D[i], 36));
+  const L = [-.45, -.8, .55], warm = [255, 238, 196];
+  const lit = new Float32Array(B * B * 3);
+  for (let y = 2; y < B - 2; y++) for (let x = 2; x < B - 2; x++) {
+    const i = y * B + x; if (!D[i]) continue;
+    const gx = (H(i + 2) - H(i - 2)) * 1.4, gy = (H(i + 2 * B) - H(i - 2 * B)) * 1.4, n = 1 / Math.hypot(gx, gy, 1);
+    const lam = Math.max(0, (-gx * L[0] - gy * L[1] + L[2]) * n);
+    const k = .78 + .42 * lam;                       // 0.78 gölge … 1.2 ışık
+    for (let ch = 0; ch < 3; ch++) {
+      const v = src[i * 4 + ch];
+      lit[i * 3 + ch] = k <= 1 ? v * k : v + (warm[ch] - v) * (k - 1) * .9;
+    }
+  }
+  const PAL = pixelPalette(c), idx = new Int16Array(W * W).fill(-1), bayer = [0, 2, 3, 1];
+  const near = (r, g, b, skip = []) => { let best = 0, bd = 1e9; PAL.forEach((q, k) => { if (skip.includes(k)) return; const d = (r - q[0]) ** 2 * 2 + (g - q[1]) ** 2 * 4 + (b - q[2]) ** 2 * 3; if (d < bd) { bd = d; best = k; } }); return best; };
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+    let r = 0, g = 0, b = 0, n = 0, r0 = 0, g0 = 0, b0 = 0;
+    for (let yy = 0; yy < 4; yy++) for (let xx = 0; xx < 4; xx++) {
+      const i = (y * 4 + yy) * B + x * 4 + xx; if (src[i * 4 + 3] < 128) continue;
+      r += lit[i * 3]; g += lit[i * 3 + 1]; b += lit[i * 3 + 2]; n++;
+      r0 += src[i * 4]; g0 += src[i * 4 + 1]; b0 += src[i * 4 + 2];
+    }
+    if (n < 8) continue;
+    const raw = near(r0 / n, g0 / n, b0 / n);
+    if (UNLIT.includes(raw)) { idx[y * W + x] = raw; continue; }   // göz ve efektler gölgelenmez
+    const dz = (bayer[(y & 1) * 2 + (x & 1)] - 1.5) * DITHER;
+    idx[y * W + x] = near(r / n + dz, g / n + dz, b / n + dz, raw === 19 || raw === 20 ? [] : [19, 20]);   // pembe yalnız burun ve kulak içinde
+  }
+  // yalnız kalan pikseller: dört komşusundan çoğunun rengine döner
+  const cl = Int16Array.from(idx);
+  for (let y = 1; y < W - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const p = y * W + x, v = idx[p]; if (v < 0 || v >= KEEP) continue;
+    const nb = [idx[p - 1], idx[p + 1], idx[p - W], idx[p + W]];
+    if (nb.includes(v)) continue;
+    const cnt = {}; nb.forEach(q => { if (q >= 0) cnt[q] = (cnt[q] || 0) + 1; });
+    const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+    if (top !== undefined && cnt[top] >= 3) cl[p] = +top;
+  }
+  const img = new ImageData(W, W), d = img.data;
+  for (let p = 0; p < W * W; p++) if (cl[p] >= 0) { const q = PAL[cl[p]]; d.set([q[0], q[1], q[2], 255], p * 4); }
+  // dış çizgi: içerideki komşu rengin koyusu
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+    const p = y * W + x; if (cl[p] >= 0) continue;
+    const nb = [x > 0 ? cl[p - 1] : -1, x < W - 1 ? cl[p + 1] : -1, y > 0 ? cl[p - W] : -1, y < W - 1 ? cl[p + W] : -1].filter(v => v >= 0);
+    if (!nb.length) continue;
+    const q = PAL[nb[0]], k = near(q[0] * .42, q[1] * .42, q[2] * .42);
+    d.set([PAL[k][0], PAL[k][1], PAL[k][2], 255], p * 4);
+  }
+  return img;
 }
 
 function renderFrame(name, i, style, coat = 'orange') {
-  const c = COATS[coat], PAL = pixelPalette(c);
-  const a = ANIMS[name], f = POSES[name](i / a.frames);
+  const c = COATS[coat], a = ANIMS[name], f = POSES[name](i / a.frames);
   const cell = style === 'hd' ? HDC : PXC;
   const cv = document.createElement('canvas'); cv.width = cv.height = cell;
   const ctx = cv.getContext('2d');
   PX = style !== 'hd';
   if (!PX) { ctx.scale(HDC / 96, HDC / 96); drawCat(ctx, f, c); return cv; }
-  const W = PXC, big = document.createElement('canvas'); big.width = big.height = W * 4;
-  const b = big.getContext('2d'); b.scale(W * 4 / 96, W * 4 / 96); drawCat(b, f, c);
-  const src = b.getImageData(0, 0, W * 4, W * 4).data, img = ctx.createImageData(W, W), d = img.data, opaque = new Uint8Array(W * W);
-  const put = (p, q) => { d[p * 4] = q[0]; d[p * 4 + 1] = q[1]; d[p * 4 + 2] = q[2]; d[p * 4 + 3] = 255; };
-  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
-    let r = 0, g = 0, bl = 0, al = 0;
-    for (let yy = 0; yy < 4; yy++) for (let xx = 0; xx < 4; xx++) {
-      const q = ((y * 4 + yy) * W * 4 + x * 4 + xx) * 4, A = src[q + 3];
-      r += src[q] * A; g += src[q + 1] * A; bl += src[q + 2] * A; al += A;
-    }
-    if (al / 16 < 120) continue;
-    r /= al; g /= al; bl /= al;
-    let best = 0, bd = 1e9;
-    PAL.forEach((q, k) => { const dd = (r - q[0]) ** 2 * 2 + (g - q[1]) ** 2 * 4 + (bl - q[2]) ** 2 * 3; if (dd < bd) { bd = dd; best = k; } });
-    put(y * W + x, PAL[best]); opaque[y * W + x] = 1;
-  }
-  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
-    const p = y * W + x;
-    if (!opaque[p] && ((x > 0 && opaque[p - 1]) || (x < W - 1 && opaque[p + 1]) || (y > 0 && opaque[p - W]) || (y < W - 1 && opaque[p + W]))) put(p, PAL[6]);
-  }
-  ctx.putImageData(img, 0, 0);
+  ctx.putImageData(pixelate(f, c), 0, 0);
   return cv;
 }
 
@@ -597,7 +672,7 @@ function petJson() {
   Object.keys(ANIMS).forEach((n, r) => { anims[n] = Object.assign({ row: r }, ANIMS[n]); });
   return {
     id: 'cat', name: { tr: 'Tarçın', en: 'Tarçın' }, logical: 96, feet: [48, GROUND],
-    styles: { hd: { cell: HDC }, pixel: { cell: PXC } }, coats: Object.keys(COATS),
+    styles: { pixel: { cell: PXC }, hd: { cell: HDC } }, coats: Object.keys(COATS),
     anims,
   };
 }

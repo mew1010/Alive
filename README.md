@@ -29,7 +29,7 @@ Alive\host\bin\Alive.exe --exit
 - **Tıklama:** Tarçın mırlar, başının üstünde bir kalp çıkar.
 - **Basılı tutup sürükleme:** Tarçın ensesinden kaldırılır. Ayakları ve kuyruğu sarkar, fareyi oynattıkça sallanır. Bırakınca fırlatıldığı hızla düşer ve ayaklarının üstüne iner.
 - **Tepsideki kedi simgesine tıklama** ayar penceresini açar:
-  - Maskot ve çizim tarzı: yüksek çözünürlük ya da piksel. Önizlemede seçili canlı dolaşır.
+  - Maskot ve çizim tarzı: piksel (varsayılan) ya da yüksek çözünürlük. Önizlemede seçili canlı dolaşır.
   - Tüy rengi: turuncu tekir, gri tekir, siyah ya da krem.
   - Boy: küçük, orta ya da büyük.
   - Hareketlilik: sakin, normal ya da yaramaz.
