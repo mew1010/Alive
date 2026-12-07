@@ -6,7 +6,7 @@
 // Cinsler: her biri ayrı sprite sayfası olarak üretilir (pets/cat/<ad>.png, yavrusu <ad>-kitten.png); ilki varsayılandır. Her cinsin vücut ölçüleri (BREED), tüy uzunluğu ve deseni vardır. point: Siyam uçlarının rengi, patch: Van lekeleri.
 const SHARED = { pupil: '#1d1208', white: '#ffffff', heart: '#e8475a' };
 const COATS = {
-  // Maine Coon: iri, uzun gür tüy, yaka ve pantolon, kulak ucunda püskül, gür kuyruk; kahverengi tekir
+  // Maine Coon: iri, uzun gür tüy, yaka, kulak ucunda püskül, gür kuyruk; kahverengi tekir
   mainecoon: Object.assign({ fur: '#9b7b58', far: '#7f6346', stripe: '#3f2c1d', cream: '#eee2cf', line: '#3a2818', ink: '#22160c', shadow: '55,32,14',
     eye: '#d6b442', eyeLight: '#f1e294', eyeEdge: '#8a7020', nose: '#c47c72', ear: '#d9a092' }, SHARED),
   // Sfenks: tüysüz, pembe-bej deri, kırışıklar, iri kulak, ince kuyruk
@@ -259,12 +259,11 @@ function bodyShape(f) {
 function drawBody(ctx, f, c) {
   const B = bodyShape(f), m = B.at(.5);
   // karın altında ve göğüste yuvarlak tüy kümeleri (sivri uç yok): kenardan hafifçe taşan küçük daireler. Uzun tüylü
-  // cinslerde kümeler iri, göğüste yaka, sağrının altında pantolon; tüysüzde hiç yok
+  // cinslerde kümeler iri, göğüste yaka (sağrıda küme yok: arkada çıkıntı gibi durur); tüysüzde hiç yok
   const clumps = [], long = LONG();
   if (BR.fur !== 'none') for (let t = .12; t < 1.2; t += long ? .1 : .085) clumps.push([B.at(t, -(B.belly(t) - (long ? .9 : 1.3))), (long ? 3.6 : 2.3) + (t > .85 ? .4 : 0)]);
   if (long) {
     for (let t = .98; t < 1.34; t += .08) clumps.push([B.at(t, -(B.belly(Math.min(t, 1.29)) - 1.4) + (t - .98) * 10), 4.4]);   // göğüs yakası
-    for (let t = -.34; t < -.06; t += .09) clumps.push([B.at(t, -B.belly(-.1) * .55), 3.2]);                                  // arka bacakta pantolon
   }
   for (const cl of clumps) cl[0] = P(cl[0].x, Math.min(cl[0].y, GROUND + 1.5 - cl[1]));
   const build = o => {
@@ -491,16 +490,27 @@ function drawCat(ctx, f, c = CAT_COLORS) {
     const B = bodyShape(f);
     const sh = f.shoJoint || B.at(1, -1), hp = f.hipJoint || B.at(.04, 1);
     const shF = add(sh, mul(B.d, -2.2)), hpF = add(hp, mul(B.d, -2.4)), legs = f.paws;
-    if (legs.hf) drawLeg(ctx, hindLeg(hpF, legs.hf), false, c);
+    // uyluğun arka kenarı sağrıdan dizin arkasına iner: uyluk sağrının arkasından taşıp çıkıntı yapmaz
+    const thigh = (L, near) => {
+      // sağrının arkası (gövde konturunun biraz içinden, sonra dizin ve topuğun arka kenarı) kesilir; baldır ve topuk olduğu gibi kalır
+      const [, kn, hock] = L.pts, sd = norm(sub(hock, kn)), nb = sd.y > 0 ? P(-sd.y, sd.x) : P(sd.y, -sd.x);
+      const kB = add(kn, mul(nb, 5.5 * BR.leg + 1.5)), hB = add(hock, mul(nb, 3.1 * BR.leg + 1.5)), m = B.at(.5), inset = p => add(p, mul(norm(sub(m, p)), 2.5)), r = inset(B.pts[0]), tb = inset(B.top[0]);
+      ctx.save(); ctx.beginPath(); ctx.rect(-50, -50, 200, 200);
+      ctx.moveTo(tb.x, -40); ctx.lineTo(tb.x, tb.y); ctx.lineTo(r.x, r.y); ctx.lineTo(kB.x, kB.y); ctx.lineTo(hB.x, hB.y); ctx.lineTo(-45, hB.y); ctx.lineTo(-45, -40); ctx.closePath();
+      ctx.clip('evenodd');
+      drawLeg(ctx, L, near, c, near ? inBody : null);
+      ctx.restore();
+    };
+    const m = B.at(.5), neck = B.pts.map(p => add(p, mul(norm(sub(m, p)), 1.6))), inBody = () => spline(ctx, neck, true);
+    if (legs.hf) thigh(hindLeg(hpF, legs.hf), false);
     if (legs.ff) drawLeg(ctx, frontLeg(shF, legs.ff), false, c);
     // kuyruk omurganın devamı: sağrının üstünden çıkar, sırt çizgisi kuyruğun üst kenarına akar (üstünde çıkıntı kalmaz)
     const tail = f.tail && !f.tailFront ? Object.assign({}, f.tail, { base: B.at(-.22, B.back * .66) }) : f.tail;
     drawBody(ctx, f, c);
     // yakın bacaklar ve baş gövdeye dikişsiz bağlanır: gövdenin içine düşen yerde temas gölgesi çizilmez
-    const m = B.at(.5), neck = B.pts.map(p => add(p, mul(norm(sub(m, p)), 1.6))), inBody = () => spline(ctx, neck, true);
     if (tail && !f.tailFront) drawTail(ctx, tail, c, inBody);
     if (f.haunch) drawHaunch(ctx, f.haunch, c, inBody);
-    else if (legs.hn) drawLeg(ctx, hindLeg(hp, legs.hn), true, c, inBody);
+    else if (legs.hn) thigh(hindLeg(hp, legs.hn), true);
     if (legs.fn && !f.frontOverHead) drawLeg(ctx, frontLeg(sh, legs.fn), true, c, inBody);
     drawHead(ctx, f.head, c, inBody);
     if (legs.fn && f.frontOverHead) drawLeg(ctx, frontLeg(sh, legs.fn), true, c);

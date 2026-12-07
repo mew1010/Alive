@@ -222,5 +222,13 @@
       "Shake it and it puffs up and hisses after landing, then runs off",
       "Now and then it sits on top of the clock and peers down at it; the weight setting and sounds were removed"
     ]
+  },
+  "0.11.1": {
+    "tr": [
+      "Yürürken sağrının arkasındaki çıkıntılar giderildi: arka bacağın uyluğu artık gövdenin dışına taşmıyor, uzun tüylülerde sağrıdaki tüy yumruları kaldırıldı"
+    ],
+    "en": [
+      "Fixed the bumps behind the rump when walking: the hind thigh no longer sticks out past the body, and the fur lumps on long-haired cats' rumps are gone"
+    ]
   }
 }
