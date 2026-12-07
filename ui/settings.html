@@ -34,7 +34,7 @@
   button { font: inherit; color: inherit; }
   button:focus-visible, select:focus-visible { outline: 2px solid var(--muted); outline-offset: 3px; }
 
-  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 24px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 24px; }
   .brand { font-size: 34px; line-height: 1; font-weight: 750; letter-spacing: -1.1px; color: var(--accent); }
   .top-right { display: flex; align-items: center; gap: 12px; color: var(--muted); }
   .top-right select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 6px 7px; cursor: pointer; }
@@ -43,12 +43,12 @@
 
   /* Üstte önizleme ve ayarlar (ayar kartı içeriği kadar), altta tam genişlikte cins şeridi; önizleme kalan boyu doldurur */
   .layout { flex: 1 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: 1fr auto;
-    grid-template-areas: "main side" "strip strip"; gap: 14px; padding: 0 24px 18px; }
+    grid-template-areas: "main side" "strip strip"; gap: 14px; padding: 0 24px 12px; }
   .main { grid-area: main; display: flex; flex-direction: column; gap: 12px; }
   .side { grid-area: side; align-self: start; padding: 14px 16px; }
   .side h2 { margin-bottom: 6px; color: var(--muted); font-size: 12px; font-weight: 600; }
-  .side .sec + .sec { margin-top: 12px; }
-  .side .switch-row { padding: 5px 0; }
+  .side .sec + .sec { margin-top: 10px; }
+  .side .switch-row { padding: 4px 0; }
   .card { min-width: 0; border-radius: 20px; padding: 16px; background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 92%, #fff), var(--panel) 60%);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 10px 30px rgba(3, 10, 20, .25); }
   h2 { font-size: 15px; font-weight: 650; margin-bottom: 8px; }
@@ -63,10 +63,10 @@
 
   /* Maskot satırı: seçili canlının kartında adı ve yaşı; yanında öteki canlılar */
   .choices { display: flex; gap: 12px; }
-  .pet { display: flex; flex: 1; min-width: 0; align-items: center; gap: 12px; padding: 8px 10px 8px 8px; border-radius: 14px;
+  .pet { display: flex; flex: 0 1 auto; min-width: 0; align-items: center; gap: 12px; padding: 8px 10px 8px 8px; border-radius: 14px;
     border: 1px solid var(--accent); background: var(--panel-2); box-shadow: 0 0 0 1px rgba(255, 154, 60, .7), 0 8px 22px rgba(255, 154, 60, .22); }
   .pet > canvas { flex: none; width: 56px; height: 56px; border-radius: 10px; background: rgba(0, 0, 0, .18); }
-  .pet-id { flex: 1; min-width: 150px; }
+  .pet-id { flex: 0 1 210px; min-width: 150px; }
   /* dar pencerede ad alanı sığsın: "Yakında" kartı gizlenir, ayar sütunu daralır */
   @media (max-width: 900px) { .choice.soon { display: none; } .layout { grid-template-columns: minmax(0, 1fr) 270px; } }
   .pet-id span { display: block; margin-top: 3px; padding-left: 2px; color: var(--muted); font-size: 12px; }
@@ -134,10 +134,11 @@
   .name input { flex: 1; min-width: 0; font: inherit; font-size: 13px; font-weight: 600; color: var(--text); background: transparent; border: 0; outline: 0; user-select: text; }
   .name input::placeholder { color: var(--accent); font-weight: 500; opacity: .9; }
 
-  /* Cins şeridi (Flowers'ın tema satırı gibi): iki satır, yana kayar; kenarda devamı varsa solar */
+  /* Cins şeridi (Flowers'ın tema satırı gibi): iki satır, yana kayar; kenarda devamı varsa solar. Sıra pet.json'daki cins sırası */
   .strip { grid-area: strip; min-width: 0; }
-  .coat-list { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-auto-columns: minmax(118px, 1fr); gap: 10px;
-    overflow-x: auto; overflow-y: hidden; padding: 4px 2px 8px; }
+  .strip h2 { margin-bottom: 2px; }
+  .coat-list { display: grid; grid-template-columns: repeat(var(--cols), minmax(124px, 1fr)); gap: 10px;
+    overflow-x: auto; overflow-y: hidden; padding: 2px 2px 6px; }
   .coat-list.fade-r { mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); }
   .coat-list.fade-l { mask-image: linear-gradient(to left, #000 calc(100% - 56px), transparent); }
   .coat-list.fade-l.fade-r { mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent); }
@@ -146,9 +147,9 @@
   .coat { display: flex; flex-direction: column; min-width: 0; padding: 0; border-radius: 14px; border: 1px solid transparent; background: var(--panel);
     text-align: left; cursor: pointer; transition: transform .15s, background .12s; }
   .coat:hover { transform: translateY(-2px); background: var(--panel-2); }
-  .coat .thumb { display: grid; place-items: center; height: 50px; border-radius: 13px; background: var(--panel-2); }
-  .coat canvas { width: 88px; height: 50px; }
-  .coat b { padding: 3px 10px 4px; font-size: 12px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .coat .thumb { display: grid; place-items: center; height: 60px; border-radius: 13px; background: var(--panel-2); }
+  .coat canvas { width: 104px; height: 60px; }
+  .coat b { padding: 3px 9px 5px; font-size: 13px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .coat[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(255, 154, 60, .7), 0 8px 22px rgba(255, 154, 60, .22); }
   .coat[aria-pressed="true"] b { color: var(--accent); }
 
@@ -361,11 +362,12 @@ function render() {
   $('coats').replaceChildren(...(def ? def.coats : []).map(c => {
     const b = document.createElement('button');
     b.className = 'coat'; b.setAttribute('aria-pressed', c === state.coat); b.title = t('coat_' + c);
-    const box = document.createElement('div'); box.className = 'thumb'; box.append(thumb(def, c, state.kitten, 88, 50));
+    const box = document.createElement('div'); box.className = 'thumb'; box.append(thumb(def, c, state.kitten, 104, 60));
     b.append(box, Object.assign(document.createElement('b'), { textContent: t('coat_' + c) }));
     b.onclick = () => { state.coat = c; send({ t: 'pref', key: 'coat', v: c }); render(); };
     return b;
   }));
+  $('coats').style.setProperty('--cols', Math.ceil($('coats').children.length / 2));   // iki satır, soldan sağa yaygınlık sırası
   fadeCoats();
   seg('size', [94, 125, 158], 'size');
   seg('activity', ['calm', 'normal', 'playful'], 'activity');

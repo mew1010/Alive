@@ -1,6 +1,6 @@
 # Alive
 
-Masaüstünde yaşayan canlılar. İlk canlı, on üç cinsten birini seçip ad verebileceğiniz bir kedi. Bütün pencerelerin üstünde dolaşır, görev çubuğunu zemin olarak kullanır ve çoğunlukla sağda, tepsi simgelerinin yanında takılır. Pencerelerin üstüne zıplar, kenarlarından aşağı bakar; mırlar, ara sıra ekrana çizik atar, cama vurur ya da camı buğular.
+Masaüstünde yaşayan canlılar. İlk canlı, on dört cinsten birini seçip ad verebileceğiniz bir kedi. Bütün pencerelerin üstünde dolaşır, görev çubuğunu zemin olarak kullanır ve çoğunlukla sağda, tepsi simgelerinin yanında takılır. Pencerelerin üstüne zıplar, kenarlarından aşağı bakar; mırlar, ara sıra ekrana çizik atar, cama vurur ya da camı buğular.
 
 ## Kurulum
 
@@ -30,7 +30,7 @@ Alive\host\bin\Alive.exe --exit
 - **Basılı tutup sürükleme:** Kedi ensesinden kaldırılır. Ayakları ve kuyruğu sarkar, fareyi oynattıkça sarkaç gibi sallanır. Bırakınca fırlatıldığı hızla düşer ve ayaklarının üstüne iner.
 - **Tepsideki kedi simgesine tıklama** ayar penceresini açar:
   - Maskot kartı: ad ve yaş aynı satırda. Önizlemede seçili canlı dolaşır; ad kutusuna yazılan ad tepsi simgesinin ipucunda ve hoş geldin penceresinde görünür. Yaş yetişkin ya da 1-2 aylık yavru; yavru küçük ve tombuldur, başı iri, kuyruğu kısa, gözleri bebek mavisi.
-  - Cins (altta, iki satırlı, yana kayan şerit): Maine Coon (varsayılan), Sfenks, Ankara kedisi, Van kedisi, Siyam, British Shorthair, smokin (tuxedo), Scottish Fold, İran kedisi, Bengal, Ragdoll, Rus mavisi ya da Habeş kedisi. Her cinsin kendi yapısı, tüy uzunluğu, deseni ve göz rengi var: Scottish Fold'un katlı kulakları, İran kedisinin basık yüzü, Bengal'in rozetleri, Ragdoll'un beyaz eldivenleri gibi.
+  - Cins (altta, iki satırlı, yana kayan şerit; Türkiye'deki yaygınlığa göre sıralı): tekir, British Shorthair, Scottish Fold, İran kedisi, Maine Coon (varsayılan), Ragdoll, Van kedisi, Ankara kedisi, Siyam, smokin (tuxedo), Bengal, Sfenks, Rus mavisi ya da Habeş kedisi. Her cinsin kendi yapısı, tüy uzunluğu, deseni ve göz rengi var: Scottish Fold'un katlı kulakları, İran kedisinin basık yüzü, Bengal'in rozetleri, Ragdoll'un beyaz eldivenleri gibi.
   - Boy: küçük, orta ya da büyük (varsayılan büyük).
   - Hareketlilik: sakin, normal ya da yaramaz (varsayılan yaramaz).
   - Davranış: pencerelerin üstüne çıkma ve ekranla oynama (ikisi de açık gelir).

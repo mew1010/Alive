@@ -238,5 +238,18 @@
     "en": [
       "Refreshed settings window: name and age sit on the mascot card, breeds in a two-row strip below, and the settings card is only as tall as its content"
     ]
+  },
+  "0.12.0": {
+    "major": true,
+    "tr": [
+      "Yeni cins: tekir. Boz zemin üstünde koyu çizgili, kısa tüylü, yeşilimsi sarı gözlü",
+      "Cinsler Türkiye'deki yaygınlığa göre sıralandı: tekir, British Shorthair, Scottish Fold, İran kedisi, Maine Coon…",
+      "Ayar penceresinde cins resimleri ve adları büyüdü, ad kutusu daraldı"
+    ],
+    "en": [
+      "New breed: the tabby (Turkish tekir), short-haired with dark stripes on a grey-brown coat and green-yellow eyes",
+      "Breeds are now ordered by how common they are in Türkiye: tabby, British Shorthair, Scottish Fold, Persian, Maine Coon…",
+      "Bigger breed pictures and names in the settings window, and a narrower name box"
+    ]
   }
 }

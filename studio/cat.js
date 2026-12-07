@@ -3,30 +3,17 @@
 // kendisidir; piksel sayfa aynı çizimin küçültülüp gölge tonlu bir palete oturtulmuş hâlidir.
 // Koordinatlar 96×96 mantıksal hücrededir, kedi sağa bakar, zemin y=88.
 
-// Cinsler: her biri ayrı sprite sayfası olarak üretilir (pets/cat/<ad>.png, yavrusu <ad>-kitten.png); ilki varsayılandır. Her cinsin vücut ölçüleri (BREED), tüy uzunluğu ve deseni vardır. point: Siyam uçlarının rengi, patch: Van lekeleri.
+// Cinsler: her biri ayrı sprite sayfası olarak üretilir (pets/cat/<ad>.png, yavrusu <ad>-kitten.png). Ayar sayfasında bu sırayla,
+// Türkiye'deki yaygınlığa göre dizilir; varsayılan Maine Coon (host/Alive.cs), ayarlı cins yoksa ilki. Her cinsin vücut ölçüleri (BREED), tüy uzunluğu ve deseni vardır. point: Siyam uçlarının rengi, patch: Van lekeleri.
 const SHARED = { pupil: '#1d1208', white: '#ffffff', heart: '#e8475a' };
 const COATS = {
-  // Maine Coon: iri, uzun gür tüy, yaka, kulak ucunda püskül, gür kuyruk; kahverengi tekir
-  mainecoon: Object.assign({ fur: '#9b7b58', far: '#7f6346', stripe: '#3f2c1d', cream: '#eee2cf', line: '#3a2818', ink: '#22160c', shadow: '55,32,14',
-    eye: '#d6b442', eyeLight: '#f1e294', eyeEdge: '#8a7020', nose: '#c47c72', ear: '#d9a092' }, SHARED),
-  // Sfenks: tüysüz, pembe-bej deri, kırışıklar, iri kulak, ince kuyruk
-  sphynx: Object.assign({ fur: '#e6b9a0', far: '#cf9c83', stripe: '#b47a62', cream: '#efcdb9', line: '#7a4a3a', ink: '#4a2a20', shadow: '120,55,40',
-    eye: '#a3d27f', eyeLight: '#dcf2c4', eyeEdge: '#4f8a3a', nose: '#d88a88', ear: '#e9a597' }, SHARED),
-  // Ankara: bembeyaz, uzun ipeksi tüy, ince yapı, sorguç gibi kuyruk, mavi göz
-  angora: Object.assign({ fur: '#f5f2ec', far: '#dcd5ca', stripe: '#cfc5b6', cream: '#ffffff', line: '#8f8678', ink: '#4a443c', shadow: '95,85,75',
-    eye: '#7db7ea', eyeLight: '#d0e7fb', eyeEdge: '#3a70a8', nose: '#eba0a6', ear: '#f1b6b0' }, SHARED),
-  // Van: beyaz, yarı uzun tüy; başta kızıl lekeler, halkalı kızıl kuyruk, kehribar göz
-  van: Object.assign({ fur: '#f6f3ee', far: '#ddd6cb', stripe: '#8f4119', cream: '#ffffff', patch: '#c9662b', line: '#8f8678', ink: '#4a3020', shadow: '95,80,65',
-    eye: '#e2b341', eyeLight: '#f7e29b', eyeEdge: '#a0701a', nose: '#eba0a6', ear: '#f1b6b0' }, SHARED),
-  // Siyam: ince uzun yapı, krem gövde, koyu yüz-kulak-bacak-kuyruk, mavi badem göz
-  siamese: Object.assign({ fur: '#eee2cd', far: '#d5c4aa', stripe: '#5a3a28', cream: '#f8f1e4', point: '#4a2d21', line: '#5a3a28', ink: '#2a1810', shadow: '95,65,40',
-    eye: '#5ca2e8', eyeLight: '#c6e2fb', eyeEdge: '#2a5ea0', nose: '#4e3128', ear: '#6b4a3e' }, SHARED),
+  // Tekir: Türkiye'nin en yaygın kedisi; orta yapı, kısa tüy, boz-kahve zemin üstünde koyu çizgili (uskumru) tekir,
+  // alında M, açık bej karın, yeşilimsi sarı göz
+  tekir: Object.assign({ fur: '#8d7d65', far: '#73654f', stripe: '#2b241b', cream: '#ddd3c1', line: '#352c20', ink: '#1d1810', shadow: '45,36,22',
+    eye: '#b4bf45', eyeLight: '#e2e796', eyeEdge: '#6c7a1e', nose: '#b9776e', ear: '#cf9a8c' }, SHARED),
   // British Shorthair: tıknaz, yuvarlak yüz, küçük kulak, kalın kısa kuyruk, mavi-gri peluş tüy, bakır göz
   british: Object.assign({ fur: '#8c96a4', far: '#747e8c', stripe: '#6c7684', cream: '#a3acb8', line: '#3c434d', ink: '#262b32', shadow: '30,36,50',
     eye: '#e8902a', eyeLight: '#f8c878', eyeEdge: '#a85a14', nose: '#6a7280', ear: '#a38f98' }, SHARED),
-  // Tuxedo (smokin): siyah sırt, beyaz göğüs-karın-ağız-pati
-  tuxedo: Object.assign({ fur: '#2d2a2b', far: '#1f1d1e', stripe: '#262324', cream: '#f5f3ef', line: '#121011', ink: '#0a0909', shadow: '0,0,0',
-    eye: '#bcd244', eyeLight: '#e8f2a2', eyeEdge: '#6a8a20', nose: '#e29ca2', ear: '#7a6466' }, SHARED),
   // Scottish Fold: öne ve aşağı katlanmış küçük kulaklar (yuvarlak kafatası açıkta kalır), yuvarlak baş, iri yuvarlak göz,
   // tombul gövde, kalın kuyruk; gümüş tekir, ela göz
   scottish: Object.assign({ fur: '#b7bcc2', far: '#999fa6', stripe: '#3c4148', cream: '#e6e8ea', line: '#3a3e44', ink: '#22252a', shadow: '30,34,44',
@@ -35,14 +22,32 @@ const COATS = {
   // uçlu alçak kulak, çok uzun gür tüy ve yaka, kısa kalın bacak, kısa gür kuyruk; krem, bakır göz
   persian: Object.assign({ fur: '#f1dcb6', far: '#d9c29c', stripe: '#d2b183', cream: '#fbf1e0', line: '#8a6d4a', ink: '#4a3826', shadow: '120,85,45',
     eye: '#d9822b', eyeLight: '#f3bf78', eyeEdge: '#9a5214', nose: '#e0a39a', ear: '#efb3a8' }, SHARED),
-  // Bengal: yatay akışlı iki tonlu rozetler (koyu kenar, kızıl iç), yüzde sürme çizgileri, küçük yuvarlak uçlu kulak,
-  // kaslı gövde, açık karın, halkalı kalın kuyruk ve siyah uç; altın turuncu, yeşil göz
-  bengal: Object.assign({ fur: '#d9a04e', far: '#bb8540', stripe: '#2b1a10', cream: '#f4e2c2', patch: '#a4561f', line: '#3a2414', ink: '#1e120a', shadow: '90,45,10',
-    eye: '#a9c24a', eyeLight: '#dbe79a', eyeEdge: '#5f7a1e', nose: '#c0705e', ear: '#d49580' }, SHARED),
+  // Maine Coon: iri, uzun gür tüy, yaka, kulak ucunda püskül, gür kuyruk; kahverengi tekir
+  mainecoon: Object.assign({ fur: '#9b7b58', far: '#7f6346', stripe: '#3f2c1d', cream: '#eee2cf', line: '#3a2818', ink: '#22160c', shadow: '55,32,14',
+    eye: '#d6b442', eyeLight: '#f1e294', eyeEdge: '#8a7020', nose: '#c47c72', ear: '#d9a092' }, SHARED),
   // Ragdoll: iri, yarı uzun tüy; koyu uçlar ama beyaz çene, ön patilerde beyaz eldiven, arka bacakta topuğun üstüne
   // kadar beyaz çizme, beyaz karın (mitted); mavi göz
   ragdoll: Object.assign({ fur: '#efe5d3', far: '#d6c8b0', stripe: '#5a4234', cream: '#fdfbf6', point: '#5b4536', line: '#5a4234', ink: '#2a1c14', shadow: '95,70,45',
     eye: '#4f8fdc', eyeLight: '#bcdaf8', eyeEdge: '#2a5aa0', nose: '#6e5248', ear: '#8a6a5c' }, SHARED),
+  // Van: beyaz, yarı uzun tüy; başta kızıl lekeler, halkalı kızıl kuyruk, kehribar göz
+  van: Object.assign({ fur: '#f6f3ee', far: '#ddd6cb', stripe: '#8f4119', cream: '#ffffff', patch: '#c9662b', line: '#8f8678', ink: '#4a3020', shadow: '95,80,65',
+    eye: '#e2b341', eyeLight: '#f7e29b', eyeEdge: '#a0701a', nose: '#eba0a6', ear: '#f1b6b0' }, SHARED),
+  // Ankara: bembeyaz, uzun ipeksi tüy, ince yapı, sorguç gibi kuyruk, mavi göz
+  angora: Object.assign({ fur: '#f5f2ec', far: '#dcd5ca', stripe: '#cfc5b6', cream: '#ffffff', line: '#8f8678', ink: '#4a443c', shadow: '95,85,75',
+    eye: '#7db7ea', eyeLight: '#d0e7fb', eyeEdge: '#3a70a8', nose: '#eba0a6', ear: '#f1b6b0' }, SHARED),
+  // Siyam: ince uzun yapı, krem gövde, koyu yüz-kulak-bacak-kuyruk, mavi badem göz
+  siamese: Object.assign({ fur: '#eee2cd', far: '#d5c4aa', stripe: '#5a3a28', cream: '#f8f1e4', point: '#4a2d21', line: '#5a3a28', ink: '#2a1810', shadow: '95,65,40',
+    eye: '#5ca2e8', eyeLight: '#c6e2fb', eyeEdge: '#2a5ea0', nose: '#4e3128', ear: '#6b4a3e' }, SHARED),
+  // Tuxedo (smokin): siyah sırt, beyaz göğüs-karın-ağız-pati
+  tuxedo: Object.assign({ fur: '#2d2a2b', far: '#1f1d1e', stripe: '#262324', cream: '#f5f3ef', line: '#121011', ink: '#0a0909', shadow: '0,0,0',
+    eye: '#bcd244', eyeLight: '#e8f2a2', eyeEdge: '#6a8a20', nose: '#e29ca2', ear: '#7a6466' }, SHARED),
+  // Bengal: yatay akışlı iki tonlu rozetler (koyu kenar, kızıl iç), yüzde sürme çizgileri, küçük yuvarlak uçlu kulak,
+  // kaslı gövde, açık karın, halkalı kalın kuyruk ve siyah uç; altın turuncu, yeşil göz
+  bengal: Object.assign({ fur: '#d9a04e', far: '#bb8540', stripe: '#2b1a10', cream: '#f4e2c2', patch: '#a4561f', line: '#3a2414', ink: '#1e120a', shadow: '90,45,10',
+    eye: '#a9c24a', eyeLight: '#dbe79a', eyeEdge: '#5f7a1e', nose: '#c0705e', ear: '#d49580' }, SHARED),
+  // Sfenks: tüysüz, pembe-bej deri, kırışıklar, iri kulak, ince kuyruk
+  sphynx: Object.assign({ fur: '#e6b9a0', far: '#cf9c83', stripe: '#b47a62', cream: '#efcdb9', line: '#7a4a3a', ink: '#4a2a20', shadow: '120,55,40',
+    eye: '#a3d27f', eyeLight: '#dcf2c4', eyeEdge: '#4f8a3a', nose: '#d88a88', ear: '#e9a597' }, SHARED),
   // Rus mavisi: gümüş uçlu mavi-gri kısa tüy, ince uzun yapı, iri geniş tabanlı kulak, düz profil, canlı yeşil göz
   russian: Object.assign({ fur: '#7f8fa1', far: '#69788a', stripe: '#5d6c7e', cream: '#9eacbc', line: '#353f4b', ink: '#1f262e', shadow: '25,32,45',
     eye: '#5fbf52', eyeLight: '#b9eca4', eyeEdge: '#2e7a2a', nose: '#5f6a78', ear: '#9a8f9c' }, SHARED),
@@ -57,6 +62,7 @@ const COATS = {
 const BREED_BASE = { body: 1, leg: 1, belly: 1, ear: 1, tail: 1, tailLen: 1, headW: 1, headH: 1, muzzle: 0, fur: 'short', pattern: 'tabby', roundEye: false, tufts: false,
   fold: false, straight: false, flat: false, mitted: false, eyeliner: false };
 const BREED = {
+  tekir: {},
   sphynx: { body: .9, leg: .86, belly: 1.12, ear: 1.28, tail: .5, headW: .95, muzzle: .4, fur: 'none', pattern: 'skin' },
   angora: { body: .92, leg: .86, ear: 1.2, fur: 'long', pattern: 'solid' },
   van: { body: 1.04, fur: 'long', pattern: 'van' },
