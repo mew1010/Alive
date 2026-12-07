@@ -81,7 +81,7 @@
       "loop": true,
       "anchor": [
         41,
-        31
+        28
       ]
     },
     "fall": {
@@ -96,52 +96,20 @@
       "fps": 14,
       "loop": false
     },
-    "climb": {
-      "row": 11,
-      "frames": 12,
-      "fps": 16,
-      "loop": true,
-      "speed": 43,
-      "anchor": [
-        88,
-        50
-      ]
-    },
-    "cling": {
-      "row": 12,
-      "frames": 12,
-      "fps": 8,
-      "loop": true,
-      "anchor": [
-        88,
-        50
-      ]
-    },
-    "hang": {
-      "row": 13,
-      "frames": 8,
-      "fps": 7,
-      "loop": true,
-      "speed": 26,
-      "anchor": [
-        52,
-        8
-      ]
-    },
     "jump": {
-      "row": 14,
+      "row": 11,
       "frames": 4,
       "fps": 10,
       "loop": true
     },
     "watch": {
-      "row": 15,
+      "row": 12,
       "frames": 8,
       "fps": 6,
       "loop": true
     },
     "peek": {
-      "row": 16,
+      "row": 13,
       "frames": 8,
       "fps": 6,
       "loop": true

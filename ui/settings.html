@@ -9,8 +9,8 @@
   - Ana program (host/bin/Alive.exe) WebView2 içinde https://app.local/ui/settings.html olarak açar; app.local depo köküdür
   - Tarayıcıda tek başına açılınca sahte veriyle çalışır (npx http-server . → /ui/settings.html)
   - Ana programla iletiler (JSON metni):
-      gönderilen: hello / pref {key,v} (style, coat, size, activity, climb, windows, lang, autostart) / call / sleep {v} / hide {v} / updateCheck / updateProgram
-      alınan: init {pet,pets,style,coat,coats,size,activity,climb,windows,lang,langEff,autostart,isolated,version,sleeping,hidden}
+      gönderilen: hello / pref {key,v} (style, coat, size, activity, windows, lang, autostart) / call / sleep {v} / hide {v} / updateCheck / updateProgram
+      alınan: init {pet,pets,style,coat,coats,size,activity,windows,lang,langEff,autostart,isolated,version,sleeping,hidden}
               / state {sleeping,hidden} / lang {eff} / autostart {v} / updateState {version,status,error} (checking / available / installing / latest / error)
 -->
 <style>
@@ -138,7 +138,6 @@
     </div>
     <div class="sec">
       <h2 data-t="behavior"></h2>
-      <label class="switch-row"><span data-t="climb"></span><input type="checkbox" id="climb"><span class="switch"></span></label>
       <label class="switch-row"><span data-t="windows"></span><input type="checkbox" id="windows"><span class="switch"></span></label>
       <label class="switch-row"><span id="hideLabel"></span><input type="checkbox" id="hide"><span class="switch"></span></label>
     </div>
@@ -167,7 +166,7 @@
 const $ = id => document.getElementById(id);
 const host = window.chrome && window.chrome.webview;
 const send = m => { if (host) host.postMessage(JSON.stringify(m)); };
-const state = { pet: 'cat', pets: [], style: 'pixel', coat: 'orange', coats: [], size: 132, activity: 'normal', climb: true, windows: true, lang: 'auto', autostart: false,
+const state = { pet: 'cat', pets: [], style: 'pixel', coat: 'orange', coats: [], size: 132, activity: 'normal', windows: true, lang: 'auto', autostart: false,
   version: '', sleeping: false, hidden: false, updateStatus: '', updateVersion: '', updateError: '' };
 
 /* ---------- Dil: i18n/<dil>.json "ui" bölümü ---------- */
@@ -268,7 +267,7 @@ function render() {
     choice(c === state.coat, t('coat_' + c), '', thumb(def, state.style, 'sit', 0, c), () => { state.coat = c; send({ t: 'pref', key: 'coat', v: c }); render(); })));
   seg('size', [78, 104, 132], 'size');
   seg('activity', ['calm', 'normal', 'playful'], 'activity');
-  $('climb').checked = state.climb; $('windows').checked = state.windows; $('hide').checked = state.hidden;
+  $('windows').checked = state.windows; $('hide').checked = state.hidden;
   $('hideLabel').textContent = t('hide', { name: petName() });
   $('call').textContent = t('call', { name: petName() });
   $('sleep').textContent = t(state.sleeping ? 'wake' : 'sleep', { name: petName() });
@@ -279,7 +278,7 @@ function render() {
   $('version').textContent = t('version', { version: state.version });
   showUpdate();
 }
-for (const k of ['climb', 'windows']) $(k).onchange = e => { state[k] = e.target.checked; send({ t: 'pref', key: k, v: state[k] ? 1 : 0 }); };
+for (const k of ['windows']) $(k).onchange = e => { state[k] = e.target.checked; send({ t: 'pref', key: k, v: state[k] ? 1 : 0 }); };
 $('hide').onchange = e => { state.hidden = e.target.checked; send({ t: 'hide', v: state.hidden ? 1 : 0 }); };
 $('autostart').onchange = e => send({ t: 'pref', key: 'autostart', v: e.target.checked ? 1 : 0 });
 $('call').onclick = () => { state.hidden = false; send({ t: 'call' }); render(); };
@@ -321,7 +320,7 @@ function onHost(m) {
 }
 
 if (host) { host.addEventListener('message', e => onHost(JSON.parse(e.data))); send({ t: 'hello' }); }
-else onHost({ t: 'init', pet: 'cat', pets: [{ id: 'cat', name: { tr: 'Tarçın', en: 'Tarçın' } }], style: 'pixel', coat: 'orange', size: 132, activity: 'normal', climb: true, windows: true,
+else onHost({ t: 'init', pet: 'cat', pets: [{ id: 'cat', name: { tr: 'Tarçın', en: 'Tarçın' } }], style: 'pixel', coat: 'orange', size: 132, activity: 'normal', windows: true,
   lang: 'auto', langEff: navigator.language.startsWith('tr') ? 'tr' : 'en', autostart: true, version: '0.0.0', sleeping: false, hidden: false });   // tarayıcıda sahte veri
 requestAnimationFrame(tick);
 </script>

@@ -1,6 +1,5 @@
 // Canlının aklı ve fiziği: durum makinesi, yerçekimi, zeminler. Windows'a bağlı değildir (testler Mono ile de çalışır).
-// Konum, o anki animasyonun anchor noktasıdır (fiziksel piksel): yerde ayaklar, duvarda duvara değen yan,
-// tavanda patiler, tutulurken ense (imleç).
+// Konum, o anki animasyonun anchor noktasıdır (fiziksel piksel): yerde ayaklar, tutulurken ense (imleç).
 
 using System;
 using System.Collections.Generic;
@@ -22,7 +21,7 @@ class Ledge
     public Ledge(long id, double x1, double x2, double y) { Id = id; X1 = x1; X2 = x2; Y = y; }
 }
 
-// Çalışma alanı: alt kenar görev çubuğunun üstü (zemin), yanlar duvar, üst kenar tavan; Ledges pencere üstleri
+// Çalışma alanı: alt kenar görev çubuğunun üstü (zemin), yanlar ve üst kenar sınır; Ledges pencere üstleri
 class World
 {
     public double Left, Right, Top, Floor;
@@ -30,7 +29,7 @@ class World
     public World(double left, double top, double right, double floor) { Left = left; Top = top; Right = right; Floor = floor; }
 }
 
-enum PetState { Stand, Walk, Run, Sit, Groom, Stretch, Sleep, Purr, Watch, Peek, Held, Fall, Jump, Land, Climb, Cling, Hang }
+enum PetState { Stand, Walk, Run, Sit, Groom, Stretch, Sleep, Purr, Watch, Peek, Held, Fall, Jump, Land }
 
 class Pet
 {
@@ -40,13 +39,13 @@ class Pet
     readonly Random rnd;
 
     public double X, Y, Vx, Vy;
-    public int Dir = 1;                                 // 1 sağa bakar (duvarda: sağ duvar), -1 sola
+    public int Dir = 1;                                 // 1 sağa bakar, -1 sola
     public PetState State = PetState.Fall;
     public double T, Dur;                               // durumdaki süre, planlanan süre (sn)
     public double Scale = 1;                            // fiziksel px / mantıksal px
     public double Activity = 2;                         // 1.3 sakin, 2 normal, 3.2 yaramaz
     public bool Drowsy;                                 // gece ya da kullanıcı uzun süredir boşta: daha çok uyur
-    public bool CanClimb = true, CanUseWindows = true;
+    public bool CanUseWindows = true;
     public double Angle, AngVel;                        // tutulurken sallanma (radyan)
     public long On;                                     // üstünde durduğu kenar (0 = görev çubuğu)
     double onX1;                                        // o kenarın son görülen sol ucu: pencere taşınınca kedi de taşınır
@@ -79,12 +78,11 @@ class Pet
     double S { get { return Scale; } }
     double HalfWidth { get { return 34 * S; } }        // kabaca gövdenin yarı eni
     public bool OnGround { get { return State < PetState.Held || State == PetState.Land; } }
-    bool OnWall { get { return State == PetState.Climb || State == PetState.Cling; } }
 
     void Enter(PetState s, double dur) { State = s; T = 0; Dur = dur; goal = double.NaN; chase = false; }
     double Range(double a, double b) { return a + rnd.NextDouble() * (b - a); }
 
-    // Konumu bir animasyonun anchor noktasından ötekine taşır (ör. duvardaki yandan ayaklara)
+    // Konumu bir animasyonun anchor noktasından ötekine taşır (ör. enseden ayaklara)
     void Reanchor(string from, string to)
     {
         AnimInfo a = Anims[from], b = Anims[to];
@@ -208,9 +206,6 @@ class Pet
         {
             case PetState.Held: Swing(dt); return;
             case PetState.Fall: Fly(dt, w); return;
-            case PetState.Climb:
-            case PetState.Cling: Wall(dt, w); return;
-            case PetState.Hang: Ceiling(dt, w); return;
         }
         // yerde: görev çubuğu ya da pencere kenarı
         double x1 = w.Left + hw, x2 = w.Right - hw, y = w.Floor;
@@ -246,7 +241,6 @@ class Pet
             else if (X <= w.Left + hw || X >= w.Right - hw)
             {
                 X = Math.Max(w.Left + hw, Math.Min(w.Right - hw, X));
-                if (CanClimb && On == 0 && rnd.NextDouble() < Math.Min(0.9, 0.3 * Activity)) { StartClimb(w); return; }
                 Dir = -Dir;
             }
         }
@@ -324,63 +318,6 @@ class Pet
     {
         On = id; onX1 = x1; Y = y; Vx = Vy = 0;
         Enter(PetState.Land, Anims["land"].Length);
-    }
-
-    // ---- Duvar ve tavan ----
-
-    void StartClimb(World w)
-    {
-        Dir = X > (w.Left + w.Right) / 2 ? 1 : -1;      // yüzü duvara dönük
-        Reanchor("stand", "climb");
-        X = Dir > 0 ? w.Right : w.Left;
-        Enter(PetState.Climb, Range(3, 8));
-    }
-
-    void Wall(double dt, World w)
-    {
-        X = Dir > 0 ? w.Right : w.Left;
-        if (State == PetState.Climb)
-        {
-            Y -= Anims["climb"].Speed * S * dt;
-            if (Y - 46 * S <= w.Top) { ToCeiling(w); return; }   // başı tavana değdi
-            if (T >= Dur) Enter(PetState.Cling, Range(1, 4));
-        }
-        else if (T >= Dur)
-        {
-            if (rnd.NextDouble() < 0.8) Enter(PetState.Climb, Range(3, 8));
-            else LeapOff(320);
-        }
-    }
-
-    // Duvardan ters yöne atlar
-    void LeapOff(double speed)
-    {
-        Reanchor(Anim, "stand");
-        Dir = -Dir;
-        Vx = Dir * speed * S; Vy = -260 * S;
-        On = -1;
-        Enter(PetState.Fall, 0);
-    }
-
-    void ToCeiling(World w)
-    {
-        if (!CanClimb) { LeapOff(320); return; }
-        X -= Dir * 34 * S;                              // duvardan biraz uzakta tutunur
-        Y = w.Top;
-        Dir = -Dir;
-        Enter(PetState.Hang, Range(2, 8));
-    }
-
-    void Ceiling(double dt, World w)
-    {
-        Y = w.Top;
-        X += Dir * Anims["hang"].Speed * S * dt;
-        if (T >= Dur || X < w.Left + HalfWidth || X > w.Right - HalfWidth)
-        {
-            X = Math.Max(w.Left + HalfWidth, Math.Min(w.Right - HalfWidth, X));
-            Reanchor("hang", "stand");
-            Drop();
-        }
     }
 
     // Sarkaç: tutma noktası hızına göre hedef açı, yay ve sönüm

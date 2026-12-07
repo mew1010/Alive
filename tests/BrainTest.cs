@@ -15,10 +15,8 @@ static class BrainTest
         a("stand", 12, 8, true, 0); a("walk", 12, 14, true, 38); a("run", 8, 16, true, 150); a("sit", 12, 6, true, 0);
         a("groom", 8, 8, true, 0); a("stretch", 12, 8, false, 0); a("sleep", 12, 4, true, 0); a("purr", 10, 8, false, 0);
         a("held", 8, 8, true, 0); a("fall", 4, 10, true, 0); a("land", 4, 14, false, 0);
-        a("jump", 4, 10, true, 0); a("climb", 12, 16, true, 43); a("cling", 12, 8, true, 0); a("hang", 8, 7, true, 26);
+        a("jump", 4, 10, true, 0);
         a("watch", 8, 6, true, 0); a("peek", 8, 6, true, 0);
-        d["climb"].AnchorX = d["cling"].AnchorX = 88; d["climb"].AnchorY = d["cling"].AnchorY = 50;
-        d["hang"].AnchorX = 52; d["hang"].AnchorY = 8;
         d["held"].AnchorX = 41; d["held"].AnchorY = 31;
         return d;
     }
@@ -75,7 +73,7 @@ static class BrainTest
         p.SetSleep(false);
         Check(p.State == PetState.Stretch, "uyanınca gerinir");
 
-        // uzun gezinti: tırmanır, tavana asılır, pencerelere çıkar; hep alanın içinde kalır
+        // uzun gezinti: pencerelere çıkar; hep alanın içinde kalır
         var wl = new World(0, 0, 1920, 1032);
         wl.Ledges.Add(new Ledge(7, 300, 1100, 700));
         var q = new Pet(Anims(), 3);
@@ -91,8 +89,6 @@ static class BrainTest
             if (q.OnGround && q.On == 0 && q.Y != wl.Floor) floating = true;
             if (q.X < wl.Left - 1 || q.X > wl.Right + 1 || q.Y < wl.Top - 1 || q.Y > wl.Floor + 1) outside = true;
         }
-        Check(seen.Contains(PetState.Climb) && seen.Contains(PetState.Cling), "duvara tırmanır");
-        Check(seen.Contains(PetState.Hang), "tavana asılır");
         Check(onLedge, "pencerenin üstüne çıkar");
         Check(!floating, "yerdeyken hep bir kenarın üstündedir");
         Check(!outside, "alanın dışına çıkmaz");

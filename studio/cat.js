@@ -56,7 +56,7 @@ function capsule(ctx, a, ra, b, rb) {
 function solid(ctx, build, fill, c, outline = .9) {
   if (outline > 0 && !PX) { ctx.beginPath(); build(outline); ctx.fillStyle = c.line; ctx.fill(); }
   // piksel çizimde çizgi yerine altındaki parçaya düşen yumuşak temas gölgesi
-  if (outline > 0 && PX) { ctx.save(); ctx.filter = 'blur(1.2px)'; ctx.beginPath(); build(1.1); ctx.fillStyle = `rgba(${SHADOW},.3)`; ctx.fill(); ctx.restore(); }
+  if (outline > 0 && PX) { ctx.save(); ctx.filter = 'blur(1.2px)'; ctx.beginPath(); build(1.1); ctx.fillStyle = `rgba(${SHADOW},.45)`; ctx.fill(); ctx.restore(); }
   ctx.beginPath(); build(0); ctx.fillStyle = fill; ctx.fill();
 }
 
@@ -321,7 +321,6 @@ function zee(ctx, x, y, s, a, c) {
 function drawCat(ctx, f, c = CAT_COLORS) {
   SHADOW = c.shadow;
   ctx.save();
-  if (f.rot) { ctx.translate(f.to.x, f.to.y); ctx.rotate(f.rot); ctx.translate(-f.pivot.x, -f.pivot.y); }
   if (f.curl) drawCurl(ctx, f, c);
   else {
     const B = bodyShape(f);
@@ -417,15 +416,28 @@ const POSES = {
     });
   },
   run(t) {
-    // dörtnal: gövde toplanıp uzar, arka bacaklar birlikte, sonra ön bacaklar
-    const s = Math.sin(t * 2 * Math.PI), cs = Math.cos(t * 2 * Math.PI);
-    const hip = P(31 - s * 3.5, 62 + cs * 2.2), sho = P(61 + s * 3.5, 61 - cs * 2.2);
-    const leg = (ph, x, reach) => { const a = (t + ph) * 2 * Math.PI, air = Math.max(0, Math.sin(a)); return fp(x + Math.cos(a) * reach, GROUND - air * 9, air, -Math.cos(a) * .25); };
+    // dörtnal (kedilerin döner dörtnalı): uzanmış uçuş → ön patiler sırayla basar → sırt kamburlaşır, arka bacaklar ön
+    // bacakların yanına gelir (toplanmış uçuş) → arka patiler sırayla basıp iter → yeniden uzanır
+    // [kalça, omuz, kambur, yakın arka, uzak arka, yakın ön, uzak ön]; pati: [x, y, bükülme, dönüş]
+    const K = [
+      [P(30, 59), P(62, 58), -2.2, [13, 80, .2, .9], [17, 82, .3, .8], [84, 77, .2, -.9], [80, 79, .3, -.8]],
+      [P(31, 61), P(62, 61), -1, [18, 81, .5, .5], [22, 83, .6, .4], [79, 88, 0, 0], [75, 84, .4, -.4]],
+      [P(33, 62), P(61, 62), 1.2, [29, 78, 1, 0], [33, 80, 1, 0], [67, 88, 0, 0], [72, 88, 0, 0]],
+      [P(36, 61), P(59, 62), 3.2, [45, 82, .5, -.3], [41, 80, .6, -.2], [53, 86, .4, .5], [59, 88, 0, 0]],
+      [P(37, 59), P(59, 60), 3.4, [49, 88, 0, 0], [45, 85, .4, 0], [51, 79, .9, .7], [55, 81, .9, .6]],
+      [P(35, 61), P(60, 59), 1.2, [41, 88, 0, 0], [46, 88, 0, 0], [68, 79, .7, -.4], [64, 81, .8, -.3]],
+      [P(32, 62), P(61, 58), -1.2, [28, 88, 0, 0], [33, 87, .2, .2], [79, 77, .4, -.8], [75, 80, .5, -.7]],
+      [P(30, 60), P(62, 57), -2.2, [18, 84, .3, .7], [22, 86, .3, .6], [84, 76, .2, -.9], [80, 78, .3, -.8]],
+    ];
+    const k = K[Math.round(t * 8) % 8], hip = add(k[0], P(1.5, 0)), sho = add(k[1], P(1.5, 0)), arch = k[2];
+    const q = a => fp(a[0] + 1.5, a[1], a[2], a[3]), [hn, hf, fn, ff] = k.slice(3);
+    const w = Math.sin(t * 2 * Math.PI) * .12;
     return {
-      hip, sho, arch: -s * 2.5,
-      head: { x: 71 + s * 3, y: 50 - cs * 2, rot: .08, eye: 'open' },
-      paws: { hn: leg(0, 34, 14), hf: leg(.07, 31, 14), fn: leg(.5, 63, 13), ff: leg(.57, 60, 13) },
-      tail: { base: P(hip.x - 8, hip.y - 4), seg: 5.4, angles: [-2.3 + s * .12, -2.05, -1.85 - s * .12, -1.7, -1.55, -1.4] },
+      hip, sho, arch,
+      head: { x: sho.x + 12, y: sho.y - 9.5, rot: .14, eye: 'open' },   // koşarken baş öne uzanır, alçakta
+      paws: { hn: q(hn), hf: q(hf), fn: q(fn), ff: q(ff) },
+      // kuyruk arkaya uzanır, ucu hafif yukarı kıvrılır
+      tail: { base: add(hip, P(-6, -3)), seg: 4, angles: [2.95 + w, 3.15 + w, 3.4, 3.7 - w, 4.0 - w] },
     };
   },
   sit(t) {
@@ -471,22 +483,24 @@ const POSES = {
     return f;
   },
   held(t) {
-    // ensesinden tutulmuş: dikey gövde, gevşek sarkan bacaklar ve kuyruk
-    const sw = Math.sin(t * 2 * Math.PI);
+    // ensesinden tutulmuş: gövde sarkar, sırt hafif kavis yapar; ön bacaklar gevşekçe öne sarkar, patiler düşük;
+    // arka bacaklar sarkık, biri hafif bükük; kuyruk arkada aşağı iner. Sallanmayla uçlar gecikmeli oynar.
+    const sw = Math.sin(t * 2 * Math.PI), lag = Math.sin(t * 2 * Math.PI - .9);
     return {
-      hip: P(46, 64), sho: P(48.5, 38),
-      shoJoint: P(51, 42), hipJoint: P(47, 64),
-      head: { x: 53, y: 24, rot: .22, eye: 'wide' },
-      paws: { ff: fp(53 + sw, 64, .3), fn: fp(56 + sw * 1.5, 63.5, .3), hf: fp(43 - sw, 87, .2), hn: fp(48 - sw * 1.5, 87, .2) },
-      tail: { base: P(43, 72), seg: 4.2, angles: [1.75, 1.65 + sw * .15, 1.55 + sw * .2, 1.5 + sw * .25] },
+      hip: P(50, 62), sho: P(47.5, 35), arch: 3.2,
+      shoJoint: P(52, 44), hipJoint: P(52, 63),
+      head: { x: 53, y: 21, rot: .26 + sw * .02, eye: 'open' },
+      paws: { ff: fp(58 + lag * .8, 66, .1), fn: fp(61.5 + lag * 1.2, 67, .1), hf: fp(63 + lag * .6, 83, .4, -.3), hn: fp(58 + lag * 1.2, 88, .15, -.1) },
+      tail: { base: P(42, 70), seg: 4.4, angles: [2.05, 1.95 + lag * .1, 1.8 + lag * .15, 1.62 + lag * .2] },
     };
   },
   fall(t) {
     const k = Math.sin(t * 2 * Math.PI);
     return {
-      hip: P(34, 52), sho: P(59, 52), arch: 2,
-      head: { x: 70, y: 40, rot: -.15, eye: 'wide' },
-      paws: { hn: fp(25 + k, 73, .2, .5), hf: fp(19 + k, 71, .2, .6), fn: fp(72 - k, 71, .2, -.5), ff: fp(78 - k, 69, .2, -.6) },
+      // düşerken bacaklar inişe hazır aşağı uzanır, sırt hafif kamburdur, kuyruk dengede yukarıda
+      hip: P(34, 54), sho: P(59, 54), arch: 1.5,
+      head: { x: 70, y: 42, rot: .05, eye: 'wide' },
+      paws: { hn: fp(33 + k * .5, 82, .15, .15), hf: fp(28 + k * .5, 80, .2, .2), fn: fp(64 - k * .5, 82, .15, -.1), ff: fp(69 - k * .5, 80, .2, -.2) },
       tail: { base: P(23, 49), seg: 6.5, angles: [-2.7, -2.4, -2.1, -1.8, -1.5, -1.2].map(a => a + k * .1) },
     };
   },
@@ -498,20 +512,6 @@ const POSES = {
       head: { x: 70, y: 49 + 6 * k, rot: 0, eye: 'open' },
       paws: { hn: fp(39, GROUND), hf: fp(33, GROUND), fn: fp(62, GROUND), ff: fp(57, GROUND) },
     });
-  },
-  // Sağdaki duvara tırmanma: yürüme pozu 90° döner, zemin duvar olur (sol duvar için ana program aynalar)
-  climb(t) { return Object.assign(POSES.walk(t), { rot: -Math.PI / 2, pivot: P(48, GROUND), to: P(88, 50) }); },
-  cling(t) { return Object.assign(POSES.stand(t), { rot: -Math.PI / 2, pivot: P(48, GROUND), to: P(88, 50) }); },
-  // Tavandan ön patilerle asılı, el değiştirerek ilerler; tutunma noktası patiler (anchor)
-  hang(t) {
-    const s = Math.sin(t * 2 * Math.PI), c = Math.cos(t * 2 * Math.PI);
-    return {
-      hip: P(47 - s * 1.5, 66), sho: P(50, 40),
-      shoJoint: P(51, 36), hipJoint: P(48, 67),
-      head: { x: 61, y: 34, rot: -.1, eye: 'open' },
-      paws: { ff: fp(47 + s * 4, 10 - Math.max(0, c) * 2, .2, Math.PI), fn: fp(56 - s * 4, 10 - Math.max(0, -c) * 2, .2, Math.PI), hf: fp(43 + s * 2, 88, .3), hn: fp(49 - s * 2, 88, .3) },
-      tail: { base: P(43, 74), seg: 3.8, angles: [1.75, 1.7 + s * .2, 1.6 + s * .25, 1.5 + s * .3] },
-    };
   },
   // İmlece bakar: oturur, başını kaldırır, kuyruk ucu seğirir
   watch(t) {
@@ -553,12 +553,9 @@ const ANIMS = {
   stretch: { frames: 12, fps: 8, loop: false },
   sleep: { frames: 12, fps: 4, loop: true },
   purr: { frames: 10, fps: 8, loop: false },
-  held: { frames: 8, fps: 8, loop: true, anchor: [41, 31] },
+  held: { frames: 8, fps: 8, loop: true, anchor: [41, 28] },
   fall: { frames: 4, fps: 10, loop: true },
   land: { frames: 4, fps: 14, loop: false },
-  climb: { frames: 12, fps: 16, loop: true, speed: Math.round(WALK_STRIDE / (DUTY * 12 / 16)), anchor: [88, 50] },
-  cling: { frames: 12, fps: 8, loop: true, anchor: [88, 50] },
-  hang: { frames: 8, fps: 7, loop: true, speed: 26, anchor: [52, 8] },
   jump: { frames: 4, fps: 10, loop: true },
   watch: { frames: 8, fps: 6, loop: true },
   peek: { frames: 8, fps: 6, loop: true },

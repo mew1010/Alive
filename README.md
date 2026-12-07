@@ -1,6 +1,6 @@
 # Alive
 
-Masaüstünde yaşayan canlılar. İlk canlı Tarçın, turuncu tekir bir kedi. Bütün pencerelerin üstünde dolaşır, görev çubuğunu zemin olarak kullanır. Ekran kenarlarına tırmanır, tavanda asılı ilerler ve pencerelerin üstüne zıplar.
+Masaüstünde yaşayan canlılar. İlk canlı Tarçın, turuncu tekir bir kedi. Bütün pencerelerin üstünde dolaşır, görev çubuğunu zemin olarak kullanır. Pencerelerin üstüne zıplar, kenarlarından aşağı bakar.
 
 ## Kurulum
 
@@ -33,7 +33,7 @@ Alive\host\bin\Alive.exe --exit
   - Tüy rengi: turuncu tekir, gri tekir, siyah ya da krem.
   - Boy: küçük, orta ya da büyük.
   - Hareketlilik: sakin, normal ya da yaramaz.
-  - Davranışlar: kenarlara ve tavana tırmanma, pencerelerin üstüne çıkma. İkisi de kapatılabilir.
+  - Davranış: pencerelerin üstüne çıkma (kapatılabilir).
   - Dil, Windows ile başlatma, güncelleme.
 - **Sağ tıklama** (Tarçın'a ya da tepsideki simgeye) kısa menüyü açar: ayarlar, çağır, uyut, gizle, Windows ile başlat, güncelle, çıkış.
 - Program zaten açıkken `Alive.exe` yeniden çalıştırılırsa ayar penceresi açılır.
@@ -72,4 +72,4 @@ Klasör `git clone` ile alınmış olmalıdır, ZIP olarak indirilen kopya günc
 ## Bilinen sınırlar
 
 - Yalnız ana ekranda çalışır.
-- Pencerelerin yalnız üst kenarı zemin sayılır; yan kenarlarına tırmanmaz.
+- Pencerelerin yalnız üst kenarı zemin sayılır.

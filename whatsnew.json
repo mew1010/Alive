@@ -105,5 +105,20 @@
       "Tarçın is a bit chubbier: fuller chest and belly, thicker legs, bigger haunches",
       "Smoother shading, thinner wavy tabby stripes"
     ]
+  },
+  "0.6.0": {
+    "major": false,
+    "tr": [
+      "Koşu baştan yapıldı: Tarçın gerçek bir kedi gibi dörtnala koşar; gövdesi uzanır, sonra toplanır, arka bacaklar öne gelip iter",
+      "Ensesinden tutulunca daha doğal sarkar: gövde hafif kıvrılır, bacaklar gevşekçe öne düşer, kuyruk arkada sallanır",
+      "Düşerken bacaklarını inişe hazır aşağı uzatır",
+      "Duvara tırmanma ve tavanda asılma kaldırıldı"
+    ],
+    "en": [
+      "Running is redone: Tarçın gallops like a real cat, stretching out, gathering up, and pushing off with the hind legs",
+      "When picked up by the scruff it hangs more naturally: a slight curl, loose legs, a swaying tail",
+      "While falling it reaches its legs down, ready to land",
+      "Wall climbing and ceiling hanging are removed"
+    ]
   }
 }

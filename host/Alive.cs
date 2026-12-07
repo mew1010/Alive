@@ -118,7 +118,7 @@ static class Settings
     public static string Coat = "orange";               // tüy rengi: pet.json "coats" listesinden
     public static int Size = 132;                       // mantıksal px: 78 küçük, 104 orta, 132 büyük
     public static string Activity = "normal";           // calm, normal, playful
-    public static bool Climb = true, Windows = true;   // kenarlara tırmanma, pencerelerin üstüne çıkma
+    public static bool Windows = true;   // pencerelerin üstüne çıkma
     public static string Lang = "auto";
     public static string SeenVersion = "";              // yenilikleri gösterilmiş son sürüm (boşsa ilk kurulum)
 
@@ -147,7 +147,6 @@ static class Settings
                 else if (old >= 0) Size = Sizes[old];
             }
             if (root.TryGetValue("activity", out v) && Array.IndexOf(Activities, v as string) >= 0) Activity = (string)v;
-            if (root.TryGetValue("climb", out v) && v is bool) Climb = (bool)v;
             if (root.TryGetValue("windows", out v) && v is bool) Windows = (bool)v;
             if (root.TryGetValue("lang", out v) && v is string) Lang = (string)v;
             if (root.TryGetValue("seen", out v) && v is string) SeenVersion = (string)v;
@@ -163,7 +162,7 @@ static class Settings
             Directory.CreateDirectory(Log.DataDir);
             string tmp = FilePath + ".tmp";               // önce geçici dosya: yarıda kesilen yazma ayarları bozmasın
             File.WriteAllText(tmp, Json.Stringify(Json.Obj("version", 2, "pet", Pet, "style", Style, "coat", Coat, "size", Size,
-                "activity", Activity, "climb", Climb, "windows", Windows, "lang", Lang, "seen", SeenVersion)), new UTF8Encoding(false));
+                "activity", Activity, "windows", Windows, "lang", Lang, "seen", SeenVersion)), new UTF8Encoding(false));
             if (File.Exists(FilePath)) File.Replace(tmp, FilePath, null); else File.Move(tmp, FilePath);
         }
         catch (Exception ex) { Log.Write("Ayarlar kaydedilemedi: " + ex.Message); }
@@ -309,7 +308,6 @@ class HostContext : ApplicationContext
         petWin = new PetWindow(def) { PopupMenu = menu };
         petWin.Pet.Activity = Settings.ActivityFactor;
         petWin.Hidden = delegate { return manualHide || session.Locked || session.DisplayOff || FullscreenFront(); };
-        petWin.Pet.CanClimb = Settings.Climb;
         petWin.Pet.CanUseWindows = Settings.Windows;
         petWin.Configure(Settings.Style, Settings.Coat, Settings.Size);
         petWin.Show();
@@ -369,7 +367,7 @@ class HostContext : ApplicationContext
         {
             case "hello":
                 Post("t", "init", "pet", def.Id, "pets", new[] { Json.Obj("id", def.Id, "name", def.Name) },
-                    "style", Settings.Style, "coat", Settings.Coat, "coats", def.Coats, "size", Settings.Size, "activity", Settings.Activity, "climb", Settings.Climb, "windows", Settings.Windows,
+                    "style", Settings.Style, "coat", Settings.Coat, "coats", def.Coats, "size", Settings.Size, "activity", Settings.Activity, "windows", Settings.Windows,
                     "lang", Settings.Lang, "langEff", I18n.Code, "autostart", IsAutoStart(), "isolated", InstallProfile.Isolated,
                     "version", CurrentVersion(), "sleeping", petWin.Pet.Sleeping, "hidden", manualHide);
                 if (updateStatus != "") PostUpdateState();
@@ -392,7 +390,6 @@ class HostContext : ApplicationContext
         else if (key == "coat" && def.Coats.Contains(v as string)) Settings.Coat = (string)v;
         else if (key == "size" && v is int && Array.IndexOf(Settings.Sizes, (int)v) >= 0) Settings.Size = (int)v;
         else if (key == "activity" && Array.IndexOf(Settings.Activities, v as string) >= 0) { Settings.Activity = (string)v; petWin.Pet.Activity = Settings.ActivityFactor; }
-        else if (key == "climb" && v is int) petWin.Pet.CanClimb = Settings.Climb = (int)v == 1;
         else if (key == "windows" && v is int) petWin.Pet.CanUseWindows = Settings.Windows = (int)v == 1;
         else if (key == "lang" && v is string)
         {
