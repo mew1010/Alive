@@ -81,5 +81,16 @@
     "en": [
       "Pixel art is 1.5× more detailed: smaller pixels, a crisper Tarçın"
     ]
+  },
+  "0.5.3": {
+    "major": false,
+    "tr": [
+      "Piksel çizim 128 piksele çıktı: Tarçın daha net",
+      "Tarçın daha kabarık tüylü: sırtta, karında, göğüs yakasında, yanaklarında ve kalın kuyruğunda tüy püskülleri"
+    ],
+    "en": [
+      "Pixel art is now 128 px: a crisper Tarçın",
+      "Tarçın is fluffier: tufts on the back, belly, chest ruff, cheeks and a thicker tail"
+    ]
   }
 }

@@ -11,7 +11,7 @@
   ],
   "styles": {
     "pixel": {
-      "cell": 96
+      "cell": 128
     },
     "hd": {
       "cell": 256

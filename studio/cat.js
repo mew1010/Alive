@@ -41,6 +41,35 @@ function spline(ctx, pts, closed) {
   if (closed) ctx.closePath();
 }
 
+// Kapalı Catmull-Rom eğrisinden sık örnek noktalar (spline ile aynı eğri)
+function splinePoints(pts, per) {
+  const n = pts.length, out = [];
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+    for (let k = 0; k < per; k++) {
+      const u = k / per, cr = (a, b, c, d) => .5 * (2 * b + (-a + c) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (-a + 3 * b - 3 * c + d) * u * u * u);
+      out.push(P(cr(p0.x, p1.x, p2.x, p3.x), cr(p0.y, p1.y, p2.y, p3.y)));
+    }
+  }
+  return out;
+}
+
+// Saat yönünde üçgen (birleşimler nonzero kuralıyla dolar)
+function tri(ctx, a, b, c) {
+  if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) < 0) [b, c] = [c, b];
+  ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.closePath();
+}
+
+// Kabarık tüy: saat yönündeki kapalı eğri boyunca tutamlar. Tabanı kenarda, ucu dışa ve tüyün yattığı yöne (sweep) bakar;
+// size(p, n) tutam boyunu verir (0: yok). Tutamlar şekle bağlıdır, kareden kareye titremez.
+function tufts(ctx, pts, every, size, sweep, o) {
+  for (let i = 0; i < pts.length; i += every) {
+    const p = pts[i], t = norm(sub(pts[(i + 1) % pts.length], pts[(i - 1 + pts.length) % pts.length])), n = P(t.y, -t.x), l = size(p, n);
+    if (l <= 0) continue;
+    tri(ctx, add(sub(p, mul(t, 1.4)), mul(n, -.8)), add(add(p, mul(n, l + o)), mul(sweep, l * .6)), add(add(p, mul(t, 1.4)), mul(n, -.8)));
+  }
+}
+
 // İki daireyi saran, uçlara doğru incelen kapsül (hepsi aynı yönde: birleşimler nonzero kuralıyla dolar)
 function capsule(ctx, a, ra, b, rb) {
   const d = len(sub(b, a)), th = Math.atan2(b.y - a.y, b.x - a.x);
@@ -100,7 +129,7 @@ function frontLeg(sh, paw) {
   const elbow = ik(sh, wrist, 10.5, 10.5, 1);
   // profil: [nokta, yarı kalınlık]; kol üstü kaslı, ön kol incelir, bilek ince
   const at = (a, b, k) => add(a, mul(sub(b, a), k));
-  const prof = [[sh, 6.6], [at(sh, elbow, .5), 5.2], [elbow, 3.9], [at(elbow, wrist, .4), 3.4], [wrist, 2.7], [paw, 2.8]];
+  const prof = [[sh, 7], [at(sh, elbow, .5), 5.6], [elbow, 4.3], [at(elbow, wrist, .4), 3.8], [wrist, 3], [paw, 3]];
   return { pts: [sh, elbow, wrist, paw], prof, toeRot: up + f * .9 };
 }
 function hindLeg(hip, paw) {
@@ -109,7 +138,7 @@ function hindLeg(hip, paw) {
   const kn = ik(hip, hock, 10.5, 9.8, -1);
   // profil: iri uyluk, dizden sonra baldır, ince topuk
   const at = (a, b, k) => add(a, mul(sub(b, a), k));
-  const prof = [[hip, 9.2], [at(hip, kn, .5), 6.8], [kn, 4.6], [at(kn, hock, .3), 3.9], [hock, 2.6], [paw, 2.8]];
+  const prof = [[hip, 9.6], [at(hip, kn, .5), 7.2], [kn, 5], [at(kn, hock, .3), 4.2], [hock, 2.9], [paw, 3]];
   return { pts: [hip, kn, hock, paw], prof, toeRot: up + f * .7 };
 }
 
@@ -156,7 +185,13 @@ function bodyShape(f) {
 
 function drawBody(ctx, f, c) {
   const B = bodyShape(f), m = B.at(.5);
-  const build = o => spline(ctx, o ? B.pts.map(p => add(p, mul(norm(sub(p, m)), o))) : B.pts, true);
+  // karın altında sarkan uzun tüy, göğüste yaka, sırtta kısa tüy; hepsi kuyruğa doğru yatar
+  const rim = splinePoints(B.pts, 8), back = mul(B.d, -1);
+  const fluff = (p, n) => n.y > .45 ? 2.6 : (n.x * B.d.x + n.y * B.d.y > .4 && n.y > -.2) ? 2.3 : 1.2;
+  const build = o => {
+    spline(ctx, o ? B.pts.map(p => add(p, mul(norm(sub(p, m)), o))) : B.pts, true);
+    tufts(ctx, rim, 2, fluff, back, o);
+  };
   solid(ctx, build, c.fur, c);
   ctx.save(); ctx.beginPath(); build(0); ctx.clip();
   // karın ve göğüs açık renk, yumuşak geçişli
@@ -189,6 +224,11 @@ function headBuild(ctx, o) {
   el(6.6, 3.6, 4.6, 3.8);    // kısa ağız
   el(7.4, 4.4, 3.2, 2.6);    // bıyık yastıkları
   el(5.6, 6.8, 3, 2);        // çene
+  // yanak ve çene tüyleri: geriye ve aşağı
+  tri(ctx, P(-9, 3), P(-14.5 - o, 6.5), P(-10.5, 7.5));
+  tri(ctx, P(-8.5, 7), P(-13 - o, 11 + o), P(-6.5, 10));
+  tri(ctx, P(-4, 9.5), P(-6.5 - o, 13.5 + o), P(-1, 10.5));
+  tri(ctx, P(2, 8.5), P(1.5, 12 + o), P(5, 8.5));
 }
 
 function ear(ctx, x, y, tilt, col, c, inner) {
@@ -276,7 +316,7 @@ function drawTail(ctx, t, c) {
     sm.push(P(cr(p0.x, p1.x, p2.x, p3.x), cr(p0.y, p1.y, p2.y, p3.y)));
   }
   sm.push(pts[n - 1]);
-  const m = sm.length, rad = i => lerp(3.8, 2.3, i / (m - 1));
+  const m = sm.length, rad = i => lerp(4.6, 3.3, i / (m - 1)) + Math.sin(i * 1.3) * .25;   // kabarık kuyruk
   const build = o => { for (let i = 0; i < m - 1; i++) capsule(ctx, sm[i], rad(i) + o, sm[i + 1], rad(i + 1) + o); };
   solid(ctx, build, c.fur, c);
   ctx.save(); ctx.beginPath(); build(0); ctx.clip();
@@ -528,7 +568,7 @@ const POSES = {
       hip: P(32, 64), sho: P(59, 55), arch: 1,
       head: { x: 70, y: 44, rot: -.15, eye: 'wide' },
       paws: { hn: fp(19 + k, 80, .3, .9), hf: fp(22 + k, 83, .3, .9), fn: fp(80 - k, 54, .4, -1.3), ff: fp(76 - k, 59, .4, -1.3) },
-      tail: { base: P(24, 61), seg: 4.2, angles: [2.6, 2.75, 2.9, 3.1, 3.3] },
+      tail: { base: P(25, 60), seg: 3.8, angles: [2.5, 2.65, 2.8, 3.0, 3.2] },
     };
   },
 };
@@ -558,7 +598,7 @@ const ANIMS = {
 // ---- Sprite sayfası ----
 // hd: 256 px hücre. pixel: 64 px hücre (pixelate).
 
-const HDC = 256, PXC = 96;   // piksel: mantıksal birim başına bir piksel
+const HDC = 256, PXC = 128;
 const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 // Piksel paleti: tüy için açıktan (sıcak) koyuya rampa, uzak bacak tonları, krem rampası, göz, burun ve efekt renkleri
