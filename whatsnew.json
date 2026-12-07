@@ -230,5 +230,13 @@
     "en": [
       "Fixed the bumps behind the rump when walking: the hind thigh no longer sticks out past the body, and the fur lumps on long-haired cats' rumps are gone"
     ]
+  },
+  "0.11.2": {
+    "tr": [
+      "Ayar penceresi yenilendi: ad ve yaş maskot kartında, cinsler altta iki satırlı şeritte, ayar kartı içeriği kadar"
+    ],
+    "en": [
+      "Refreshed settings window: name and age sit on the mascot card, breeds in a two-row strip below, and the settings card is only as tall as its content"
+    ]
   }
 }

@@ -29,9 +29,8 @@ Alive\host\bin\Alive.exe --exit
 - **Tıklama:** Kedi mırlar, başının üstünde bir kalp çıkar.
 - **Basılı tutup sürükleme:** Kedi ensesinden kaldırılır. Ayakları ve kuyruğu sarkar, fareyi oynattıkça sarkaç gibi sallanır. Bırakınca fırlatıldığı hızla düşer ve ayaklarının üstüne iner.
 - **Tepsideki kedi simgesine tıklama** ayar penceresini açar:
-  - Maskot ve adı. Önizlemede seçili canlı dolaşır; ad kutusuna yazılan ad tepsi simgesinin ipucunda ve hoş geldin penceresinde görünür.
-  - Yaş: yetişkin ya da 1-2 aylık yavru. Yavru küçük ve tombuldur; başı iri, kuyruğu kısa, gözleri bebek mavisi.
-  - Cins: Maine Coon (varsayılan), Sfenks, Ankara kedisi, Van kedisi, Siyam, British Shorthair, smokin (tuxedo), Scottish Fold, İran kedisi, Bengal, Ragdoll, Rus mavisi ya da Habeş kedisi. Her cinsin kendi yapısı, tüy uzunluğu, deseni ve göz rengi var: Scottish Fold'un katlı kulakları, İran kedisinin basık yüzü, Bengal'in rozetleri, Ragdoll'un beyaz eldivenleri gibi.
+  - Maskot kartı: ad ve yaş aynı satırda. Önizlemede seçili canlı dolaşır; ad kutusuna yazılan ad tepsi simgesinin ipucunda ve hoş geldin penceresinde görünür. Yaş yetişkin ya da 1-2 aylık yavru; yavru küçük ve tombuldur, başı iri, kuyruğu kısa, gözleri bebek mavisi.
+  - Cins (altta, iki satırlı, yana kayan şerit): Maine Coon (varsayılan), Sfenks, Ankara kedisi, Van kedisi, Siyam, British Shorthair, smokin (tuxedo), Scottish Fold, İran kedisi, Bengal, Ragdoll, Rus mavisi ya da Habeş kedisi. Her cinsin kendi yapısı, tüy uzunluğu, deseni ve göz rengi var: Scottish Fold'un katlı kulakları, İran kedisinin basık yüzü, Bengal'in rozetleri, Ragdoll'un beyaz eldivenleri gibi.
   - Boy: küçük, orta ya da büyük (varsayılan büyük).
   - Hareketlilik: sakin, normal ya da yaramaz (varsayılan yaramaz).
   - Davranış: pencerelerin üstüne çıkma ve ekranla oynama (ikisi de açık gelir).

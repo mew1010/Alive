@@ -25,7 +25,7 @@
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
-  body {
+  body { display: flex; flex-direction: column;
     background: radial-gradient(1100px 520px at 12% -8%, rgba(255, 154, 60, .10), transparent 65%), radial-gradient(900px 500px at 105% 105%, rgba(63, 140, 255, .08), transparent 60%), var(--bg);
     color: var(--text); min-width: 760px; font: 13px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; user-select: none;
   }
@@ -34,28 +34,48 @@
   button { font: inherit; color: inherit; }
   button:focus-visible, select:focus-visible { outline: 2px solid var(--muted); outline-offset: 3px; }
 
-  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 24px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 24px; }
   .brand { font-size: 34px; line-height: 1; font-weight: 750; letter-spacing: -1.1px; color: var(--accent); }
   .top-right { display: flex; align-items: center; gap: 12px; color: var(--muted); }
   .top-right select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 6px 7px; cursor: pointer; }
   .top-right select:hover { border-color: var(--accent); }
   #version { user-select: text; }
 
-  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; padding: 0 24px 24px; }
+  /* Üstte önizleme ve ayarlar (ayar kartı içeriği kadar), altta tam genişlikte cins şeridi; önizleme kalan boyu doldurur */
+  .layout { flex: 1 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: 1fr auto;
+    grid-template-areas: "main side" "strip strip"; gap: 14px; padding: 0 24px 18px; }
+  .main { grid-area: main; display: flex; flex-direction: column; gap: 12px; }
+  .side { grid-area: side; align-self: start; padding: 14px 16px; }
+  .side h2 { margin-bottom: 6px; color: var(--muted); font-size: 12px; font-weight: 600; }
+  .side .sec + .sec { margin-top: 12px; }
+  .side .switch-row { padding: 5px 0; }
   .card { min-width: 0; border-radius: 20px; padding: 16px; background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 92%, #fff), var(--panel) 60%);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 10px 30px rgba(3, 10, 20, .25); }
   h2 { font-size: 15px; font-weight: 650; margin-bottom: 8px; }
-  .sec + .sec { margin-top: 16px; }
+  .sec + .sec { margin-top: 14px; }
   .note { color: var(--muted); font-size: 12px; }
 
   /* Önizleme: masaüstü ve görev çubuğu */
-  .stage { position: relative; height: 230px; border-radius: 14px; overflow: hidden;
+  .stage { position: relative; flex: 1; min-height: 150px; border-radius: 14px; overflow: hidden;
     background: linear-gradient(160deg, #2e5f8a, #1b3550 70%); }
   .stage::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 30px; background: rgba(12, 20, 32, .88); border-top: 1px solid rgba(255, 255, 255, .08); }
   .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
 
-  /* Maskot ve çizim kartları */
-  .choices { display: flex; flex-wrap: wrap; gap: 12px; }
+  /* Maskot satırı: seçili canlının kartında adı ve yaşı; yanında öteki canlılar */
+  .choices { display: flex; gap: 12px; }
+  .pet { display: flex; flex: 1; min-width: 0; align-items: center; gap: 12px; padding: 8px 10px 8px 8px; border-radius: 14px;
+    border: 1px solid var(--accent); background: var(--panel-2); box-shadow: 0 0 0 1px rgba(255, 154, 60, .7), 0 8px 22px rgba(255, 154, 60, .22); }
+  .pet > canvas { flex: none; width: 56px; height: 56px; border-radius: 10px; background: rgba(0, 0, 0, .18); }
+  .pet-id { flex: 1; min-width: 150px; }
+  /* dar pencerede ad alanı sığsın: "Yakında" kartı gizlenir, ayar sütunu daralır */
+  @media (max-width: 900px) { .choice.soon { display: none; } .layout { grid-template-columns: minmax(0, 1fr) 270px; } }
+  .pet-id span { display: block; margin-top: 3px; padding-left: 2px; color: var(--muted); font-size: 12px; }
+  .ages { display: flex; gap: 6px; padding-left: 12px; border-left: 1px solid var(--line); }
+  .age { display: flex; flex-direction: column; align-items: center; padding: 3px 8px 4px; border-radius: 12px; border: 1px solid transparent;
+    background: var(--bg); color: var(--muted); font-size: 12px; cursor: pointer; transition: transform .15s; }
+  .age:hover { transform: translateY(-2px); color: var(--text); }
+  .age canvas { width: 44px; height: 38px; }
+  .age[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
   .choice { display: flex; align-items: center; gap: 10px; min-width: 150px; padding: 8px 12px 8px 8px; border-radius: 14px; border: 1px solid transparent;
     background: var(--panel-2); cursor: pointer; text-align: left; transition: transform .15s, background .12s; }
   .choice:hover { transform: translateY(-2px); }
@@ -63,13 +83,13 @@
   .choice[aria-pressed="true"] b { color: var(--accent); }
   .choice canvas { width: 56px; height: 56px; border-radius: 10px; background: rgba(0, 0, 0, .18); }
   .choice span { display: block; color: var(--muted); font-size: 12px; }
-  #coats .choice { min-width: 0; }
+  .choice.soon { flex: 0 1 170px; min-width: 0; }
   .choice.soon { cursor: default; opacity: .55; }
   .choice.soon:hover { transform: none; }
 
   /* Bölümlü seçim */
   .seg { display: flex; padding: 3px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); }
-  .seg button { flex: 1; padding: 6px 4px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer; }
+  .seg button { flex: 1; padding: 5px 4px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer; }
   .seg button:hover { color: var(--text); }
   .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 
@@ -107,13 +127,30 @@
   .whatsnew-pop .btn { flex: none; padding: 8px 28px; }
 
   /* Ad: boşken kesikli turuncu çerçeve ve kalem, kullanıcı oraya ad yazacağını görsün */
-  .name { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 0 12px; height: 40px; max-width: 340px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); }
+  .name { display: flex; align-items: center; gap: 8px; padding: 0 10px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); }
   .name:has(input:placeholder-shown) { border: 1.5px dashed var(--accent); background: var(--accent-soft); }
   .name:focus-within { border: 1.5px solid var(--accent); }
   .name svg { flex: none; width: 16px; height: 16px; color: var(--accent); }
-  .name label { color: var(--muted); font-size: 12px; }
-  .name input { flex: 1; min-width: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--text); background: transparent; border: 0; outline: 0; user-select: text; }
+  .name input { flex: 1; min-width: 0; font: inherit; font-size: 13px; font-weight: 600; color: var(--text); background: transparent; border: 0; outline: 0; user-select: text; }
   .name input::placeholder { color: var(--accent); font-weight: 500; opacity: .9; }
+
+  /* Cins şeridi (Flowers'ın tema satırı gibi): iki satır, yana kayar; kenarda devamı varsa solar */
+  .strip { grid-area: strip; min-width: 0; }
+  .coat-list { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-auto-columns: minmax(118px, 1fr); gap: 10px;
+    overflow-x: auto; overflow-y: hidden; padding: 4px 2px 8px; }
+  .coat-list.fade-r { mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); }
+  .coat-list.fade-l { mask-image: linear-gradient(to left, #000 calc(100% - 56px), transparent); }
+  .coat-list.fade-l.fade-r { mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent); }
+  .coat-list::-webkit-scrollbar { height: 10px; }
+  .coat-list::-webkit-scrollbar-thumb { background: var(--track); border-radius: 5px; }
+  .coat { display: flex; flex-direction: column; min-width: 0; padding: 0; border-radius: 14px; border: 1px solid transparent; background: var(--panel);
+    text-align: left; cursor: pointer; transition: transform .15s, background .12s; }
+  .coat:hover { transform: translateY(-2px); background: var(--panel-2); }
+  .coat .thumb { display: grid; place-items: center; height: 50px; border-radius: 13px; background: var(--panel-2); }
+  .coat canvas { width: 88px; height: 50px; }
+  .coat b { padding: 3px 10px 4px; font-size: 12px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .coat[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(255, 154, 60, .7), 0 8px 22px rgba(255, 154, 60, .22); }
+  .coat[aria-pressed="true"] b { color: var(--accent); }
 
   /* Kaynak kullanımı (Flowers'taki gibi) */
   .stats { display: flex; align-items: center; gap: 7px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel);
@@ -141,28 +178,24 @@
 </header>
 
 <main class="layout">
-  <section class="card">
+  <section class="card main">
     <div class="stage"><canvas id="stage"></canvas></div>
-    <div class="sec" style="margin-top:16px">
-      <h2 data-t="mascot"></h2>
-      <div class="choices" id="pets"></div>
-      <div class="name">
-        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 3.5l3 3L7 16H4v-3z"/><path d="M11.5 5.5l3 3"/></svg>
-        <label for="name" data-t="name"></label>
-        <input id="name" maxlength="24" autocomplete="off" spellcheck="false">
+    <div class="choices" id="pets" role="group">
+      <div class="pet" id="pet">
+        <canvas id="petThumb"></canvas>
+        <div class="pet-id">
+          <div class="name">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 3.5l3 3L7 16H4v-3z"/><path d="M11.5 5.5l3 3"/></svg>
+            <input id="name" maxlength="24" autocomplete="off" spellcheck="false">
+          </div>
+          <span id="petKind"></span>
+        </div>
+        <div class="ages" id="ages" role="group"></div>
       </div>
-    </div>
-    <div class="sec">
-      <h2 data-t="age"></h2>
-      <div class="choices" id="ages"></div>
-    </div>
-    <div class="sec">
-      <h2 data-t="coat"></h2>
-      <div class="choices" id="coats"></div>
     </div>
   </section>
 
-  <aside class="card">
+  <aside class="card side">
     <div class="sec">
       <h2 data-t="size"></h2>
       <div class="seg" id="size"></div>
@@ -174,13 +207,18 @@
     <div class="sec">
       <h2 data-t="behavior"></h2>
       <label class="switch-row"><span data-t="windows"></span><input type="checkbox" id="windows"><span class="switch"></span></label>
-      <label class="switch-row"><span data-t="interact"></span><input type="checkbox" id="interact"><span class="switch"></span></label>
+      <label class="switch-row" id="interactRow"><span data-t="interact"></span><input type="checkbox" id="interact"><span class="switch"></span></label>
     </div>
     <div class="sec">
       <h2 data-t="general"></h2>
       <label class="switch-row" id="autostartRow"><span data-t="autostart"></span><input type="checkbox" id="autostart"><span class="switch"></span></label>
     </div>
   </aside>
+
+  <section class="strip">
+    <h2 data-t="coat"></h2>
+    <div class="coat-list" id="coats"></div>
+  </section>
 </main>
 
 <dialog class="update-pop" id="updatePop" aria-labelledby="updateTitle" aria-describedby="updateDetail">
@@ -250,7 +288,7 @@ const scene = { x: 120, dir: 1, step: 0, t: 0, last: 0 };
 function tick(now) {
   const cv = $('stage'), def = defs[state.pet];
   const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
-  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
   const dt = Math.min(.1, (now - scene.last) / 1000 || 0); scene.last = now;
   const ctx = cv.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
@@ -268,14 +306,18 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 
-// Kart üstünde küçük, duran resim: kuyruğu havada yürürken
-function thumb(def, anim = 'walk', frame = 0, coat = state.coat, kitten = state.kitten) {
-  const cv = document.createElement('canvas'), k = devicePixelRatio || 1;
-  cv.width = cv.height = 56 * k;
+// Kart üstünde küçük, duran resim: kuyruğu havada yürürken; w, h tuvalin CSS boyu
+function thumb(def, coat, kitten, w, h, cv = document.createElement('canvas')) {
+  const k = devicePixelRatio || 1;
+  cv.width = w * k; cv.height = h * k;
   const ctx = cv.getContext('2d'); ctx.scale(k, k);
-  drawFrame(ctx, def, anim, frame, 28, 54, kitten ? 58 : 62, 1, coat, kitten);
+  drawFrame(ctx, def, 'walk', 0, w / 2, h - 2, h * (kitten ? 1.04 : 1.1), 1, coat, kitten);
   return cv;
 }
+// Şeritte sağda ya da solda görünmeyen kart varsa o kenar solar
+const fadeCoats = () => { const l = $('coats'); l.classList.toggle('fade-l', l.scrollLeft > 2); l.classList.toggle('fade-r', l.scrollLeft + l.clientWidth < l.scrollWidth - 2); };
+$('coats').addEventListener('scroll', fadeCoats, { passive: true });
+addEventListener('resize', fadeCoats);
 
 /* ---------- Arayüz ---------- */
 function choice(on, title, sub, canvas, click) {
@@ -299,17 +341,35 @@ function seg(id, values, key) {
 function render() {
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
   const def = defs[state.pet];
-  $('pets').replaceChildren(...state.pets.map(p => choice(p.id === state.pet, state.name.trim() || t('pet_' + p.id), state.name.trim() ? t('pet_' + p.id) : '', defs[p.id] && thumb(defs[p.id]),
-    () => {})), choice(false, t('soon'), t('soonNote'), null, null));
+  // seçili canlının kartı (resim, ad, yaş); öteki canlılar yanında
+  if (def) thumb(def, state.coat, state.kitten, 56, 56, $('petThumb'));
+  $('petKind').textContent = t('pet_' + state.pet) + ' · ' + t('coat_' + state.coat);
+  $('pets').replaceChildren($('pet'), ...state.pets.filter(p => p.id !== state.pet).map(p => choice(false, t('pet_' + p.id), '', defs[p.id] && thumb(defs[p.id], defs[p.id].coats[0], false, 56, 56), () => {})),
+    choice(false, t('soon'), t('soonNote'), null, null));
   $('name').placeholder = t('namePlaceholder');
+  $('name').setAttribute('aria-label', t('name'));
   if (document.activeElement !== $('name')) $('name').value = state.name;
-  $('coats').replaceChildren(...(def ? def.coats : []).map(c =>
-    choice(c === state.coat, t('coat_' + c), '', thumb(def, 'walk', 0, c), () => { state.coat = c; send({ t: 'pref', key: 'coat', v: c }); render(); })));
-  $('ages').replaceChildren(...(def && def.kitten ? [false, true] : []).map(k =>
-    choice(k === state.kitten, t(k ? 'age_kitten' : 'age_adult'), t(k ? 'ageNote_kitten' : 'ageNote_adult'), thumb(def, 'walk', 0, state.coat, k),
-      () => { state.kitten = k; send({ t: 'pref', key: 'kitten', v: k ? 1 : 0 }); render(); })));
+  $('ages').setAttribute('aria-label', t('age'));
+  $('pets').setAttribute('aria-label', t('mascot'));
+  $('ages').replaceChildren(...(def && def.kitten ? [false, true] : []).map(k => {
+    const b = document.createElement('button');
+    b.className = 'age'; b.setAttribute('aria-pressed', k === state.kitten); b.title = t(k ? 'ageNote_kitten' : 'ageNote_adult');
+    b.append(thumb(def, state.coat, k, 44, 38), t(k ? 'age_kitten' : 'age_adult'));
+    b.onclick = () => { state.kitten = k; send({ t: 'pref', key: 'kitten', v: k ? 1 : 0 }); render(); };
+    return b;
+  }));
+  $('coats').replaceChildren(...(def ? def.coats : []).map(c => {
+    const b = document.createElement('button');
+    b.className = 'coat'; b.setAttribute('aria-pressed', c === state.coat); b.title = t('coat_' + c);
+    const box = document.createElement('div'); box.className = 'thumb'; box.append(thumb(def, c, state.kitten, 88, 50));
+    b.append(box, Object.assign(document.createElement('b'), { textContent: t('coat_' + c) }));
+    b.onclick = () => { state.coat = c; send({ t: 'pref', key: 'coat', v: c }); render(); };
+    return b;
+  }));
+  fadeCoats();
   seg('size', [94, 125, 158], 'size');
   seg('activity', ['calm', 'normal', 'playful'], 'activity');
+  $('interactRow').title = t('interactNote');
   $('windows').checked = state.windows; $('interact').checked = state.interact;
   $('autostart').checked = state.autostart;
   $('autostartRow').classList.toggle('off', !!state.isolated);
@@ -387,7 +447,8 @@ function onHost(m) {
   if (m.t === 'init') {
     Object.assign(state, m);
     news = m.whatsNew || null; welcome = !!m.welcome;
-    Promise.all(state.pets.map(p => loadPet(p.id))).then(() => setLang(m.langEff)).then(() => { document.documentElement.classList.add('ready'); showWhatsNew(); });
+    Promise.all(state.pets.map(p => loadPet(p.id))).then(() => setLang(m.langEff)).then(() => { document.documentElement.classList.add('ready'); showWhatsNew();
+      const on = $('coats').querySelector('[aria-pressed="true"]'); if (on) $('coats').scrollLeft = on.offsetLeft - $('coats').clientWidth / 2; });   // seçili cins görünsün
   }
   else if (m.t === 'lang') setLang(m.eff).then(() => { if ($('whatsNewPop').open) renderWhatsNew(); });
   else if (m.t === 'autostart') { state.autostart = !!m.v; render(); }
