@@ -31,6 +31,7 @@ Alive\host\bin\Alive.exe --exit
 - **Tepsideki kedi simgesine tıklama** ayar penceresini açar:
   - Maskot ve çizim tarzı: piksel (varsayılan) ya da yüksek çözünürlük. Önizlemede seçili canlı dolaşır.
   - Cins: Maine Coon (varsayılan), Sfenks, Ankara kedisi, Van kedisi, Siyam, British Shorthair ya da smokin (tuxedo). Her cinsin kendi yapısı, tüy uzunluğu, deseni ve göz rengi var.
+  - Yaş: yetişkin ya da 1-2 aylık yavru. Yavru küçük ve tombuldur; başı iri, kuyruğu kısa, gözleri bebek mavisi.
   - Boy: küçük, orta ya da büyük.
   - Hareketlilik: sakin, normal ya da yaramaz.
   - Davranış: pencerelerin üstüne çıkma (kapatılabilir).

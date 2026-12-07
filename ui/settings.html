@@ -9,8 +9,8 @@
   - Ana program (host/bin/Alive.exe) WebView2 içinde https://app.local/ui/settings.html olarak açar; app.local depo köküdür
   - Tarayıcıda tek başına açılınca sahte veriyle çalışır (npx http-server . → /ui/settings.html)
   - Ana programla iletiler (JSON metni):
-      gönderilen: hello / pref {key,v} (style, coat, size, activity, windows, lang, autostart) / call / sleep {v} / hide {v} / updateCheck / updateProgram
-      alınan: init {pet,pets,style,coat,coats,size,activity,windows,lang,langEff,autostart,isolated,version,sleeping,hidden}
+      gönderilen: hello / pref {key,v} (style, coat, kitten, size, activity, windows, lang, autostart) / call / sleep {v} / hide {v} / updateCheck / updateProgram
+      alınan: init {pet,pets,style,coat,coats,kitten,size,activity,windows,lang,langEff,autostart,isolated,version,sleeping,hidden}
               / state {sleeping,hidden} / lang {eff} / autostart {v} / updateState {version,status,error} (checking / available / installing / latest / error)
 -->
 <style>
@@ -125,6 +125,10 @@
       <h2 data-t="coat"></h2>
       <div class="choices" id="coats"></div>
     </div>
+    <div class="sec">
+      <h2 data-t="age"></h2>
+      <div class="choices" id="ages"></div>
+    </div>
   </section>
 
   <aside class="card">
@@ -166,7 +170,7 @@
 const $ = id => document.getElementById(id);
 const host = window.chrome && window.chrome.webview;
 const send = m => { if (host) host.postMessage(JSON.stringify(m)); };
-const state = { pet: 'cat', pets: [], style: 'pixel', coat: 'mainecoon', coats: [], size: 132, activity: 'normal', windows: true, lang: 'auto', autostart: false,
+const state = { pet: 'cat', pets: [], style: 'pixel', coat: 'mainecoon', coats: [], kitten: false, size: 132, activity: 'normal', windows: true, lang: 'auto', autostart: false,
   version: '', sleeping: false, hidden: false, updateStatus: '', updateVersion: '', updateError: '' };
 
 /* ---------- Dil: i18n/<dil>.json "ui" bölümü ---------- */
@@ -188,17 +192,17 @@ async function loadPet(id) {
   def.images = {};
   return defs[id] = def;
 }
-// Sayfa (<tarz>-<cins>.png) ilk gerektiğinde yüklenir, gelince arayüz yeniden çizilir; hazır değilse null
+// Sayfa (<tarz>-<cins>[-kitten].png) ilk gerektiğinde yüklenir, gelince arayüz yeniden çizilir; hazır değilse null
 function sheet(def, name) {
   let img = def.images[name];
   if (!img) { img = def.images[name] = new Image(); img.onload = () => render(); img.src = '../pets/' + def.id + '/' + name + '.png'; }
   return img.complete && img.naturalWidth ? img : null;
 }
 // Bir kareyi tuvale çizer; x, y ayakların yeri (CSS px), h hücre boyu
-function drawFrame(ctx, def, style, anim, i, x, y, h, dir, coat = state.coat) {
+function drawFrame(ctx, def, style, anim, i, x, y, h, dir, coat = state.coat, kitten = state.kitten) {
   if (!def.styles[style]) style = 'hd';
   if (!def.coats.includes(coat)) coat = def.coats[0];
-  const a = def.anims[anim], st = def.styles[style], img = sheet(def, style + '-' + coat);
+  const a = def.anims[anim], st = def.styles[style], img = sheet(def, style + '-' + coat + (kitten && def.kitten ? '-kitten' : ''));
   if (!img) return;
   const k = h / def.logical;
   ctx.save();
@@ -220,7 +224,7 @@ function tick(now) {
   const ctx = cv.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
   if (def) {
-    const [anim, dur] = SCRIPT[scene.step], a = def.anims[anim], size = state.size;
+    const [anim, dur] = SCRIPT[scene.step], a = def.anims[anim], size = state.size * (state.kitten && def.kitten || 1);   // yavru küçük
     scene.t += dt;
     if (a.speed) {
       scene.x += scene.dir * a.speed * (size / def.logical) * dt;
@@ -234,11 +238,11 @@ function tick(now) {
 }
 
 // Kart üstünde küçük, duran resim
-function thumb(def, style, anim = 'sit', frame = 0, coat = state.coat) {
+function thumb(def, style, anim = 'sit', frame = 0, coat = state.coat, kitten = state.kitten) {
   const cv = document.createElement('canvas'), k = devicePixelRatio || 1;
   cv.width = cv.height = 56 * k;
   const ctx = cv.getContext('2d'); ctx.scale(k, k);
-  drawFrame(ctx, def, style, anim, frame, 28, 54, 60, 1, coat);
+  drawFrame(ctx, def, style, anim, frame, 28, 54, 60, 1, coat, kitten);
   return cv;
 }
 
@@ -270,6 +274,9 @@ function render() {
     choice(s === state.style, t('style_' + s), t('styleNote_' + s), thumb(def, s, 'stand'), () => { state.style = s; send({ t: 'pref', key: 'style', v: s }); render(); })));
   $('coats').replaceChildren(...(def ? def.coats : []).map(c =>
     choice(c === state.coat, t('coat_' + c), '', thumb(def, state.style, 'sit', 0, c), () => { state.coat = c; send({ t: 'pref', key: 'coat', v: c }); render(); })));
+  $('ages').replaceChildren(...(def && def.kitten ? [false, true] : []).map(k =>
+    choice(k === state.kitten, t(k ? 'age_kitten' : 'age_adult'), t(k ? 'ageNote_kitten' : 'ageNote_adult'), thumb(def, state.style, 'sit', 0, state.coat, k),
+      () => { state.kitten = k; send({ t: 'pref', key: 'kitten', v: k ? 1 : 0 }); render(); })));
   seg('size', [78, 104, 132], 'size');
   seg('activity', ['calm', 'normal', 'playful'], 'activity');
   $('windows').checked = state.windows; $('hide').checked = state.hidden;
@@ -325,7 +332,7 @@ function onHost(m) {
 }
 
 if (host) { host.addEventListener('message', e => onHost(JSON.parse(e.data))); send({ t: 'hello' }); }
-else onHost({ t: 'init', pet: 'cat', pets: [{ id: 'cat', name: { tr: 'Tarçın', en: 'Tarçın' } }], style: 'pixel', coat: 'mainecoon', size: 132, activity: 'normal', windows: true,
+else onHost({ t: 'init', pet: 'cat', pets: [{ id: 'cat', name: { tr: 'Tarçın', en: 'Tarçın' } }], style: 'pixel', coat: 'mainecoon', kitten: false, size: 132, activity: 'normal', windows: true,
   lang: 'auto', langEff: navigator.language.startsWith('tr') ? 'tr' : 'en', autostart: true, version: '0.0.0', sleeping: false, hidden: false });   // tarayıcıda sahte veri
 requestAnimationFrame(tick);
 </script>

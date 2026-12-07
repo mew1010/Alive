@@ -26,6 +26,7 @@
     "british",
     "tuxedo"
   ],
+  "kitten": 0.7,
   "anims": {
     "stand": {
       "row": 0,

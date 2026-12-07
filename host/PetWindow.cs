@@ -20,6 +20,7 @@ class PetDef
     public Dictionary<string, int> Styles = new Dictionary<string, int>();   // tarz → hücre boyu
     public List<string> Coats = new List<string>();
     public double Logical = 96, FeetX = 48, FeetY = 88;
+    public double Kitten;                               // yavru sayfalarının (<tarz>-<cins>-kitten.png) gösterim ölçeği; 0: yavru yok
 
     public static PetDef Load(string dir)
     {
@@ -31,6 +32,8 @@ class PetDef
         foreach (var kv in (Dictionary<string, object>)root["styles"])
             d.Styles[kv.Key] = Convert.ToInt32(((Dictionary<string, object>)kv.Value)["cell"]);
         foreach (object c in (object[])root["coats"]) d.Coats.Add((string)c);
+        object k;
+        if (root.TryGetValue("kitten", out k)) d.Kitten = Convert.ToDouble(k);
         foreach (var kv in (Dictionary<string, object>)root["anims"])
         {
             var a = (Dictionary<string, object>)kv.Value;
@@ -71,14 +74,16 @@ class Sprites : IDisposable
     readonly Dictionary<long, Bitmap> sources = new Dictionary<long, Bitmap>();   // kesilmiş (piksel: tam kat büyütülmüş) kareler
     public int Pad { get { return Size / 3; } }         // döndürülmüş kare taşmasın diye her yanda boşluk
 
-    public Sprites(PetDef def, string style, string coat, double wantScale)
+    public Sprites(PetDef def, string style, string coat, bool kitten, double wantScale)
     {
+        kitten = kitten && def.Kitten > 0;
+        if (kitten) wantScale *= def.Kitten;              // yavru küçük gösterilir; fizik de bu ölçekle küçülür
         if (!def.Styles.ContainsKey(style)) style = "hd";
         if (!def.Coats.Contains(coat)) coat = def.Coats[0];
         pixel = style == "pixel";
         cell = def.Styles[style];
         // kopya alınır: dosya kilitli kalırsa güncelleme (git pull) onu değiştiremez
-        using (var file = new Bitmap(Path.Combine(def.Dir, style + "-" + coat + ".png"))) sheet = new Bitmap(file);
+        using (var file = new Bitmap(Path.Combine(def.Dir, style + "-" + coat + (kitten ? "-kitten" : "") + ".png"))) sheet = new Bitmap(file);
         Size = (int)Math.Round(def.Logical * wantScale);
         Scale = Size / def.Logical;
     }
@@ -200,10 +205,10 @@ class PetWindow : Form
     protected override bool ShowWithoutActivation { get { return true; } }
 
     // Çizim tarzı ya da boy değişince kareler yeniden üretilir
-    public void Configure(string style, string coat, int size)
+    public void Configure(string style, string coat, bool kitten, int size)
     {
         double dpi = Native.GetDpiForSystem() / 96.0;
-        var next = new Sprites(def, style, coat, size / def.Logical * dpi);
+        var next = new Sprites(def, style, coat, kitten, size / def.Logical * dpi);
         if (sprites != null) sprites.Dispose();
         sprites = next;
         pet.Scale = sprites.Scale;

@@ -158,5 +158,16 @@
       "Redrawn face profile: nose, mouth and chin form one natural line",
       "Calmer, damped swing when held; legs and tail hang and follow the swing with a lag"
     ]
+  },
+  "0.8.0": {
+    "major": true,
+    "tr": [
+      "Yavru kediler: her cins 1-2 aylık hâliyle de seçilebilir (ayarlarda Yaş); küçük ve tombul, başı iri, gözleri bebek mavisi",
+      "Baş boyna dikişsiz bağlanıyor; çenenin arkasındaki çıkıntı kaldırıldı"
+    ],
+    "en": [
+      "Kittens: every breed can also be a 1-2 month old kitten (Age in settings); small and chubby with a big head and baby blue eyes",
+      "The head joins the neck seamlessly; the bump behind the jaw is gone"
+    ]
   }
 }
