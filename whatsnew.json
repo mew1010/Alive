@@ -92,5 +92,18 @@
       "Pixel art is now 128 px: a crisper Tarçın",
       "Tarçın is fluffier: tufts on the back, belly, chest ruff, cheeks and a thicker tail"
     ]
+  },
+  "0.5.4": {
+    "major": false,
+    "tr": [
+      "Sivri tüy uçları kaldırıldı: Tarçın'ın hatları yumuşak, karın ve göğüste yuvarlak tüy kümeleri var",
+      "Tarçın biraz daha tombul: dolgun göğüs ve karın, kalın bacaklar, iri kalça",
+      "Gölge geçişleri daha yumuşak, tekir çizgileri ince ve dalgalı"
+    ],
+    "en": [
+      "No more spiky fur: Tarçın has soft outlines with rounded fur clumps on the belly and chest",
+      "Tarçın is a bit chubbier: fuller chest and belly, thicker legs, bigger haunches",
+      "Smoother shading, thinner wavy tabby stripes"
+    ]
   }
 }

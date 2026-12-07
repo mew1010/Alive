@@ -41,35 +41,6 @@ function spline(ctx, pts, closed) {
   if (closed) ctx.closePath();
 }
 
-// Kapalı Catmull-Rom eğrisinden sık örnek noktalar (spline ile aynı eğri)
-function splinePoints(pts, per) {
-  const n = pts.length, out = [];
-  for (let i = 0; i < n; i++) {
-    const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
-    for (let k = 0; k < per; k++) {
-      const u = k / per, cr = (a, b, c, d) => .5 * (2 * b + (-a + c) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (-a + 3 * b - 3 * c + d) * u * u * u);
-      out.push(P(cr(p0.x, p1.x, p2.x, p3.x), cr(p0.y, p1.y, p2.y, p3.y)));
-    }
-  }
-  return out;
-}
-
-// Saat yönünde üçgen (birleşimler nonzero kuralıyla dolar)
-function tri(ctx, a, b, c) {
-  if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) < 0) [b, c] = [c, b];
-  ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.closePath();
-}
-
-// Kabarık tüy: saat yönündeki kapalı eğri boyunca tutamlar. Tabanı kenarda, ucu dışa ve tüyün yattığı yöne (sweep) bakar;
-// size(p, n) tutam boyunu verir (0: yok). Tutamlar şekle bağlıdır, kareden kareye titremez.
-function tufts(ctx, pts, every, size, sweep, o) {
-  for (let i = 0; i < pts.length; i += every) {
-    const p = pts[i], t = norm(sub(pts[(i + 1) % pts.length], pts[(i - 1 + pts.length) % pts.length])), n = P(t.y, -t.x), l = size(p, n);
-    if (l <= 0) continue;
-    tri(ctx, add(sub(p, mul(t, 1.4)), mul(n, -.8)), add(add(p, mul(n, l + o)), mul(sweep, l * .6)), add(add(p, mul(t, 1.4)), mul(n, -.8)));
-  }
-}
-
 // İki daireyi saran, uçlara doğru incelen kapsül (hepsi aynı yönde: birleşimler nonzero kuralıyla dolar)
 function capsule(ctx, a, ra, b, rb) {
   const d = len(sub(b, a)), th = Math.atan2(b.y - a.y, b.x - a.x);
@@ -129,7 +100,7 @@ function frontLeg(sh, paw) {
   const elbow = ik(sh, wrist, 10.5, 10.5, 1);
   // profil: [nokta, yarı kalınlık]; kol üstü kaslı, ön kol incelir, bilek ince
   const at = (a, b, k) => add(a, mul(sub(b, a), k));
-  const prof = [[sh, 7], [at(sh, elbow, .5), 5.6], [elbow, 4.3], [at(elbow, wrist, .4), 3.8], [wrist, 3], [paw, 3]];
+  const prof = [[sh, 7.8], [at(sh, elbow, .5), 6.2], [elbow, 4.7], [at(elbow, wrist, .4), 4.1], [wrist, 3.3], [paw, 3.2]];
   return { pts: [sh, elbow, wrist, paw], prof, toeRot: up + f * .9 };
 }
 function hindLeg(hip, paw) {
@@ -138,7 +109,7 @@ function hindLeg(hip, paw) {
   const kn = ik(hip, hock, 10.5, 9.8, -1);
   // profil: iri uyluk, dizden sonra baldır, ince topuk
   const at = (a, b, k) => add(a, mul(sub(b, a), k));
-  const prof = [[hip, 9.6], [at(hip, kn, .5), 7.2], [kn, 5], [at(kn, hock, .3), 4.2], [hock, 2.9], [paw, 3]];
+  const prof = [[hip, 10.6], [at(hip, kn, .5), 8], [kn, 5.5], [at(kn, hock, .3), 4.5], [hock, 3.1], [paw, 3.2]];
   return { pts: [hip, kn, hock, paw], prof, toeRot: up + f * .7 };
 }
 
@@ -156,7 +127,7 @@ function drawLeg(ctx, L, near, c) {
     if (area < 0) loop = loop.reverse();             // pati elipsiyle aynı yön: birleşim delik bırakmasın
     spline(ctx, loop, true);
     const e = add(toe, rot(P(1.4, -1.3), L.toeRot));
-    ctx.moveTo(e.x + 3.9 + o, e.y); ctx.ellipse(e.x, e.y, 3.9 + o, 2.4 + o, L.toeRot, 0, 2 * Math.PI);
+    ctx.moveTo(e.x + 4.1 + o, e.y); ctx.ellipse(e.x, e.y, 4.1 + o, 2.5 + o, L.toeRot, 0, 2 * Math.PI);
   };
   solid(ctx, build, near ? c.fur : c.far, c);
   ctx.save(); ctx.beginPath(); build(0); ctx.clip();
@@ -176,21 +147,23 @@ function drawLeg(ctx, L, near, c) {
 function bodyShape(f) {
   const d = norm(sub(f.sho, f.hip)), up = P(d.y, -d.x), L = len(sub(f.sho, f.hip)), arch = f.arch || 0;
   const at = (t, extra = 0) => add(add(f.hip, mul(d, L * t)), mul(up, extra + Math.sin(Math.max(0, Math.min(1, (t + .1) / 1.2)) * Math.PI) * arch));
-  // [omurgadaki konum, sırt kalınlığı, karın kalınlığı]: sağrı, kalça, bel, göğüs, omuz, boyun
-  const spine = [[-.1, 11, 10.5], [.35, 9.6, 9], [.78, 10.5, 13], [1.08, 8.8, 10.5], [1.3, 6.8, 6.5]];
+  // [omurgadaki konum, sırt kalınlığı, karın kalınlığı]: sağrı, arka bacak önünde sarkan karın derisi, göğüs, omuz, boyun
+  const spine = [[-.1, 12.4, 11.5], [.3, 11, 12.8], [.72, 11.6, 14.2], [1.06, 10, 12], [1.3, 7.8, 7.6]];
   const top = spine.map(([t, rt]) => at(t, rt)), bot = spine.map(([t, , rb]) => at(t, -rb));
   const rump = add(at(-.36), mul(d, -2)), front = add(at(1.32), mul(d, 4));
-  return { pts: [rump, ...top, front, ...bot.reverse()], d, up, at, top };
+  // karın kalınlığı omurga boyunca doğrusal ara değer
+  const belly = t => { for (let i = 1; i < spine.length; i++) if (t <= spine[i][0]) { const [t0, , b0] = spine[i - 1], [t1, , b1] = spine[i]; return lerp(b0, b1, (t - t0) / (t1 - t0)); } return spine[spine.length - 1][2]; };
+  return { pts: [rump, ...top, front, ...bot.reverse()], d, up, at, top, belly };
 }
 
 function drawBody(ctx, f, c) {
   const B = bodyShape(f), m = B.at(.5);
-  // karın altında sarkan uzun tüy, göğüste yaka, sırtta kısa tüy; hepsi kuyruğa doğru yatar
-  const rim = splinePoints(B.pts, 8), back = mul(B.d, -1);
-  const fluff = (p, n) => n.y > .45 ? 2.6 : (n.x * B.d.x + n.y * B.d.y > .4 && n.y > -.2) ? 2.3 : 1.2;
+  // karın altında ve göğüste yuvarlak tüy kümeleri (sivri uç yok): kenardan hafifçe taşan küçük daireler
+  const clumps = [];
+  for (let t = .12; t < 1.2; t += .085) clumps.push([B.at(t, -(B.belly(t) - 1.3)), 2.3 + (t > .85 ? .4 : 0)]);
   const build = o => {
     spline(ctx, o ? B.pts.map(p => add(p, mul(norm(sub(p, m)), o))) : B.pts, true);
-    tufts(ctx, rim, 2, fluff, back, o);
+    for (const [p, r] of clumps) { ctx.moveTo(p.x + r + o, p.y); ctx.arc(p.x, p.y, r + o, 0, 2 * Math.PI); }
   };
   solid(ctx, build, c.fur, c);
   ctx.save(); ctx.beginPath(); build(0); ctx.clip();
@@ -203,10 +176,10 @@ function drawBody(ctx, f, c) {
   const chest = B.at(1.15, -7), g2 = ctx.createRadialGradient(chest.x, chest.y, 1, chest.x, chest.y, 9);
   g2.addColorStop(0, c.cream); g2.addColorStop(.4, c.cream); g2.addColorStop(1, fade(c.cream)); ctx.fillStyle = g2; ctx.fillRect(chest.x - 10, chest.y - 10, 20, 20);
   // sırttan böğre inen tekir çizgileri
-  const n = PX ? 4 : 7;
+  const n = PX ? 6 : 8;
   for (let i = 0; i < n; i++) {
     const t = -.15 + i * (1.15 / (n - 1));
-    stripe(ctx, B.at(t, 13), B.at(t - .07, -3 - (i % 2) * 3), PX ? 2.6 : 1.9, -2.5, c, .6);
+    stripe(ctx, B.at(t, 14), B.at(t - .07, -2 - (i % 3) * 2.5), PX ? 1.8 : 1.5, -2.5 + (i % 2) * 1.6, c, PX ? .42 : .55);
   }
   // sırt boyunca koyu şerit
   ctx.beginPath(); spline(ctx, B.top.slice(0, 4).map(p => add(p, mul(B.up, -1.3))), false);
@@ -220,15 +193,11 @@ function drawBody(ctx, f, c) {
 function headBuild(ctx, o) {
   const el = (x, y, rx, ry, r = 0) => { ctx.moveTo(x + rx + o, y); ctx.ellipse(x, y, rx + o, ry + o, r, 0, 2 * Math.PI); };
   el(0, -.5, 9.8, 9.4);      // yuvarlak kafatası
-  el(-2, 4.2, 10, 7);        // dolgun yanaklar
+  el(-2.4, 4.4, 10.6, 7.6);  // dolgun yanaklar
+  el(-5.5, 6.8, 7.4, 5.6);   // yanaktan boyuna inen yumuşak yaka
   el(6.6, 3.6, 4.6, 3.8);    // kısa ağız
   el(7.4, 4.4, 3.2, 2.6);    // bıyık yastıkları
   el(5.6, 6.8, 3, 2);        // çene
-  // yanak ve çene tüyleri: geriye ve aşağı
-  tri(ctx, P(-9, 3), P(-14.5 - o, 6.5), P(-10.5, 7.5));
-  tri(ctx, P(-8.5, 7), P(-13 - o, 11 + o), P(-6.5, 10));
-  tri(ctx, P(-4, 9.5), P(-6.5 - o, 13.5 + o), P(-1, 10.5));
-  tri(ctx, P(2, 8.5), P(1.5, 12 + o), P(5, 8.5));
 }
 
 function ear(ctx, x, y, tilt, col, c, inner) {
@@ -316,13 +285,13 @@ function drawTail(ctx, t, c) {
     sm.push(P(cr(p0.x, p1.x, p2.x, p3.x), cr(p0.y, p1.y, p2.y, p3.y)));
   }
   sm.push(pts[n - 1]);
-  const m = sm.length, rad = i => lerp(4.6, 3.3, i / (m - 1)) + Math.sin(i * 1.3) * .25;   // kabarık kuyruk
+  const m = sm.length, rad = i => lerp(4.8, 3.2, i / (m - 1));   // kalın, uca doğru düzgün incelen kuyruk
   const build = o => { for (let i = 0; i < m - 1; i++) capsule(ctx, sm[i], rad(i) + o, sm[i + 1], rad(i + 1) + o); };
   solid(ctx, build, c.fur, c);
   ctx.save(); ctx.beginPath(); build(0); ctx.clip();
   for (let i = 3; i < m - 2; i += PX ? 5 : 4) {
     const d = norm(sub(sm[i + 1], sm[i - 1])), nn = P(-d.y, d.x);
-    stripe(ctx, add(sm[i], mul(nn, 5)), add(sm[i], mul(nn, -5)), 1.5, 0, c, .75);
+    stripe(ctx, add(sm[i], mul(nn, 5.5)), add(sm[i], mul(nn, -5.5)), 1.3, 0, c, .55);
   }
   const tip = sm[m - 1]; ctx.beginPath(); ctx.arc(tip.x, tip.y, 5, 0, 2 * Math.PI); ctx.fillStyle = c.stripe; ctx.globalAlpha = .8; ctx.fill(); ctx.globalAlpha = 1;
   ctx.restore();
@@ -383,9 +352,9 @@ function drawHaunch(ctx, h, c) {
   };
   solid(ctx, build, c.fur, c);
   ctx.save(); ctx.beginPath(); build(0); ctx.clip();
-  for (let i = 0; i < (PX ? 2 : 3); i++) {
-    const a = -2.2 + i * .55;
-    stripe(ctx, P(h.x + Math.cos(a) * (h.rx + 2), h.y + Math.sin(a) * (h.ry + 2)), P(h.x + Math.cos(a) * 3, h.y + Math.sin(a) * 3 + 2), 1.6, 2, c, .55);
+  for (let i = 0; i < 3; i++) {
+    const a = -2.3 + i * .5;
+    stripe(ctx, P(h.x + Math.cos(a) * (h.rx + 2), h.y + Math.sin(a) * (h.ry + 2)), P(h.x + Math.cos(a) * 4, h.y + Math.sin(a) * 4 + 2), 1.3, 2, c, .42);
   }
   ctx.restore();
   shade(ctx, build, P(h.x, h.y - h.ry), P(h.x, h.y + h.ry + 4), .9);
@@ -394,11 +363,11 @@ function drawHaunch(ctx, h, c) {
 // Kıvrılıp uyuyan kedi: somun gövde, patilere dayanmış baş, önden dolanan kuyruk
 function drawCurl(ctx, f, c) {
   const b = f.curl, m = P(b.x, b.y + 2);
-  const pts = [P(b.x - 27, b.y + 6), P(b.x - 23, b.y - b.ry + 3), P(b.x - 8, b.y - b.ry - 1), P(b.x + 10, b.y - b.ry + .5), P(b.x + 23, b.y - 4), P(b.x + 25, b.y + 8), P(b.x, b.y + 11.5), P(b.x - 20, b.y + 11)];
+  const pts = [P(b.x - 29.5, b.y + 4), P(b.x - 27, b.y - b.ry * .45), P(b.x - 19, b.y - b.ry + .5), P(b.x - 6, b.y - b.ry - 1.5), P(b.x + 10, b.y - b.ry), P(b.x + 24, b.y - 4.5), P(b.x + 26, b.y + 8), P(b.x, b.y + 11.8), P(b.x - 21, b.y + 11.5)];
   const build = o => spline(ctx, o ? pts.map(p => add(p, mul(norm(sub(p, m)), o))) : pts, true);
   solid(ctx, build, c.fur, c);
   ctx.save(); ctx.beginPath(); build(0); ctx.clip();
-  for (let i = 0; i < (PX ? 4 : 7); i++) { const x = b.x - 21 + i * (PX ? 12 : 7); stripe(ctx, P(x - 2, b.y - b.ry - 2), P(x + 3, b.y + 3), 1.9, -2, c, .6); }
+  for (let i = 0; i < 7; i++) { const x = b.x - 22 + i * 7.5, k = (i - 3) * .16; stripe(ctx, P(x - 2 + k * 6, b.y - b.ry - 2), P(x + 3 - k * 10, b.y + 3 + (i % 2) * 2), 1.5, -2 + (i % 2), c, .45); }
   ctx.beginPath(); ctx.ellipse(b.x + 3, b.y + 11, 22, 4, 0, 0, 2 * Math.PI); ctx.fillStyle = c.cream; ctx.globalAlpha = .7; ctx.fill(); ctx.globalAlpha = 1;
   ctx.restore();
   shade(ctx, build, P(b.x, b.y - b.ry), P(b.x, b.y + 12));
@@ -466,7 +435,7 @@ const POSES = {
       shoJoint: P(54, 62), hipJoint: P(40, 79),
       head: { x: 59, y: 41, rot: Math.sin(t * 2 * Math.PI) * .03, eye: blink ? 'closed' : 'open' },
       paws: { ff: fp(61, GROUND), fn: fp(57.5, GROUND) },
-      haunch: { x: 40, y: 77, rx: 12.5, ry: 10.5, rot: -.35, foot: P(50, 86.5) },
+      haunch: { x: 40, y: 76.5, rx: 14, ry: 11.6, rot: -.35, foot: P(51, 86.5) },
       tail: { base: P(27, 80), seg: 5.8, angles: [2.6, 1.3, .3, 0, -.05, -.15 + flick * .3, -.45 + flick] },
       tailFront: true,
     };
@@ -492,7 +461,7 @@ const POSES = {
   sleep(t) {
     const br = Math.sin(t * 2 * Math.PI);
     const zees = [0, 1, 2].map(i => { const u = (t + i / 3) % 1; return { x: 74 + u * 10, y: 60 - u * 30, s: .55 + u * .6, a: Math.min(1, (1 - u) * 2.2) }; });
-    return { curl: { x: 44, y: 76 + br * .2, ry: 12 + br * .5 }, head: { x: 65, y: 74 - br * .3, rot: .3, eye: 'closed' }, zees };
+    return { curl: { x: 44, y: 76 + br * .2, ry: 13.6 + br * .5 }, head: { x: 65, y: 74 - br * .3, rot: .3, eye: 'closed' }, zees };
   },
   purr(t) {
     const f = POSES.sit(.3);
@@ -568,7 +537,7 @@ const POSES = {
       hip: P(32, 64), sho: P(59, 55), arch: 1,
       head: { x: 70, y: 44, rot: -.15, eye: 'wide' },
       paws: { hn: fp(19 + k, 80, .3, .9), hf: fp(22 + k, 83, .3, .9), fn: fp(80 - k, 54, .4, -1.3), ff: fp(76 - k, 59, .4, -1.3) },
-      tail: { base: P(25, 60), seg: 3.8, angles: [2.5, 2.65, 2.8, 3.0, 3.2] },
+      tail: { base: P(25, 60), seg: 4.6, angles: [2.9, 3.3, 3.7, 4.0, 4.3] },
     };
   },
 };
@@ -604,11 +573,11 @@ const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 // Piksel paleti: tüy için açıktan (sıcak) koyuya rampa, uzak bacak tonları, krem rampası, göz, burun ve efekt renkleri
 function pixelPalette(c) {
   const fur = hex(c.fur), st = hex(c.stripe), ln = hex(c.line), cr = hex(c.cream), far = hex(c.far), warm = [255, 238, 196];
-  return [mix(fur, warm, .55), mix(fur, warm, .33), mix(fur, warm, .15), fur, mix(fur, st, .3), mix(fur, st, .6), st, mix(st, ln, .5), ln, hex(c.ink),
+  return [mix(fur, warm, .55), mix(fur, warm, .42), mix(fur, warm, .3), mix(fur, warm, .19), mix(fur, warm, .09), fur, mix(fur, st, .15), mix(fur, st, .3), mix(fur, st, .45), mix(fur, st, .62), st, mix(st, ln, .5), ln, hex(c.ink),
     far, mix(far, st, .5), cr, mix(cr, fur, .22), mix(cr, fur, .45), mix(cr, st, .45),
     hex(c.eye), hex(c.eyeEdge), hex(c.pupil), hex(c.nose), hex(c.ear), [255, 255, 255], hex(c.heart), [143, 163, 187]];
 }
-const KEEP = 16, UNLIT = [16, 17, 18, 22, 23];   // göz, göz kenarı, göz bebeği, kalp, uyku harfi
+const KEEP = 20, UNLIT = [20, 21, 22, 26, 27];   // göz, göz kenarı, göz bebeği, kalp, uyku harfi
 let DITHER = 0;   // paletteki bu sıradan sonraki renkler (göz, burun, efekt) temizlikte korunur
 
 // Piksel kare: kedi 4 kat büyük, çizgisiz ve gölgesiz tek parça çizilir. Gölge bütün siluete birden verilir: kenardan
@@ -637,7 +606,15 @@ function pixelate(f, c) {
     D[i] = v;
   }
   const u = B / 256, st = Math.round(2 * u);           // gölge ölçüleri 64'lük hücreye göre ayarlandı
-  const H = i => Math.sqrt(Math.min(D[i] / u, 36));
+  // yükseklik alanı iki kez kutu bulanıklığından geçer: gölge geçişleri yumuşak, köşe kırığı yok
+  let Hm = new Float32Array(B * B);
+  for (let i = 0; i < B * B; i++) Hm[i] = D[i] ? Math.sqrt(Math.min(D[i] / u, 36)) : 0;
+  const R = Math.round(3 * u), tmp = new Float32Array(B * B);
+  for (let pass = 0; pass < 2; pass++) {
+    for (let y = 0; y < B; y++) { let acc = 0; for (let x = -R; x < B; x++) { if (x + R < B) acc += Hm[y * B + x + R]; if (x - R - 1 >= 0) acc -= Hm[y * B + x - R - 1]; if (x >= 0) tmp[y * B + x] = acc / (2 * R + 1); } }
+    for (let x = 0; x < B; x++) { let acc = 0; for (let y = -R; y < B; y++) { if (y + R < B) acc += tmp[(y + R) * B + x]; if (y - R - 1 >= 0) acc -= tmp[(y - R - 1) * B + x]; if (y >= 0) Hm[y * B + x] = acc / (2 * R + 1); } }
+  }
+  const H = i => Hm[i];
   const L = [-.45, -.8, .55], warm = [255, 238, 196];
   const lit = new Float32Array(B * B * 3);
   for (let y = st; y < B - st; y++) for (let x = st; x < B - st; x++) {
@@ -664,7 +641,7 @@ function pixelate(f, c) {
     const raw = near(r0 / n, g0 / n, b0 / n);
     if (UNLIT.includes(raw) && nearD < 2500) { idx[y * W + x] = raw; continue; }   // göz ve efektler gölgelenmez (yalnız gerçekten o renkse)
     const dz = (bayer[(y & 1) * 2 + (x & 1)] - 1.5) * DITHER;
-    idx[y * W + x] = near(r / n + dz, g / n + dz, b / n + dz, raw === 19 || raw === 20 ? [] : [19, 20]);   // pembe yalnız burun ve kulak içinde
+    idx[y * W + x] = near(r / n + dz, g / n + dz, b / n + dz, raw === 23 || raw === 24 ? [] : [23, 24]);   // pembe yalnız burun ve kulak içinde
   }
   // yalnız kalan pikseller: dört komşusundan çoğunun rengine döner
   const cl = Int16Array.from(idx);
