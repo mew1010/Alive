@@ -21,7 +21,14 @@
     "orange",
     "gray",
     "black",
-    "cream"
+    "cream",
+    "sphynx",
+    "angora",
+    "van",
+    "siamese",
+    "british",
+    "mainecoon",
+    "tuxedo"
   ],
   "anims": {
     "stand": {
@@ -81,7 +88,7 @@
       "loop": true,
       "anchor": [
         41,
-        28
+        32
       ]
     },
     "fall": {
@@ -112,6 +119,30 @@
       "row": 13,
       "frames": 8,
       "fps": 6,
+      "loop": true
+    },
+    "pounce": {
+      "row": 14,
+      "frames": 18,
+      "fps": 12,
+      "loop": false
+    },
+    "knead": {
+      "row": 15,
+      "frames": 8,
+      "fps": 6,
+      "loop": true
+    },
+    "yawn": {
+      "row": 16,
+      "frames": 14,
+      "fps": 8,
+      "loop": false
+    },
+    "tailchase": {
+      "row": 17,
+      "frames": 8,
+      "fps": 12,
       "loop": true
     }
   }

@@ -186,15 +186,20 @@ async function loadPet(id) {
   if (defs[id]) return defs[id];
   const def = await (await fetch('../pets/' + id + '/pet.json')).json();
   def.images = {};
-  const files = Object.keys(def.styles).flatMap(s => def.coats.map(c => s + '-' + c));   // sayfalar: <tarz>-<renk>.png
-  await Promise.all(files.map(n => new Promise(ok => { const img = new Image(); img.onload = ok; img.onerror = ok; img.src = '../pets/' + id + '/' + n + '.png'; def.images[n] = img; })));
   return defs[id] = def;
+}
+// Sayfa (<tarz>-<cins>.png) ilk gerektiğinde yüklenir, gelince arayüz yeniden çizilir; hazır değilse null
+function sheet(def, name) {
+  let img = def.images[name];
+  if (!img) { img = def.images[name] = new Image(); img.onload = () => render(); img.src = '../pets/' + def.id + '/' + name + '.png'; }
+  return img.complete && img.naturalWidth ? img : null;
 }
 // Bir kareyi tuvale çizer; x, y ayakların yeri (CSS px), h hücre boyu
 function drawFrame(ctx, def, style, anim, i, x, y, h, dir, coat = state.coat) {
   if (!def.styles[style]) style = 'hd';
   if (!def.coats.includes(coat)) coat = def.coats[0];
-  const a = def.anims[anim], st = def.styles[style], img = def.images[style + '-' + coat];
+  const a = def.anims[anim], st = def.styles[style], img = sheet(def, style + '-' + coat);
+  if (!img) return;
   const k = h / def.logical;
   ctx.save();
   ctx.imageSmoothingEnabled = style !== 'pixel';
@@ -205,7 +210,7 @@ function drawFrame(ctx, def, style, anim, i, x, y, h, dir, coat = state.coat) {
 }
 
 /* ---------- Önizleme: görev çubuğunda dolaşan seçili canlı ---------- */
-const SCRIPT = [['walk', 4], ['sit', 3], ['groom', 2.5], ['walk', 3], ['stretch', 1.5], ['run', 1.6], ['sleep', 4], ['purr', 1.25], ['stand', 1.5]];
+const SCRIPT = [['walk', 4], ['sit', 3], ['knead', 3], ['groom', 2.5], ['walk', 3], ['pounce', 1.5], ['run', 1.6], ['tailchase', 2], ['stretch', 1.5], ['sleep', 4], ['yawn', 1.75], ['purr', 1.25], ['stand', 1.5]];
 const scene = { x: 120, dir: 1, step: 0, t: 0, last: 0 };
 function tick(now) {
   const cv = $('stage'), def = defs[state.pet];

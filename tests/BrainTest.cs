@@ -17,6 +17,7 @@ static class BrainTest
         a("held", 8, 8, true, 0); a("fall", 4, 10, true, 0); a("land", 4, 14, false, 0);
         a("jump", 4, 10, true, 0);
         a("watch", 8, 6, true, 0); a("peek", 8, 6, true, 0);
+        a("pounce", 18, 12, false, 0); a("knead", 8, 6, true, 0); a("yawn", 14, 8, false, 0); a("tailchase", 8, 12, true, 0);
         d["held"].AnchorX = 41; d["held"].AnchorY = 31;
         return d;
     }
@@ -98,6 +99,7 @@ static class BrainTest
         Check(!floating, "yerdeyken hep bir kenarın üstündedir");
         Check(!outside, "alanın dışına çıkmaz");
         Check(seen.Contains(PetState.Peek), "pencere kenarından aşağı bakar");
+        Check(seen.Contains(PetState.Pounce) && seen.Contains(PetState.Knead) && seen.Contains(PetState.Yawn) && seen.Contains(PetState.TailChase), "pusu kurar, yoğurur, esner, kuyruğunu kovalar");
 
         // kendiliğinden uyurken çoğunlukla köşede kıvrılır
         var z = new Pet(Anims(), 11);

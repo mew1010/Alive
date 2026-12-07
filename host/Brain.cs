@@ -29,7 +29,7 @@ class World
     public World(double left, double top, double right, double floor) { Left = left; Top = top; Right = right; Floor = floor; }
 }
 
-enum PetState { Stand, Walk, Run, Sit, Groom, Stretch, Sleep, Purr, Watch, Peek, Held, Fall, Jump, Land }
+enum PetState { Stand, Walk, Run, Sit, Groom, Stretch, Sleep, Purr, Watch, Peek, Pounce, Knead, Yawn, TailChase, Held, Fall, Jump, Land }
 
 class Pet
 {
@@ -56,6 +56,8 @@ class Pet
     double goal = double.NaN;                           // yürüyüşün hedef x'i (NaN: serbest dolaşma)
     PetState then;                                      // hedefe varınca başlanacak durum
     bool chase;                                         // hedef imleçle birlikte kayar
+    double pounceX;                                     // pusudan sonra sıçranacak x
+    int spinDir;                                        // kuyruk kovalarken başlangıç yönü
     double curX, curY, curSpeed, lastCurX = double.NaN, lastCurY, cursorCool;   // imleç ve tepki bekleme süresi
 
     public Pet(Dictionary<string, AnimInfo> anims, int seed)
@@ -107,10 +109,14 @@ class Pet
         switch (State)
         {
             case PetState.Sit:
+            case PetState.Knead:
+            case PetState.Yawn:
                 add(PetState.Groom, 18); add(PetState.Sleep, 14 * sleepW); add(PetState.Stand, 25); add(PetState.Walk, 30 * act);
+                if (State != PetState.Knead) add(PetState.Knead, Drowsy ? 16 : 8);
+                if (State != PetState.Yawn) add(PetState.Yawn, Drowsy ? 14 : 5);
                 break;
             case PetState.Sleep:
-                add(PetState.Stretch, 70); add(PetState.Sit, 30);
+                add(PetState.Stretch, 50); add(PetState.Yawn, 35); add(PetState.Sit, 15);
                 break;
             case PetState.Watch:
                 add(PetState.Sit, 40); add(PetState.Stand, 20); add(PetState.Groom, 10); add(PetState.Walk, 25 * act);
@@ -125,6 +131,7 @@ class Pet
             default:
                 add(PetState.Walk, 40 * act); add(PetState.Sit, 25); add(PetState.Groom, 8); add(PetState.Stretch, 6);
                 add(PetState.Run, 5 * act * act); add(PetState.Stand, 10); add(PetState.Jump, jumpW);
+                add(PetState.Pounce, 3 * act); add(PetState.TailChase, 2 * (act - 1) * (act - 1));   // hayali avına pusu, yaramazsa kuyruk kovalama
                 break;
         }
         double sum = 0;
@@ -162,6 +169,10 @@ class Pet
                 break;
             case PetState.Watch: Enter(s, Range(2, 5)); break;
             case PetState.Stretch: Enter(s, Anims["stretch"].Length); break;
+            case PetState.Knead: Enter(s, Range(3, 7)); break;
+            case PetState.Yawn: Enter(s, Anims["yawn"].Length); break;
+            case PetState.Pounce: Enter(s, Anims["pounce"].Length); pounceX = X + Dir * Range(90, 170) * S; break;
+            case PetState.TailChase: spinDir = Dir; Enter(s, Range(1.5, 3.5)); break;
             case PetState.Jump:
                 Ledge l = JumpTarget();
                 if (l == null) { Enter(PetState.Stand, 1); break; }
@@ -246,10 +257,18 @@ class Pet
             }
         }
         if (State == PetState.Sleep && forcedSleep) return;
-        bool oneShot = State == PetState.Stretch || State == PetState.Purr || State == PetState.Land;
+        // kuyruk kovalarken yarım turda bir yön değişir: yandan bakınca dönüyormuş gibi
+        if (State == PetState.TailChase) Dir = ((int)(T / 0.33)) % 2 == 0 ? spinDir : -spinDir;
+        bool oneShot = State == PetState.Stretch || State == PetState.Purr || State == PetState.Land || State == PetState.Yawn || State == PetState.Pounce;
         if (oneShot ? T >= Anims[Anim].Length : T >= Dur)
         {
             if (State == PetState.Peek) { if (rnd.NextDouble() < 0.5) Drop(); else { Dir = -Dir; Enter(PetState.Walk, Range(3, 9)); } }
+            else if (State == PetState.Pounce)              // av üstüne sıçrar (pencere kenarındaysa kenarın üstünde kalır)
+            {
+                double tx = Math.Max(x1 + hw * 0.5, Math.Min(x2 - hw * 0.5, pounceX));
+                if (Math.Abs(tx - X) < 20 * S) Start(PetState.Stand); else Leap(tx, Y);
+            }
+            else if (State == PetState.TailChase) { Dir = spinDir; Start(PetState.Sit); }   // başı dönmüş, oturur
             else if (State == PetState.Purr) Start(PetState.Sit);
             else if (State == PetState.Land) Start(PetState.Stand);
             else Next();
@@ -269,7 +288,8 @@ class Pet
     {
         cursorCool -= dt;
         if (double.IsNaN(lastCurX) || cursorCool > 0 || chase || forcedSleep) return;
-        if (State == PetState.Sleep || State == PetState.Stretch || State == PetState.Purr || State == PetState.Land || State == PetState.Peek) return;
+        if (State == PetState.Sleep || State == PetState.Stretch || State == PetState.Purr || State == PetState.Land || State == PetState.Peek
+            || State == PetState.Pounce || State == PetState.Yawn || State == PetState.TailChase) return;
         double dx = curX - X, dy = curY - (Y - 50 * S), dist = Math.Sqrt(dx * dx + dy * dy);
         bool level = curY > Y - 300 * S && curY < Y + 40 * S;
         if (curSpeed > 1500 * S && level && Math.Abs(dx) > 60 * S && Math.Abs(dx) < 700 * S && rnd.NextDouble() < 0.12 * (Activity - 1))
@@ -283,6 +303,14 @@ class Pet
         {
             if (Math.Abs(dx) > 4 * S) Dir = dx > 0 ? 1 : -1;
             if (dist > 450 * S) Start(PetState.Sit);
+            // imleç zemin hizasında, yakında ve yavaşsa ona pusu kurar
+            else if (level && Math.Abs(dx) > 70 * S && Math.Abs(dx) < 260 * S && curSpeed < 300 * S && rnd.NextDouble() < dt * 0.35 * (Activity - 1))
+            {
+                Dir = dx > 0 ? 1 : -1;
+                Start(PetState.Pounce);
+                pounceX = curX;
+                cursorCool = Range(4, 9);
+            }
         }
         else if ((State == PetState.Stand || State == PetState.Sit || State == PetState.Groom) && dist < 260 * S && curSpeed < 400 * S && rnd.NextDouble() < dt * 1.5)
         {

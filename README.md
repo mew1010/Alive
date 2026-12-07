@@ -27,10 +27,10 @@ Alive\host\bin\Alive.exe --exit
 ## Kullanım
 
 - **Tıklama:** Tarçın mırlar, başının üstünde bir kalp çıkar.
-- **Basılı tutup sürükleme:** Tarçın ensesinden kaldırılır. Ayakları ve kuyruğu sarkar, fareyi oynattıkça sallanır. Bırakınca fırlatıldığı hızla düşer ve ayaklarının üstüne iner.
+- **Basılı tutup sürükleme:** Tarçın ensesinden kaldırılır. Ayakları ve kuyruğu sarkar, fareyi oynattıkça sarkaç gibi sallanır. Bırakınca fırlatıldığı hızla düşer ve ayaklarının üstüne iner.
 - **Tepsideki kedi simgesine tıklama** ayar penceresini açar:
   - Maskot ve çizim tarzı: piksel (varsayılan) ya da yüksek çözünürlük. Önizlemede seçili canlı dolaşır.
-  - Tüy rengi: turuncu tekir, gri tekir, siyah ya da krem.
+  - Cins ve tüy: turuncu, gri, siyah ya da krem tekir; Sfenks, Ankara kedisi, Van kedisi, Siyam, British Shorthair, Maine Coon ya da smokin (tuxedo). Her cinsin kendi yapısı, tüy uzunluğu, deseni ve göz rengi var.
   - Boy: küçük, orta ya da büyük.
   - Hareketlilik: sakin, normal ya da yaramaz.
   - Davranış: pencerelerin üstüne çıkma (kapatılabilir).
@@ -38,8 +38,8 @@ Alive\host\bin\Alive.exe --exit
 - **Sağ tıklama** (Tarçın'a ya da tepsideki simgeye) kısa menüyü açar: ayarlar, çağır, uyut, gizle, Windows ile başlat, güncelle, çıkış.
 - Program zaten açıkken `Alive.exe` yeniden çalıştırılırsa ayar penceresi açılır.
 - **Pencereler:** Tarçın pencerelerin görünen üst kenarlarına zıplar. Pencere taşınınca onunla birlikte gider, kapanınca ya da küçülünce düşer. Kenara gelince bazen aşağı bakar.
-- **Fare:** İmleç Tarçın'ın yakınında durursa dönüp ona bakar. İmleç onun hizasında hızla geçerse kovalar; yaramaz modda daha sık, sakin modda nadiren. Uyurken imlece aldırmaz.
-- Kendiliğinden uyuyacağı zaman çoğunlukla ekranın köşesine gidip orada kıvrılır.
+- **Fare:** İmleç Tarçın'ın yakınında durursa dönüp ona bakar. İmleç onun hizasında hızla geçerse kovalar; yakında yavaş dolaşırsa çömelip kalçasını sallar ve üstüne atılır. Yaramaz modda daha sık, sakin modda nadiren. Uyurken imlece aldırmaz.
+- Kendiliğinden uyuyacağı zaman çoğunlukla ekranın köşesine gidip orada kıvrılır. Uyanınca esner ya da gerinir; otururken yoğurur, bazen hayali bir ava pusu kurar, yaramazken kuyruğunu kovalar.
 - Tam ekran bir uygulama açıkken, oturum kilitliyken ve ekran kapalıyken Tarçın görünmez. Gece ve siz uzun süre boşta kalınca daha çok uyur.
 
 ## Güncelleme

@@ -131,5 +131,20 @@
       "Tarçın swings realistically when held by the scruff: yank the mouse and the body lags behind, stop and it sways back and forth before settling (pixel art too)",
       "Twice as smooth while held (about 60 frames per second)"
     ]
+  },
+  "0.7.0": {
+    "major": true,
+    "tr": [
+      "7 yeni kedi cinsi: Sfenks, Ankara kedisi, Van kedisi, Siyam, British Shorthair, Maine Coon ve smokin (tuxedo). Her birinin kendi yapısı, tüyü, deseni ve göz rengi var; ayarlarda Cins ve tüy bölümünden seçilir",
+      "Pusu: imleç yakında yavaşça dolaşınca çömelir, kalçasını sallar ve üstüne atılır; bazen hayali bir ava da",
+      "Otururken patileriyle yoğurur, uyandıktan sonra kocaman esneyip dudaklarını yalar",
+      "Yaramazken kendi kuyruğunu kovalar, sonra başı dönmüş gibi oturur"
+    ],
+    "en": [
+      "7 new cat breeds: Sphynx, Turkish Angora, Turkish Van, Siamese, British Shorthair, Maine Coon and Tuxedo, each with its own build, fur, pattern and eye color. Pick one under Breed & coat in settings",
+      "Pouncing: when the cursor lingers nearby the cat crouches, wiggles its hips and leaps on it, sometimes on imaginary prey too",
+      "Kneads with its paws while sitting, and gives a big yawn and a lip lick after waking up",
+      "When playful it chases its own tail, then sits down as if dizzy"
+    ]
   }
 }
