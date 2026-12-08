@@ -189,21 +189,21 @@ function ik(a, c, l1, l2, bend) {
 // pati: {x, y, f, up}; f = 0 basıyor, 1 bükülü (adım atarken); up: patinin dönüşü
 function frontLeg(sh, paw) {
   const f = paw.f || 0, up = paw.up || 0;
-  const wrist = add(paw, rot(P(-1 - f * 3.8, -5.2 + f * 1.8), up));
-  const elbow = ik(sh, wrist, 10.5, 10.5, 1);
-  // profil: [nokta, yarı kalınlık]; kol üstü kaslı, ön kol incelir, bilek ince
+  const wrist = add(paw, rot(P(-1 - f * 3.2, -5.0 + f * 1.5), up));
+  const elbow = ik(sh, wrist, 11.2, 11.2, 1);
+  // profil: [nokta, yarı kalınlık]; omuz gövdeye yumuşak akar, dirsekte kırılma/yumru olmaz
   const at = (a, b, k) => add(a, mul(sub(b, a), k));
-  const prof = [[sh, 7.8], [at(sh, elbow, .5), 6.2], [elbow, 4.7], [at(elbow, wrist, .4), 4.1], [wrist, 3.3], [paw, 3.2]];
-  return { pts: [sh, elbow, wrist, paw], prof, toeRot: up + f * .9 };
+  const prof = [[sh, 7.2], [at(sh, elbow, .5), 5.8], [elbow, 4.6], [at(elbow, wrist, .45), 4.0], [wrist, 3.3], [paw, 3.2]];
+  return { pts: [sh, elbow, wrist, paw], prof, toeRot: up + f * .8 };
 }
 function hindLeg(hip, paw) {
   const f = paw.f || 0, up = paw.up || 0;
-  const hock = add(paw, rot(P(-4.2 - f * 3, -8.6 + f * 3.2), up));
-  const kn = ik(hip, hock, 10.5, 9.8, -1);
-  // profil: iri uyluk, dizden sonra baldır, ince topuk
+  const hock = add(paw, rot(P(-3.4 - f * 2.2, -8.0 + f * 2.4), up));
+  const kn = ik(hip, hock, 11.0, 10.2, -1);
+  // profil: kalça gövdeyle bütünleşir, diz ve topuk yumuşak incelir
   const at = (a, b, k) => add(a, mul(sub(b, a), k));
-  const prof = [[hip, 10.6], [at(hip, kn, .5), 8], [kn, 5.5], [at(kn, hock, .3), 4.5], [hock, 3.1], [paw, 3.2]];
-  return { pts: [hip, kn, hock, paw], prof, toeRot: up + f * .7, hind: true };
+  const prof = [[hip, 9.8], [at(hip, kn, .5), 7.6], [kn, 5.4], [at(kn, hock, .35), 4.4], [hock, 3.2], [paw, 3.2]];
+  return { pts: [hip, kn, hock, paw], prof, toeRot: up + f * .6, hind: true };
 }
 
 function drawLeg(ctx, L, near, c, except = null) {
@@ -224,17 +224,18 @@ function drawLeg(ctx, L, near, c, except = null) {
     const pw = .5 + .5 * BR.leg;
     ctx.moveTo(e.x + 3.4 * pw + o, e.y); ctx.ellipse(e.x, e.y, 3.4 * pw + o, 2.4 * pw + o, L.toeRot, 0, 2 * Math.PI);
   };
-  solid(ctx, build, near ? c.fur : c.far, c, .9, except);
+  // yakın bacak gövdeyle tek parça akar (iç birleşimde koyu gölge dikişi bırakmaz); uzak bacak derinlik için hafif gölgeli
+  solid(ctx, build, near ? c.fur : c.far, c, near && except ? 0 : (near ? .35 : .7), except);
   ctx.save(); ctx.beginPath(); build(0); ctx.clip();
-  // üst bacakta ve incikte tekir halkaları
+  // üst bacakta (gövde birleşiminin altında) ve incikte yumuşak tekir halkaları
   const ring = (a, b, k, w, half) => {
     const p = add(mul(b, k), mul(a, 1 - k)), d = norm(sub(b, a)), n = P(-d.y, d.x);
-    stripe(ctx, add(p, mul(n, half)), add(p, mul(n, -half)), w, 1.2, c, near ? .5 : .35);
+    stripe(ctx, add(p, mul(n, half)), add(p, mul(n, -half)), w, 1.0, c, near ? .42 : .3);
   };
-  if (TABBY()) { ring(L.pts[0], L.pts[1], .45, 1.2, 10); ring(L.pts[0], L.pts[1], .75, 1.0, 8); ring(L.pts[1], L.pts[2], .42, .85, 6); }
+  if (TABBY()) { ring(L.pts[0], L.pts[1], .68, 1.05, 8); ring(L.pts[1], L.pts[2], .32, .85, 6); ring(L.pts[1], L.pts[2], .68, .75, 5); }
   // Siyam: dirsekten/dizden aşağısı koyulaşır; smokin: bilekten/topuktan aşağısı beyaz çorap
   const fromTo = (a, b, col, s0, s1) => { const g = ctx.createLinearGradient(a.x, a.y, b.x, b.y); g.addColorStop(s0, fade(col)); g.addColorStop(s1, col); g.addColorStop(1, col); ctx.fillStyle = g; ctx.fillRect(-50, -50, 200, 200); };
-  if (SPOTS()) { const a = Math.atan2(L.pts[1].y - L.pts[0].y, L.pts[1].x - L.pts[0].x); rosette(ctx, add(mul(L.pts[0], .45), mul(L.pts[1], .55)), a, c, .75, false); rosette(ctx, add(mul(L.pts[1], .5), mul(L.pts[2], .5)), a, c, .55, false); }
+  if (SPOTS()) { const a = Math.atan2(L.pts[1].y - L.pts[0].y, L.pts[1].x - L.pts[0].x); rosette(ctx, add(mul(L.pts[0], .38), mul(L.pts[1], .62)), a, c, .72, false); rosette(ctx, add(mul(L.pts[1], .5), mul(L.pts[2], .5)), a, c, .55, false); }
   if (BR.pattern === 'point') fromTo(L.pts[0], toe, c.point, .15, .6);
   if (BR.pattern === 'tuxedo') fromTo(L.pts[1], toe, c.cream, .45, .62);
   if (BR.mitted) fromTo(L.pts[1], toe, c.cream, L.hind ? .3 : .6, L.hind ? .42 : .72);   // Ragdoll: önde eldiven, arkada topuğu aşan çizme
@@ -374,14 +375,14 @@ function ear(ctx, x, y, tilt, col, c, inner) {
   if (BR.ear < .9) ctx.scale(1.15, .9);   // küçük kulak: yuvarlakça, alçak
   const wide = BR.earWide || 0;
   const build = BR.fold
-    // Scottish Fold: ucu öne ve aşağı katlanmış küçük kulak, başa kep gibi oturur
-    ? o => { ctx.moveTo(-5.6 - o, 2); ctx.quadraticCurveTo(-5.4 - o, -3.6 - o, -1.2, -4.8 - o); ctx.quadraticCurveTo(3.6 + o, -5 - o, 5 + o, -1.4); ctx.quadraticCurveTo(5.4 + o, .4, 5.6 + o, 2); ctx.closePath(); }
+    // Scottish Fold: yanlarda başa yapışık, ucu öne ve aşağı katlanmış küçük kep kulak
+    ? o => { ctx.moveTo(-4.8 - o, 1.4); ctx.quadraticCurveTo(-4.4 - o, -3.2 - o, -.6, -3.8 - o); ctx.quadraticCurveTo(3.8 + o, -3.6 - o, 5.2 + o, 1.0); ctx.quadraticCurveTo(3.4 + o, 3.0 + o, -.2, 2.2 + o); ctx.closePath(); }
     : wide
       // Sfenks: geniş tabanlı iri çıplak kulak
       ? o => { ctx.moveTo(-6.7 - o, 2); ctx.quadraticCurveTo(-5.6 - o, -5.6, -.8, -9.8 - o); ctx.quadraticCurveTo(4.0 + o, -5.0, 6.7 + o, 2); ctx.closePath(); }
       : o => { ctx.moveTo(-6.2 - o, 2); ctx.quadraticCurveTo(-5, -5.4, -.8, -9.8 - o); ctx.quadraticCurveTo(3.6, -4.6, 6.2 + o, 2); ctx.closePath(); };   // geniş tabanlı, kısa
-  solid(ctx, build, col, c);
-  if (BR.fold) { ctx.beginPath(); ctx.moveTo(-3.8, -2.4); ctx.quadraticCurveTo(.5, -3.6, 4.2, -.6); ctx.strokeStyle = c.line; ctx.globalAlpha = .55; ctx.lineWidth = 1.1; ctx.stroke(); ctx.globalAlpha = 1; }   // katlanma çizgisi
+  solid(ctx, build, col, c, BR.fold ? .45 : .9);
+  if (BR.fold) { ctx.beginPath(); ctx.moveTo(-3.4, -.6); ctx.quadraticCurveTo(.8, -1.8, 4.2, 1.2); ctx.strokeStyle = c.line; ctx.globalAlpha = .5; ctx.lineWidth = 1.0; ctx.stroke(); ctx.globalAlpha = 1; }   // katlanma çizgisi
   else if (inner) {
     if (wide) { ctx.beginPath(); ctx.moveTo(-4.3, 1.1); ctx.quadraticCurveTo(-3.7, -4.2, -.8, -7.7); ctx.quadraticCurveTo(2.4, -3.6, 4.3, 1.1); ctx.closePath(); }
     else { ctx.beginPath(); ctx.moveTo(-3.6, 1); ctx.quadraticCurveTo(-3, -4, -.8, -7.2); ctx.quadraticCurveTo(2, -3.4, 3.6, 1); ctx.closePath(); }
@@ -404,11 +405,18 @@ function drawHead(ctx, h, c, neck = null) {
   ctx.translate(h.x, h.y); ctx.rotate(h.rot || 0); ctx.scale(1.12 * BR.headW, 1.12 * BR.headH);   // kedi başı gövdeye göre iri
   if (h.flip) ctx.scale(-1, 1);   // geriye (kuyruğuna) bakar
   const pt = BR.pattern === 'point', mz = BR.muzzle, mo = h.mouth || 0, wide = BR.earWide || 0;
-  const fold = BR.fold ? .35 : 0, flat = h.ears === 'flat' ? 1 : 0, heldEar = h.ears === 'held' ? 1 : 0, tw = h.earTwitch || 0;   // katlı kulak öne eğik; korkunca geriye yatar; tutulurken yana yatar
-  ear(ctx, -5.5 + flat, -6 - flat * 1.5, -.45 + fold - flat * .6 - heldEar * .2 - wide * .2, pt ? c.point : BR.pattern === 'van' ? c.patch : c.far, c, false);
+  const flat = h.ears === 'flat' ? 1 : 0, heldEar = h.ears === 'held' ? 1 : 0, tw = h.earTwitch || 0;   // korkunca geriye yatar; tutulurken yana yatar
+  if (BR.fold) {
+    // Scottish Fold: uzak kulak tepede hafif görünür (enseden taşmaz), yakın kulak başın yanında öne-aşağı katlanır
+    ear(ctx, 3.4 - flat * 1.4, -7.6, .52 - flat * .4, c.far, c, false);
+  } else {
+    ear(ctx, -5.5 + flat, -6 - flat * 1.5, -.45 - flat * .6 - heldEar * .2 - wide * .2, pt ? c.point : BR.pattern === 'van' ? c.patch : c.far, c, false);
+  }
   const build = o => headBuild(ctx, o, h);
   solid(ctx, build, c.fur, c, .9, seam);
-  ear(ctx, 2 - flat * 2.4, (BR.fold ? -6.6 : -7.2) - flat * .3, .3 + fold - flat * 1.1 - tw - heldEar * .38 + wide * .18, pt ? c.point : c.fur, c, true);
+  if (!BR.fold) {
+    ear(ctx, 2 - flat * 2.4, -7.2 - flat * .3, .3 - flat * 1.1 - tw - heldEar * .38 + wide * .18, pt ? c.point : c.fur, c, true);
+  }
   ctx.save(); ctx.beginPath(); build(0); ctx.clip();
   ctx.fillStyle = c.fur; ctx.fillRect(-4, -9.5, 10, 4);   // kulak tabanı kafanın içinde kalsın
   const grad = (x, y, r0, r, col, hold = .55) => { const g = ctx.createRadialGradient(x, y, r0, x, y, r); g.addColorStop(0, col); g.addColorStop(hold, col); g.addColorStop(1, fade(col)); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); };
@@ -433,6 +441,10 @@ function drawHead(ctx, h, c, neck = null) {
     for (let i = 0; i < 2; i++) stripe(ctx, P(-1.5 + i * 2.8, -8.5 + i * .3), P(-.8 + i * 2.5, -5.2 + i * .2), .65, .35, c, .48);
   }
   ctx.restore();
+  // Scottish Fold: yakın katlı kulak başın yan-üstüne oturur, ucu öne-aşağı eğik
+  if (BR.fold) {
+    ear(ctx, -2.4 - flat * 1.4, -5.8 + flat * .4, .78 - flat * .45 - tw * .6 - heldEar * .2, c.fur, c, true);
+  }
   // göz
   const ex = 4.2, ey = -1.8;
   if (h.eye === 'closed' || h.eye === 'happy') {
@@ -442,20 +454,26 @@ function drawHead(ctx, h, c, neck = null) {
     else { ctx.moveTo(ex - 2.8, ey + 1); ctx.quadraticCurveTo(ex, ey - 2.2, ex + 2.8, ey + .8); }
     ctx.stroke();
   } else {
-    // sevimlilik: göz iri ve yuvarlakça, gözbebeği geniş; yavruda daha da iri (tıslarken dikey çizgi)
+    // doğal kedi gözü: üst kapak gölgeli, alt iris aydınlık ve derinlikli; orantılı yuvarlak-badem biçim
     const slit = h.eye === 'slit';
-    const open = (h.eye === 'wide' || slit ? 1.25 : 1) * (BR.roundEye ? 1.3 : 1) * (BR.kitten ? 1.22 : 1.1), sz = BR.kitten ? 1.2 : 1.1;
+    const open = (h.eye === 'wide' || slit ? 1.18 : 1) * (BR.roundEye ? 1.14 : 1) * (BR.kitten ? 1.14 : 1.05), sz = BR.kitten ? 1.12 : 1.05;
     ctx.save(); ctx.translate(ex, ey); ctx.scale(sz, sz); ctx.translate(-ex, -ey);
-    const almond = () => { ctx.beginPath(); ctx.moveTo(ex - 3.6, ey + .4); ctx.quadraticCurveTo(ex - .4, ey - 4 * open, ex + 3.5, ey - .5); ctx.quadraticCurveTo(ex + .4, ey + 3 * open, ex - 3.6, ey + .4); ctx.closePath(); };   // iri, badem
+    const almond = () => { ctx.beginPath(); ctx.moveTo(ex - 3.3, ey + .3); ctx.quadraticCurveTo(ex - .3, ey - 3.7 * open, ex + 3.2, ey - .4); ctx.quadraticCurveTo(ex + .3, ey + 2.9 * open, ex - 3.3, ey + .3); ctx.closePath(); };
     almond();
     ctx.fillStyle = c.eye; ctx.fill();
-    if (BR.kitten) { ctx.save(); almond(); ctx.clip(); ctx.beginPath(); ctx.ellipse(ex + .7, ey - .3, 2.2, 3, 0, 0, 2 * Math.PI); ctx.fillStyle = c.eyeLight; ctx.fill(); ctx.restore(); }   // yavru: gözbebeği çevresinde yetişkin rengi
-    const prx = slit ? (BR.kitten ? .65 : .55) : (BR.kitten ? 1.6 : 1.35);
-    const pry = slit ? (BR.kitten ? 2.5 : 2.4) : (BR.kitten ? 2.4 : 2.3);
-    ctx.beginPath(); ctx.ellipse(ex + .7, ey - .3, prx, pry, 0, 0, 2 * Math.PI); ctx.fillStyle = c.pupil; ctx.fill();
-    if (BR.eyeliner) { almond(); ctx.strokeStyle = c.ink; ctx.lineWidth = 1; ctx.stroke(); }   // koyu sürme
+    // iris derinliği: üstte kapak gölgesi (eyeEdge), altta parlak ışık (eyeLight)
+    ctx.save(); almond(); ctx.clip();
+    ctx.beginPath(); ctx.ellipse(ex + .2, ey + 1.4 * open, 2.7, 1.8 * open, 0, 0, 2 * Math.PI); ctx.fillStyle = c.eyeLight; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(ex, ey - 2.6 * open, 3.6, 1.9 * open, 0, 0, 2 * Math.PI); ctx.fillStyle = c.eyeEdge; ctx.fill();
+    ctx.restore();
+    const prx = slit ? (BR.kitten ? .6 : .5) : (BR.kitten ? 1.45 : 1.2);
+    const pry = slit ? (BR.kitten ? 2.3 : 2.2) : (BR.kitten ? 2.25 : 2.1);
+    ctx.beginPath(); ctx.ellipse(ex + .55, ey - .15, prx, pry, 0, 0, 2 * Math.PI); ctx.fillStyle = c.pupil; ctx.fill();
+    // ince üst kirpik / göz kapağı hattı (tüm gözü kalın siyah çerçeveye almaz)
+    ctx.beginPath(); ctx.moveTo(ex - 3.2, ey + .2); ctx.quadraticCurveTo(ex - .3, ey - 3.7 * open, ex + 3.1, ey - .4);
+    ctx.strokeStyle = c.ink; ctx.lineWidth = BR.eyeliner ? 1.05 : .7; ctx.lineCap = 'round'; ctx.stroke();
     // göz parıltısı: piksel hâline getirildikten sonra beyaz piksel olarak konur (ışıkla gölgelenmesin)
-    const g = ctx.getTransform().transformPoint(new DOMPoint(ex + 1.5, ey - 1.6));
+    const g = ctx.getTransform().transformPoint(new DOMPoint(ex + 1.2, ey - 1.3));
     GLINTS.push([g.x, g.y]);
     ctx.restore();
   }
@@ -648,13 +666,13 @@ function standBase(o) {
   }, o);
 }
 
-// Yürüme: dört bacak çeyrek faz arayla; basış süresi adımın %62'si, havadaki pati bükülür
+// Yürüme: dört bacak çeyrek faz arayla; basış süresi adımın %62'si, havadaki pati yumuşak bükülür
 const WALK_STRIDE = 20, DUTY = .62;
-function gait(t, phase, x, stride = WALK_STRIDE, lift = 5.5) {
+function gait(t, phase, x, stride = WALK_STRIDE, lift = 4.0) {
   const u = (t + phase) % 1;
   if (u < DUTY) return fp(x + stride / 2 - stride * (u / DUTY), GROUND);
   const s = (u - DUTY) / (1 - DUTY);
-  return fp(x - stride / 2 + stride * ease(s), GROUND - Math.sin(s * Math.PI) * lift, Math.sin(s * Math.PI));
+  return fp(x - stride / 2 + stride * ease(s), GROUND - Math.sin(s * Math.PI) * lift, Math.sin(s * Math.PI) * .68);
 }
 
 const POSES = {
@@ -665,12 +683,12 @@ const POSES = {
       tail: { base: P(23, 60 + br * .25), seg: 6.5, angles: tailWave(t, .22) } });
   },
   walk(t) {
-    const w = t * 4 * Math.PI, bob = Math.sin(w) * .7;
+    const w = t * 4 * Math.PI, bob = Math.sin(w) * .65;
     return standBase({
-      hip: P(33, 63 + bob), sho: P(58, 62 - bob * .6), arch: .6,
-      head: { x: 70.5, y: 49.3 - bob * .3, rot: Math.sin(w) * .025, eye: 'open' },
+      hip: P(33 + Math.sin(t * 2 * Math.PI) * .5, 63 + bob * .9), sho: P(58, 62 - bob * .55), arch: .6,
+      head: { x: 70.5, y: 49.3 - bob * .25, rot: Math.sin(w) * .022, eye: 'open' },
       paws: { hn: gait(t, 0, 37), fn: gait(t, .73, 61), hf: gait(t, .5, 31), ff: gait(t, .23, 56) },
-      tail: { base: P(23, 60 + bob), seg: 6.5, angles: tailWave(t, .32) },
+      tail: { base: P(23, 60 + bob * .9), seg: 6.5, angles: tailWave(t, .32) },
     });
   },
   run(t) {
@@ -702,7 +720,7 @@ const POSES = {
     const blink = t > .7 && t < .78, flick = Math.sin(t * 2 * Math.PI) * .4, br = Math.sin(t * 2 * Math.PI), tw = t > .22 && t < .34 ? Math.sin((t - .22) / .12 * Math.PI) * .26 : 0;
     return {
       hip: P(39, 75), sho: P(53, 56 - br * .45),
-      shoJoint: P(54, 62 - br * .2), hipJoint: P(40, 79),
+      shoJoint: P(53.2, 62.5 - br * .2), hipJoint: P(40, 79),
       head: { x: 59, y: 41 - br * .3, rot: Math.sin(t * 2 * Math.PI) * .03, eye: blink ? 'closed' : 'open', earTwitch: tw },
       paws: { ff: fp(61, GROUND), fn: fp(57.5, GROUND) },
       haunch: { x: 40, y: 76.5, rx: 14, ry: 11.6, rot: -.35, foot: P(51, 86.5) },

@@ -401,5 +401,17 @@
     "en": [
       "Fixed the name object format in pets/dog/pet.json that caused a startup cast error"
     ]
+  },
+  "0.16.2": {
+    "tr": [
+      "Kedi yürüyüş ve oturma animasyonlarındaki kalça, omuz ve ön kol eklemleri yumuşatıldı; yakın bacaklar gövdeye dikişsiz bağlanarak parçalı görünüm giderildi",
+      "Scottish Fold kulakları enseden başın yanlarına alınıp öne-aşağı doğal biçimde katlandı",
+      "Tüm kedi cinslerinin gözleri üst kapak gölgesi, aydınlık alt iris ve doğal orantıyla daha gerçekçi hâle getirildi"
+    ],
+    "en": [
+      "Smoothed cat hip, shoulder, and front elbow joints across walk and sit animations so near legs blend seamlessly into the torso",
+      "Repositioned Scottish Fold ears onto the sides of the round head with a natural forward-down fold",
+      "Upgraded cat eye realism across all breeds with upper-lid shading, luminous lower iris, and natural proportions"
+    ]
   }
 }
