@@ -72,6 +72,10 @@ class Sprites : IDisposable
     public readonly double Scale;                       // fiziksel px / mantıksal px
     readonly Dictionary<long, IntPtr> cache = new Dictionary<long, IntPtr>();
     readonly Dictionary<long, Bitmap> sources = new Dictionary<long, Bitmap>();   // yalnız tutulan (held) kareler için
+    IntPtr rotHbmp, rotBits;
+    Bitmap rotBmp;
+    Graphics rotG;
+    ImageAttributes rotAttr;
     public int Pad { get { return Size / 3; } }         // döndürülmüş kare taşmasın diye her yanda boşluk
 
     public Sprites(PetDef def, string coat, bool kitten, double wantScale)
@@ -87,18 +91,19 @@ class Sprites : IDisposable
         Scale = Size / def.Logical;
     }
 
-    // Sayfadan kesilen kare; piksel çizim tam kat büyütülür (ara boyda en çok 4 kat büyütüp yumuşak küçültülür).
-    // Kare ayrı bit eşleme olarak kesilir: büyütürken komşu karelerden renk sızmasın
+    // Sayfadan kesilen kare; sabit kareler keskin ölçeklenir, tutulurken döndürülenler hızlı PArgb formatında tutulur
     Bitmap Source(AnimInfo a, int frame, bool keep)
     {
         long key = ((long)a.Row << 32) + frame;
         Bitmap from;
-        if (sources.TryGetValue(key, out from)) return from;
-        int m = Size % cell == 0 && !keep ? Math.Max(1, Size / cell) : Math.Min(4, Math.Max(2, (int)Math.Ceiling((double)Size / cell) * 2));
-        from = sheet.Clone(new Rectangle(frame * cell, a.Row * cell, cell, cell), PixelFormat.Format32bppArgb);
+        if (keep && sources.TryGetValue(key, out from)) return from;
+        int m = keep ? Math.Max(1, (int)Math.Ceiling((double)Size / cell))
+            : Size % cell == 0 ? Math.Max(1, Size / cell) : Math.Min(4, Math.Max(2, (int)Math.Ceiling((double)Size / cell) * 2));
+        PixelFormat fmt = keep ? PixelFormat.Format32bppPArgb : PixelFormat.Format32bppArgb;
+        from = sheet.Clone(new Rectangle(frame * cell, a.Row * cell, cell, cell), fmt);
         if (m > 1)
         {
-            var up = new Bitmap(cell * m, cell * m, PixelFormat.Format32bppArgb);
+            var up = new Bitmap(cell * m, cell * m, fmt);
             using (Graphics u = Graphics.FromImage(up))
             {
                 u.InterpolationMode = InterpolationMode.NearestNeighbor; u.PixelOffsetMode = PixelOffsetMode.Half;
@@ -111,33 +116,42 @@ class Sprites : IDisposable
         return from;
     }
 
-    // pad: her yanda boşluk (döndürülmüş kare için); açı, anchor çevresinde
-    Bitmap Draw(AnimInfo a, int frame, int dir, double angle, int pad)
+    void EnsureRot()
     {
-        bool keep = angle != 0;
-        var bmp = new Bitmap(Size + 2 * pad, Size + 2 * pad, PixelFormat.Format32bppArgb);
-        Bitmap from = Source(a, frame, keep);
+        if (rotHbmp != IntPtr.Zero) return;
+        int rw = Size + 2 * Pad;
+        var bmi = new Native.BITMAPINFOHEADER { biSize = 40, biWidth = rw, biHeight = -rw, biPlanes = 1, biBitCount = 32 };
+        rotHbmp = Native.CreateDIBSection(IntPtr.Zero, ref bmi, 0, out rotBits, IntPtr.Zero, 0);
+        if (rotHbmp == IntPtr.Zero) return;
+        rotBmp = new Bitmap(rw, rw, rw * 4, PixelFormat.Format32bppPArgb, rotBits);
+        rotG = Graphics.FromImage(rotBmp);
+        rotG.InterpolationMode = InterpolationMode.Bilinear;
+        rotG.PixelOffsetMode = PixelOffsetMode.Half;
+        rotG.SmoothingMode = SmoothingMode.None;
+        rotG.CompositingQuality = CompositingQuality.HighSpeed;
+        rotAttr = new ImageAttributes();
+        rotAttr.SetWrapMode(WrapMode.TileFlipXY);
+    }
+
+    // Sabit kare (döndürülmemiş) üretimi
+    Bitmap Draw(AnimInfo a, int frame, int dir)
+    {
+        var bmp = new Bitmap(Size, Size, PixelFormat.Format32bppArgb);
+        Bitmap from = Source(a, frame, false);
         try
         {
             using (Graphics g = Graphics.FromImage(bmp))
             using (var attr = new ImageAttributes())
             {
-                // tam katta piksel çizim olduğu gibi kopyalanır; döndürülürken ya da ara boyda keskin bilinear örneklenir
-                g.InterpolationMode = from.Width == Size && angle == 0 ? InterpolationMode.NearestNeighbor : InterpolationMode.HighQualityBilinear;
+                g.InterpolationMode = from.Width == Size ? InterpolationMode.NearestNeighbor : InterpolationMode.HighQualityBilinear;
                 g.PixelOffsetMode = PixelOffsetMode.Half;
                 g.SmoothingMode = SmoothingMode.HighQuality;
-                g.TranslateTransform(pad, pad);
-                if (angle != 0)
-                {
-                    float px = (float)((dir > 0 ? a.AnchorX : logical - a.AnchorX) * Scale), py = (float)(a.AnchorY * Scale);
-                    g.TranslateTransform(px, py); g.RotateTransform((float)(angle * 180 / Math.PI)); g.TranslateTransform(-px, -py);
-                }
                 if (dir < 0) { g.TranslateTransform(Size, 0); g.ScaleTransform(-1, 1); }
                 attr.SetWrapMode(WrapMode.TileFlipXY);
                 g.DrawImage(from, new Rectangle(0, 0, Size, Size), 0, 0, from.Width, from.Height, GraphicsUnit.Pixel, attr);
             }
         }
-        finally { if (!keep) from.Dispose(); }
+        finally { from.Dispose(); }
         return bmp;
     }
 
@@ -147,19 +161,36 @@ class Sprites : IDisposable
         long key = ((long)a.Row << 32) | ((long)frame << 1) | (dir > 0 ? 1L : 0L);
         IntPtr h;
         if (cache.TryGetValue(key, out h)) return h;
-        using (Bitmap b = Draw(a, frame, dir, 0, 0)) h = b.GetHbitmap(Color.FromArgb(0));
+        using (Bitmap b = Draw(a, frame, dir)) h = b.GetHbitmap(Color.FromArgb(0));
         cache[key] = h;
         return h;
     }
 
-    // Döndürülmüş kare (tutulurken sallanma), her yanda Pad boşluklu: çağıran DeleteObject eder
+    // Döndürülmüş kare (tutulurken sallanma), kalıcı DIBSection üstüne sıfır ayırımla çizilir (DeleteObject edilmez)
     public IntPtr Rotated(AnimInfo a, int frame, int dir, double angle)
     {
-        using (Bitmap b = Draw(a, frame, dir, angle, Pad)) return b.GetHbitmap(Color.FromArgb(0));
+        EnsureRot();
+        if (rotHbmp == IntPtr.Zero) return IntPtr.Zero;
+        Bitmap from = Source(a, frame, true);
+        rotG.ResetTransform();
+        rotG.Clear(Color.Transparent);
+        rotG.TranslateTransform(Pad, Pad);
+        float px = (float)((dir > 0 ? a.AnchorX : logical - a.AnchorX) * Scale), py = (float)(a.AnchorY * Scale);
+        rotG.TranslateTransform(px, py);
+        rotG.RotateTransform((float)(angle * 180 / Math.PI));
+        rotG.TranslateTransform(-px, -py);
+        if (dir < 0) { rotG.TranslateTransform(Size, 0); rotG.ScaleTransform(-1, 1); }
+        rotG.DrawImage(from, new Rectangle(0, 0, Size, Size), 0, 0, from.Width, from.Height, GraphicsUnit.Pixel, rotAttr);
+        rotG.Flush(FlushIntention.Sync);
+        return rotHbmp;
     }
 
     public void Dispose()
     {
+        if (rotAttr != null) { rotAttr.Dispose(); rotAttr = null; }
+        if (rotG != null) { rotG.Dispose(); rotG = null; }
+        if (rotBmp != null) { rotBmp.Dispose(); rotBmp = null; }
+        if (rotHbmp != IntPtr.Zero) { Native.DeleteObject(rotHbmp); rotHbmp = IntPtr.Zero; }
         foreach (IntPtr h in cache.Values) Native.DeleteObject(h);
         cache.Clear();
         foreach (Bitmap b in sources.Values) b.Dispose();
@@ -183,7 +214,8 @@ class PetWindow : Form
     public Func<bool> Hidden;                           // program kediyi gizlemek istiyor (elle, kilit, tam ekran)
     public ContextMenuStrip PopupMenu;
     readonly List<MarkWindow> marks = new List<MarkWindow>();   // ekrandaki geçici çizikler ve pati izleri
-    BubbleWindow bubble;                                // hatırlatma balonu (yoksa null)
+    BubbleWindow bubble;                                // hatırlatma ya da kısa selamlama balonu (yoksa null)
+    bool passiveBubble;
     IntPtr lastBmp;
     int lastX = int.MinValue, lastY, lastPad;
 
@@ -243,13 +275,24 @@ class PetWindow : Form
     }
 
     // Hatırlatma: kedi oturur, başının üstünde balon çıkar; düğmeye basılınca balon kapanır ve cevap bildirilir
-    public bool Asking { get { return bubble != null; } }
+    public bool Asking { get { return bubble != null && !passiveBubble; } }
     public void Ask(string text, string ok, string later, Action<bool> answer)
     {
         CloseBubble();
+        passiveBubble = false;
         bubble = new BubbleWindow(text, ok, later);
         bubble.Answer = delegate(bool yes) { CloseBubble(); answer(yes); };
         pet.Wait(true);
+    }
+
+    // Kısa selamlama / özel an balonu: kediyi oturtmaz, kendiliğinden ya da tıklanınca kapanır
+    public void Say(string text, double secs)
+    {
+        if (Asking) return;
+        CloseBubble();
+        passiveBubble = true;
+        bubble = new BubbleWindow(text, secs);
+        bubble.Answer = delegate { CloseBubble(); };
     }
 
     void CloseBubble()
@@ -257,7 +300,8 @@ class PetWindow : Form
         if (bubble == null) return;
         bubble.Answer = null;
         bubble.Close(); bubble.Dispose(); bubble = null;
-        pet.Wait(false);
+        if (!passiveBubble) pet.Wait(false);
+        passiveBubble = false;
     }
 
     public void CallTo(int x)
@@ -279,9 +323,12 @@ class PetWindow : Form
             return;
         }
         if (!Visible) Show();
+        if (bubble != null && bubble.Expired) CloseBubble();
 
         int hour = DateTime.Now.Hour;
-        pet.Drowsy = hour >= 23 || hour < 7 || Native.IdleMs() > 3 * 60000;
+        uint idle = Native.IdleMs();
+        pet.Drowsy = hour >= 23 || hour < 7 || idle > 3 * 60000;
+        pet.UserActive = idle < 3000;
         Point c = Cursor.Position;
         if (pressed && !dragging && (Math.Abs(c.X - downAt.X) > 4 || Math.Abs(c.Y - downAt.Y) > 4))
         {
@@ -290,7 +337,7 @@ class PetWindow : Form
         }
         if (dragging) pet.Drag(c.X, c.Y, dt);
         else pet.See(c.X, c.Y, dt);
-        int interval = dragging ? 15 : 33;              // tutarken imleci ve sallanmayı akıcı izler (~60 fps), sonra ~30 fps
+        int interval = dragging ? 10 : 33;              // tutarken imleci ve sallanmayı akıcı izler (~60+ fps), sonra ~30 fps
         if (timer.Interval != interval) timer.Interval = interval;
         World w = CurrentWorld();
         // pencere kenarları tutulmuyorken 150 ms'de bir okunur
@@ -314,7 +361,8 @@ class PetWindow : Form
         AnimInfo a = def.Anims[pet.Anim];
         int frame = pet.Frame, dir = pet.Dir;
         bool rotated = pet.State == PetState.Held && Math.Abs(pet.Angle) > 0.005;
-        IntPtr bmp = rotated ? sprites.Rotated(a, frame, dir, pet.Angle) : sprites.Frame(a, frame, dir);
+        IntPtr bmp = rotated ? sprites.Rotated(a, frame, dir, pet.Angle) : IntPtr.Zero;
+        if (bmp == IntPtr.Zero) { rotated = false; bmp = sprites.Frame(a, frame, dir); }
         double s = sprites.Scale, ax = dir > 0 ? a.AnchorX : def.Logical - a.AnchorX;
         int pad = rotated ? sprites.Pad : 0;
         var dst = new Native.POINT((int)Math.Round(pet.X - ax * s) - pad, (int)Math.Round(pet.Y - a.AnchorY * s) - pad);
@@ -328,7 +376,7 @@ class PetWindow : Form
         Native.SelectObject(mem, old);
         Native.DeleteDC(mem);
         Native.ReleaseDC(IntPtr.Zero, screen);
-        if (rotated) { Native.DeleteObject(bmp); lastBmp = IntPtr.Zero; }
+        if (rotated) lastBmp = IntPtr.Zero;
         else { lastBmp = bmp; lastX = dst.X; lastY = dst.Y; lastPad = pad; }
     }
 

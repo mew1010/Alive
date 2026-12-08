@@ -20,7 +20,7 @@ static class BrainTest
         a("watch", 8, 6, true, 0); a("peek", 8, 6, true, 0);
         a("pounce", 18, 12, false, 0); a("knead", 8, 6, true, 0); a("yawn", 14, 8, false, 0); a("tailchase", 8, 12, true, 0);
         a("scratch", 12, 12, false, 0); a("tap", 18, 12, false, 0); a("sniff", 20, 10, false, 0); a("hiss", 14, 10, false, 0);
-        d["held"].AnchorX = 41; d["held"].AnchorY = 31;
+        d["held"].AnchorX = 41; d["held"].AnchorY = 30;
         d["scratch"].HitX = 74; d["scratch"].HitY = 62;
         d["tap"].HitX = 78; d["tap"].HitY = 56;
         d["sniff"].HitX = 81; d["sniff"].HitY = 45;
@@ -412,6 +412,57 @@ static class BrainTest
         bool reactsAfter = false;
         for (int i = 0; i < 30 * 60 && !reactsAfter; i++) { wp.See(wp.X + 120, wp.Y - 80, 1 / 30.0); wp.Update(1 / 30.0, w); reactsAfter = wp.State == PetState.Watch; }
         Check(reactsAfter, "balon kapanınca imlece yeniden tepki verir");
+
+        // okşama: imleç kedinin üstünde sağa-sola gidince tıklamadan mırlar ve Patted tetiklenir
+        var pp = new Pet(Anims(), 15);
+        int pats = 0; pp.Patted = delegate { pats++; };
+        pp.Call(900, w);
+        Run(pp, w, 2);
+        double[] sweep = { -10, 0, 10, 0, -10, 0, 10, 0 };
+        for (int i = 0; i < sweep.Length && pp.State != PetState.Purr; i++)
+        {
+            pp.See(pp.X + sweep[i], pp.Y - 25, 1 / 30.0);
+            pp.Update(1 / 30.0, w);
+        }
+        Check(pp.State == PetState.Purr && pats == 1, "imleçle okşayınca mırlar");
+
+        // akıllı kaçınma: kullanıcı etkinken imleç kedinin üstünde durursa kenara yürür; boşta, uyurken veya balonda kaçmaz
+        var wd = new World(0, 0, 1920, 1032);
+        var dp = new Pet(Anims(), 16) { Activity = 0 };
+        dp.Call(900, wd);
+        Run(dp, wd, 2);
+        double startX = dp.X;
+        dp.UserActive = true;
+        for (int i = 0; i < 40 && dp.State != PetState.Walk; i++) { dp.See(dp.X + 5, dp.Y - 25, 1 / 30.0); dp.Update(1 / 30.0, wd); }
+        Check(dp.State == PetState.Walk, "etkin imleç üstünde bekleyince kenara yürür");
+        Run(dp, wd, 3);
+        Check(dp.X < startX - 60, "imlecin ters yönüne uzaklaşır");
+
+        // dar pencere kenarında yan yer yoksa aşağı iner; UserActive false iken, SetSleep(true) veya Wait(true) iken kaçmaz
+        var wNarrow = new World(0, 0, 1920, 1032);
+        wNarrow.Ledges.Add(new Ledge(20, 500, 620, 400));
+        var lp = new Pet(Anims(), 17) { Activity = 0 };
+        lp.Call(560, wNarrow);
+        for (int i = 0; i < 60 && lp.On != 20; i++) lp.Update(1 / 30.0, wNarrow);
+        Run(lp, wNarrow, 1);
+        Check(lp.On == 20, "dar pencere kenarına konar");
+        lp.UserActive = false;
+        for (int i = 0; i < 45; i++) { lp.See(lp.X, lp.Y - 25, 1 / 30.0); lp.Update(1 / 30.0, wNarrow); }
+        Check(lp.On == 20 && lp.State != PetState.Fall, "kullanıcı boştayken imleçten kaçmaz");
+        lp.UserActive = true;
+        lp.SetSleep(true);
+        for (int i = 0; i < 45; i++) { lp.See(lp.X, lp.Y - 25, 1 / 30.0); lp.Update(1 / 30.0, wNarrow); }
+        Check(lp.On == 20 && lp.State == PetState.Sleep, "uyutulmuşken imleçten kaçmaz");
+        lp.See(0, 0, 1 / 30.0);
+        lp.SetSleep(false);
+        Run(lp, wNarrow, 2);
+        Check(lp.On == 20, "uyanırken dar kenarda kalır");
+        lp.Wait(true);
+        for (int i = 0; i < 45; i++) { lp.See(lp.X, lp.Y - 25, 1 / 30.0); lp.Update(1 / 30.0, wNarrow); }
+        Check(lp.On == 20 && lp.State != PetState.Fall, "balon beklerken imleçten kaçmaz");
+        lp.Wait(false);
+        for (int i = 0; i < 45 && lp.State != PetState.Fall; i++) { lp.See(lp.X, lp.Y - 25, 1 / 30.0); lp.Update(1 / 30.0, wNarrow); }
+        Check(lp.On == -1 && lp.State == PetState.Fall, "dar kenarda yan yer yoksa aşağı iner");
 
         Reminders();
         Console.WriteLine(fails == 0 ? "Tüm testler geçti" : fails + " test başarısız");

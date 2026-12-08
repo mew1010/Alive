@@ -50,7 +50,9 @@ class Pet
     public bool Drowsy;                                 // gece ya da kullanıcı uzun süredir boşta: daha çok uyur
     public bool CanUseWindows = true;
     public bool CanInteract = true;                     // ekranla oynar: cama çizik atar, cama vurur, camı buğular
+    public bool UserActive = true;                      // son 3 sn içinde kullanıcı klavye/fare kullanmış mı
     public Action<string, double, double> Mark;         // ekrana iz: "scratch", "paw" ya da "fog", konum (fiziksel px)
+    public Action Patted;                               // tıkla ya da okşamayla sevildiğinde
     public const double Home = 0.7;                     // görev çubuğunda çoğunlukla sağdaki %30'da (tepsi simgelerinin yanı) dolaşır
     public double Angle, AngVel;                        // tutulurken sallanma (radyan, saat yönü +) ve açısal hız
     public double Limb;                                 // tutulurken bacak ve kuyruğun gövdeye göre sapması (radyan, saat yönü +)
@@ -72,7 +74,9 @@ class Pet
     int shakeSign, shakes;                              // tutulurken sarsılma: elin yön değiştirme sayısı
     double sinceShake;
     bool shaken;                                        // sarsıldı: inince tıslar
-    double curX, curY, curSpeed, lastCurX = double.NaN, lastCurY, cursorCool;   // imleç ve tepki bekleme süresi
+    double curX, curY, curDx, curSpeed, lastCurX = double.NaN, lastCurY, cursorCool;   // imleç ve tepki bekleme süresi
+    double petCool, petSince, hoverTime, dodgeCool;
+    int petDir, petSwipes;
 
     public Pet(Dictionary<string, AnimInfo> anims, int seed)
     {
@@ -288,6 +292,7 @@ class Pet
             if (State == PetState.Sit) return;
         }
 
+        InteractCursor(dt, w, x1, x2);
         React(dt);
         if (State == PetState.Walk || State == PetState.Run)
         {
@@ -493,9 +498,54 @@ class Pet
 
     // ---- Kullanıcı ----
 
+    // Okşama (imleç kedinin üstünde sağa-sola gezinince) ve imleçten akıllıca kaçınma (işi engellememe)
+    void InteractCursor(double dt, World w, double x1, double x2)
+    {
+        petCool = Math.Max(0, petCool - dt);
+        dodgeCool = Math.Max(0, dodgeCool - dt);
+        bool over = !double.IsNaN(lastCurX) && Math.Abs(curX - X) < 32 * S && curY >= Y - 68 * S && curY <= Y + 4 * S;
+        if (!over)
+        {
+            hoverTime = 0;
+            petSince += dt;
+            if (petSince > 0.8) { petSwipes = 0; petDir = 0; }
+            return;
+        }
+        if (State != PetState.Purr && State != PetState.Hiss && State != PetState.Held && petCool <= 0)
+        {
+            if (Math.Abs(curDx) > 1.5 * S && curSpeed > 40 * S && curSpeed < 950 * S)
+            {
+                int dir = curDx > 0 ? 1 : -1;
+                petSince += dt;
+                if (petSince > 1.2) petSwipes = 0;
+                if (petDir != 0 && dir != petDir) { petSwipes++; petSince = 0; hoverTime = 0; }
+                petDir = dir;
+                if (petSwipes >= 2) { petSwipes = 0; petDir = 0; petCool = 3; hoverTime = 0; Pat(); return; }
+            }
+        }
+        if (UserActive && !forcedSleep && dodgeCool <= 0 && State != PetState.Purr && State != PetState.Hiss && State != PetState.Walk && State != PetState.Run)
+        {
+            if (curSpeed < 160 * S && petSwipes == 0)
+            {
+                hoverTime += dt;
+                if (hoverTime >= 0.9)
+                {
+                    hoverTime = 0; dodgeCool = 6;
+                    int away = curX > X ? -1 : 1;
+                    double tx = X + away * 120 * S, alt = X - away * 120 * S;
+                    if (tx >= x1 && tx <= x2) GoTo(tx, false, On != 0 ? PetState.Sit : PetState.Stand);
+                    else if (alt >= x1 && alt <= x2) GoTo(alt, false, On != 0 ? PetState.Sit : PetState.Stand);
+                    else if (On != 0) Drop();
+                }
+            }
+            else hoverTime = 0;
+        }
+    }
+
     public void Grab(double x, double y)
     {
         forcedSleep = false;
+        hoverTime = 0; petSwipes = 0; petDir = 0; curDx = 0;
         Enter(PetState.Held, 0);
         X = lastHx = handX = x; Y = lastHy = handY = y;
         holdVx = holdVy = 0; Angle = 0; AngVel = 0; Limb = limbW = limbV = 0;
@@ -530,6 +580,7 @@ class Pet
         Vy = Math.Max(-max, Math.Min(max, holdVy));
         Reanchor("held", "stand");
         Angle = AngVel = Limb = 0;
+        curDx = 0; hoverTime = 0;
         On = -1;
         Enter(PetState.Fall, 0);
     }
@@ -539,7 +590,10 @@ class Pet
     {
         if (!OnGround) return;
         forcedSleep = false;
+        hoverTime = 0;
+        dodgeCool = Math.Max(dodgeCool, 2);
         Enter(PetState.Purr, 0);
+        if (Patted != null) Patted();
     }
 
     // Çağırma: verilen x'in üstünden ekrana düşer
@@ -554,6 +608,7 @@ class Pet
     // İmlecin konumu (fiziksel px); her karede çağrılır
     public void See(double x, double y, double dt)
     {
+        curDx = double.IsNaN(lastCurX) ? 0 : x - lastCurX;
         if (!double.IsNaN(lastCurX) && dt > 0)
         {
             double dx = x - lastCurX, dy = y - lastCurY;

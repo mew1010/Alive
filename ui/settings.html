@@ -11,8 +11,8 @@
   - Ana programla iletiler (JSON metni):
       gönderilen: hello / pref {key,v} (name, coat, kitten, size, activity, windows, interact, lang, autostart)
                   / reminders {list} (bütün liste, her değişiklikte) / whatsNewSeen / updateCheck / updateProgram
-      alınan: init {pet,pets,name,coat,coats,kitten,size,activity,windows,interact,lang,langEff,autostart,isolated,version,whatsNew,welcome,reminders,intervals}
-              / reminders {list} (balondaki cevaptan sonra; bir kezlik olan kapanmış olabilir)
+      alınan: init {pet,pets,name,coat,coats,kitten,size,activity,windows,interact,lang,langEff,autostart,isolated,version,whatsNew,welcome,days,pats,reminders,intervals}
+              / bond {days,pats} / reminders {list} (balondaki cevaptan sonra; bir kezlik olan kapanmış olabilir)
               / remLeft {map} (aralıklı hatırlatmalarda id: kalan dk, -1 = kapalı)
               / lang {eff} / autostart {v} / updateState {version,status,error,percent} (checking / available / installing / latest / error; percent: installing iken 0-100)
               / stats {cpu,ram,gpu} (2 saniyede bir, yalnız Alive.exe; cpu ve gpu yüzde, ram MB, -1 = alınamadı)
@@ -73,6 +73,7 @@
   /* dar pencerede ad alanı sığsın: "Yakında" kartı gizlenir, ayar sütunu daralır */
   @media (max-width: 900px) { .choice.soon { display: none; } .layout { grid-template-columns: minmax(0, 1fr) 270px; } }
   .pet-id span { display: block; margin-top: 3px; padding-left: 2px; color: var(--muted); font-size: 12px; }
+  .pet-id .bond { color: var(--faint); font-size: 11.5px; margin-top: 2px; }
   .ages { display: flex; gap: 6px; padding-left: 12px; border-left: 1px solid var(--line); }
   .age { display: flex; flex-direction: column; align-items: center; padding: 3px 8px 4px; border-radius: 12px; border: 1px solid transparent;
     background: var(--bg); color: var(--muted); font-size: 12px; cursor: pointer; transition: transform .15s; }
@@ -237,6 +238,7 @@
             <input id="name" maxlength="24" autocomplete="off" spellcheck="false">
           </div>
           <span id="petKind"></span>
+          <span id="petBond" class="bond"></span>
         </div>
         <div class="ages" id="ages" role="group"></div>
       </div>
@@ -311,7 +313,7 @@ const $ = id => document.getElementById(id);
 const host = window.chrome && window.chrome.webview;
 const send = m => { if (host) host.postMessage(JSON.stringify(m)); };
 const state = { pet: 'cat', pets: [], name: '', coat: 'mainecoon', coats: [], kitten: false, size: 158, activity: 'playful', windows: true, interact: true,
-  lang: 'auto', autostart: false, version: '', updateStatus: '', updateVersion: '', updateError: '', reminders: [], intervals: [20, 30, 45, 60, 90, 120, 180, 240] };
+  lang: 'auto', autostart: false, days: 1, pats: 0, version: '', updateStatus: '', updateVersion: '', updateError: '', reminders: [], intervals: [20, 30, 45, 60, 90, 120, 180, 240] };
 
 /* ---------- Dil: i18n/<dil>.json "ui" bölümü ---------- */
 let texts = {}, lang = 'en';
@@ -502,10 +504,17 @@ function seg(id, values, key) {
     b.setAttribute('aria-pressed', state[key] === v);
   });
 }
+function showBond() {
+  const days = Math.max(1, state.days || 1), pats = state.pats || 0;
+  let s = days === 1 ? t('bondDay1') : t('bondDays', { n: days });
+  if (pats > 0) s += ' · ' + t('bondPats', { n: pats });
+  $('petBond').textContent = s;
+}
 function render() {
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
   const def = defs[state.pet];
   $('petKind').textContent = t('pet_' + state.pet) + ' · ' + t('coat_' + state.coat);
+  showBond();
   const petSig = state.pet + ':' + state.pets.map(p => p.id).join(',') + ':' + lang;
   if ($('pets').dataset.sig !== petSig) {
     $('pets').dataset.sig = petSig;
@@ -789,6 +798,7 @@ function onHost(m) {
   }
   else if (m.t === 'lang') setLang(m.eff).then(() => { if ($('whatsNewPop').open) renderWhatsNew(); });
   else if (m.t === 'autostart') { state.autostart = !!m.v; render(); }
+  else if (m.t === 'bond') { state.days = m.days; state.pats = m.pats; showBond(); }
   else if (m.t === 'stats') showStats(m);
   else if (m.t === 'reminders') { state.reminders = m.list || []; showReminders(); }
   else if (m.t === 'remLeft') {
@@ -810,7 +820,7 @@ function onHost(m) {
 
 if (host) { host.addEventListener('message', e => onHost(JSON.parse(e.data))); send({ t: 'hello' }); }
 else onHost({ t: 'init', pet: 'cat', pets: [{ id: 'cat', name: { tr: 'Kedi', en: 'Cat' } }], name: '', coat: 'mainecoon', kitten: false, size: 158, activity: 'playful',
-  windows: true, interact: true, lang: 'auto', langEff: navigator.language.startsWith('tr') ? 'tr' : 'en', autostart: true, version: '0.0.0',
+  windows: true, interact: true, lang: 'auto', langEff: navigator.language.startsWith('tr') ? 'tr' : 'en', autostart: true, days: 14, pats: 28, version: '0.0.0',
   reminders: [{ id: 'water', kind: 'water', on: true, every: 60, left: 60 }, { id: 'stand', kind: 'stand', on: true, every: 30, left: 30 }],
   whatsNew: new URLSearchParams(location.search).has('news') ? { tr: ['Örnek yenilik'], en: ['Sample news'] } : null });   // tarayıcıda sahte veri
 if (!host) setInterval(() => onHost({ t: 'stats', cpu: .3 + Math.random(), ram: 90 + Math.random() * 10, gpu: Math.random() }), 2000);   // ana program yok: sahte veri

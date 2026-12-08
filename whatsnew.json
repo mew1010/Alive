@@ -291,5 +291,22 @@
       "Click your own reminders to edit them and see the time remaining on interval reminders",
       "Reduced idle redraws and memory usage; lossless compressed sprite sheets make updates and Settings faster"
     ]
+  },
+  "0.15.0": {
+    "major": true,
+    "tr": [
+      "Ensesinden kaldırınca artık 60+ fps akıcı sallanıyor ve yeni gerçekçi tutulma animasyonunda ön patileriyle kuyruğu net görünüyor",
+      "Okşama: tıklamadan imleci kedinin üstünde sağa sola gezdirince de gözlerini kısıp mırlıyor",
+      "İmleçten kaçınma: bilgisayar başındayken imlecin kedinin üstünde beklerse işini engellememek için kenara çekiliyor",
+      "Sıcak dokunuşlar: sabah günaydın, gece geç olunca dinlenme önerisi ve ayarlar kartında kaç gündür birlikte olduğunuz ile sevilme sayısı",
+      "Çizim düzeltmeleri: yalanma ve kuyruk kovalama pozları ayrıştırıldı, smokin göğsü ve Siyam/Ragdoll uyku sırtı düzeltildi, Van simgesi çift gözlü ve Maine Coon simgesi püsküllü oldu"
+    ],
+    "en": [
+      "Holding the cat by the scruff now swings smoothly at 60+ fps, with a redesigned pose where both front paws and the tail stay clearly visible",
+      "Petting: gently move the cursor back and forth over the cat to make it purr without clicking",
+      "Smart dodge: if your cursor rests over the cat while you're active, it steps aside so it never gets in the way",
+      "Warm moments: a morning greeting, a gentle late-night rest nudge, and a days-together & pats counter on the mascot card",
+      "Visual polish: cleaner grooming and tail-chase poses, continuous tuxedo chest shading, point shading on sleeping Siamese/Ragdolls, odd-eyed Van and tufted Maine Coon icons"
+    ]
   }
 }

@@ -26,7 +26,10 @@
     "remindWater": "Su içme vakti!",
     "remindStand": "Ayağa kalkma vakti!",
     "remindOk": "Tamam",
-    "remindLater": "10 dk sonra"
+    "remindLater": "10 dk sonra",
+    "greetMorning": "Günaydın!",
+    "greetNight": "Geç oldu, biraz dinlenelim mi?",
+    "greetDays": "Birlikte {days}. günümüz!"
   },
   "ui": {
     "lang": "Dil",
@@ -126,6 +129,9 @@
     "remLeftHourMin": "{n} sa {m} dk kaldı",
     "remDelete": "Sil",
     "everyMin": "her {n} dk",
-    "everyHour": "her {n} saat"
+    "everyHour": "her {n} saat",
+    "bondDay1": "1. gün",
+    "bondDays": "{n} gündür birlikte",
+    "bondPats": "{n} kez sevildi"
   }
 }

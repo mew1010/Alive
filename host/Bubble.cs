@@ -1,5 +1,5 @@
-// Hatırlatma balonu: kedinin başının üstünde kısa bir yazı ve iki düğme (Tamam, 10 dk sonra). Kediyle birlikte gider.
-// Piksel düzeyinde saydam (yumuşak köşe ve gölge), odak çalmaz, her zaman üstte; HBITMAP önbellekli ve yumuşak açılışlı.
+// Konuşma ve hatırlatma balonu: kedinin başının üstünde kısa bir yazı (ve isteğe bağlı iki düğme: Tamam, 10 dk sonra).
+// Kediyle birlikte gider; piksel düzeyinde saydam, odak çalmaz, her zaman üstte, HBITMAP önbellekli ve yumuşak açılışlı.
 
 using System;
 using System.Drawing;
@@ -11,8 +11,9 @@ using System.Windows.Forms;
 class BubbleWindow : Form
 {
     const double FadeSecs = 0.15;
-    public Action<bool> Answer;                         // true: Tamam, false: 10 dk sonra
+    public Action<bool> Answer;                         // true: Tamam / kapat, false: 10 dk sonra
     readonly string text, ok, later;
+    readonly double autoClose;
     readonly float k;                                   // fiziksel px / mantıksal px
     readonly int w, h, margin, tailH;                   // pencere eni, boyu, gölge payı, kuyruk boyu
     readonly RectangleF body, textRect;
@@ -24,9 +25,14 @@ class BubbleWindow : Form
     DateTime shownAt = DateTime.MinValue;
     byte alpha;
 
-    public BubbleWindow(string text, string ok, string later)
+    bool HasButtons { get { return ok != null && later != null; } }
+
+    public BubbleWindow(string text, string ok, string later) : this(text, ok, later, 0) { }
+    public BubbleWindow(string text, double autoCloseSecs) : this(text, null, null, autoCloseSecs) { }
+
+    BubbleWindow(string text, string ok, string later, double autoCloseSecs)
     {
-        this.text = text; this.ok = ok; this.later = later;
+        this.text = text; this.ok = ok; this.later = later; autoClose = autoCloseSecs;
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
         StartPosition = FormStartPosition.Manual;
@@ -36,22 +42,31 @@ class BubbleWindow : Form
         okFont = new Font("Segoe UI Semibold", 13f * k, GraphicsUnit.Pixel);
         float pad = 14 * k, gap = 8 * k, bh = 30 * k;
         margin = (int)Math.Ceiling(8 * k); tailH = (int)Math.Round(10 * k);
-        SizeF ts, os, ls;
+        SizeF ts, os = SizeF.Empty, ls = SizeF.Empty;
         using (var probe = new Bitmap(1, 1))
         using (Graphics g = Graphics.FromImage(probe))
         {
             g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
             ts = g.MeasureString(text, font, (int)(280 * k));
-            os = g.MeasureString(ok, okFont); ls = g.MeasureString(later, buttonFont);
+            if (HasButtons) { os = g.MeasureString(ok, okFont); ls = g.MeasureString(later, buttonFont); }
         }
-        float bw = Math.Max(os.Width, ls.Width) + 26 * k;   // iki düğme aynı enli
-        float inner = Math.Max(Math.Max(ts.Width, 2 * bw + gap), 190 * k);
-        body = new RectangleF(margin, margin, inner + 2 * pad, pad + ts.Height + 10 * k + bh + pad);
-        textRect = new RectangleF(body.X + pad, body.Y + pad, inner, ts.Height);
-        bw = (inner - gap) / 2;
-        float by = textRect.Bottom + 10 * k;
-        okRect = Rectangle.Round(new RectangleF(body.X + pad, by, bw, bh));
-        laterRect = Rectangle.Round(new RectangleF(body.X + pad + bw + gap, by, bw, bh));
+        if (HasButtons)
+        {
+            float bw = Math.Max(os.Width, ls.Width) + 26 * k;   // iki düğme aynı enli
+            float inner = Math.Max(Math.Max(ts.Width, 2 * bw + gap), 190 * k);
+            body = new RectangleF(margin, margin, inner + 2 * pad, pad + ts.Height + 10 * k + bh + pad);
+            textRect = new RectangleF(body.X + pad, body.Y + pad, inner, ts.Height);
+            bw = (inner - gap) / 2;
+            float by = textRect.Bottom + 10 * k;
+            okRect = Rectangle.Round(new RectangleF(body.X + pad, by, bw, bh));
+            laterRect = Rectangle.Round(new RectangleF(body.X + pad + bw + gap, by, bw, bh));
+        }
+        else
+        {
+            float inner = Math.Max(ts.Width, 100 * k);
+            body = new RectangleF(margin, margin, inner + 2 * pad, pad + ts.Height + pad);
+            textRect = new RectangleF(body.X + pad, body.Y + pad, inner, ts.Height);
+        }
         w = (int)Math.Ceiling(body.Right) + margin;
         h = (int)Math.Ceiling(body.Bottom) + tailH + margin;
     }
@@ -66,6 +81,8 @@ class BubbleWindow : Form
         }
     }
     protected override bool ShowWithoutActivation { get { return true; } }
+
+    public bool Expired { get { return autoClose > 0 && shownAt != DateTime.MinValue && (DateTime.Now - shownAt).TotalSeconds >= autoClose; } }
 
     public void ResetFade() { shownAt = DateTime.MinValue; alpha = 0; }
 
@@ -129,8 +146,11 @@ class BubbleWindow : Form
                 using (var edge = new Pen(Color.FromArgb(255, 232, 220, 203), k)) g.DrawPath(edge, shape);
             }
             using (var ink = new SolidBrush(Color.FromArgb(255, 42, 29, 16))) g.DrawString(text, font, ink, textRect);
-            Button(g, okRect, ok, true, hover == 0);
-            Button(g, laterRect, later, false, hover == 1);
+            if (HasButtons)
+            {
+                Button(g, okRect, ok, true, hover == 0);
+                Button(g, laterRect, later, false, hover == 1);
+            }
         }
         return bmp;
     }
@@ -169,11 +189,12 @@ class BubbleWindow : Form
             g.DrawString(label, primary ? okFont : buttonFont, ink, r, f);
     }
 
-    int HitButton(Point p) { return okRect.Contains(p) ? 0 : laterRect.Contains(p) ? 1 : -1; }
+    int HitButton(Point p) { return !HasButtons ? -1 : okRect.Contains(p) ? 0 : laterRect.Contains(p) ? 1 : -1; }
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
+        if (!HasButtons) { Cursor = Cursors.Hand; return; }
         int over = HitButton(e.Location);
         Cursor = over >= 0 ? Cursors.Hand : Cursors.Default;
         if (over != hover) { hover = over; InvalidateBmp(); if (Visible) Blit(); }
@@ -188,7 +209,9 @@ class BubbleWindow : Form
     protected override void OnMouseUp(MouseEventArgs e)
     {
         base.OnMouseUp(e);
-        int b = e.Button == MouseButtons.Left ? HitButton(e.Location) : -1;
+        if (e.Button != MouseButtons.Left) return;
+        if (!HasButtons) { if (Answer != null) BeginInvoke((Action)delegate { if (Answer != null) Answer(true); }); return; }
+        int b = HitButton(e.Location);
         if (b >= 0 && Answer != null) BeginInvoke((Action)delegate { if (Answer != null) Answer(b == 0); });
     }
 
