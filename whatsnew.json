@@ -360,5 +360,13 @@
     "en": [
       "Fixed the pet name field stretching overly wide when the Settings window is maximized"
     ]
+  },
+  "0.15.6": {
+    "tr": [
+      "Oturan ve mırlayan pozlarda ön kol üstündeki uzak omuz çıkıntısı tüm cins ve yavrularda giderildi"
+    ],
+    "en": [
+      "Removed the protruding far-shoulder bump above the front leg in sitting and purring poses across all breeds and kittens"
+    ]
   }
 }

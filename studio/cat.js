@@ -552,7 +552,7 @@ function drawCat(ctx, f, c = CAT_COLORS) {
   else {
     const B = bodyShape(f);
     const sh = f.shoJoint || B.at(1, -1), hp = f.hipJoint || B.at(.04, 1);
-    const shF = add(sh, B.d.y < -.5 ? P(2.2, -1) : mul(B.d, -2.2)), hpF = add(hp, mul(B.d, -2.4)), legs = f.paws;
+    const shF = add(sh, mul(B.d, -1.6)), hpF = add(hp, mul(B.d, -2.4)), legs = f.paws;
     // uyluğun arka kenarı sağrıdan dizin arkasına iner: uyluk sağrının arkasından taşıp çıkıntı yapmaz
     const thigh = (L, near) => {
       // sağrının arkası (gövde konturunun biraz içinden, sonra dizin ve topuğun arka kenarı) kesilir; baldır ve topuk olduğu gibi kalır
