@@ -380,5 +380,18 @@
       "Redesigned the Mascot section as a compact left-aligned selected Cat card with a narrower name input and cleaner layout ready for future animals",
       "Moved language selection to the right panel with flag buttons"
     ]
+  },
+  "0.16.0": {
+    "major": true,
+    "tr": [
+      "İkinci maskot Köpek geldi: Golden Retriever, Sibirya Kurdu ve Corgi cinsleri (yetişkin ve yavru sürümleriyle)",
+      "Maskot seçimi artık Cins kartlarıyla aynı belirgin kart görünümünde; Kedi ve Köpek arasında tek tıkla anında geçiş yapılabiliyor",
+      "Ayar penceresinin ilk açılış yüksekliği düzenlendi: tüm cins satırları kesilmeden tek ekranda sığıyor"
+    ],
+    "en": [
+      "Meet the second mascot — Dog: Golden Retriever, Siberian Husky, and Corgi (adult and puppy variants)",
+      "Redesigned Mascot selection into prominent Breed-style cards for instant switching between Cat and Dog",
+      "Increased initial Settings window height so all breed rows fit cleanly without clipping"
+    ]
   }
 }

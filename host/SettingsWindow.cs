@@ -20,8 +20,11 @@ class SettingsWindow : Form
         Icon = icon;
         StartPosition = FormStartPosition.CenterScreen;
         float s = Native.GetDpiForSystem() / 96f;       // süreç fiziksel pikselle çalışır
-        ClientSize = new Size((int)(1000 * s), (int)(620 * s));
-        MinimumSize = new Size((int)(800 * s), (int)(560 * s));
+        Rectangle wa = Screen.PrimaryScreen.WorkingArea;
+        int w = Math.Min(wa.Width - 24, (int)(1020 * s));
+        int h = Math.Min(wa.Height - 40, (int)(700 * s));
+        ClientSize = new Size(w, h);
+        MinimumSize = new Size((int)(820 * s), Math.Min(wa.Height - 40, (int)(620 * s)));
         BackColor = Color.FromArgb(14, 26, 43);         // settings.html --bg
         web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = BackColor };
         web.CreationProperties = new CoreWebView2CreationProperties { UserDataFolder = Path.Combine(Log.DataDir, "WebView2") };

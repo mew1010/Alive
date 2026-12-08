@@ -201,7 +201,7 @@ class Sprites : IDisposable
 
 class PetWindow : Form
 {
-    readonly PetDef def;
+    PetDef def;
     readonly Pet pet;
     Sprites sprites;
     readonly Timer timer = new Timer();
@@ -244,6 +244,13 @@ class PetWindow : Form
         }
     }
     protected override bool ShowWithoutActivation { get { return true; } }
+
+    // Maskot değişince tanım güncellenir ve kareler yeniden üretilir
+    public void SetPet(PetDef nextDef, string coat, bool kitten, int size)
+    {
+        def = nextDef;
+        Configure(coat, kitten, size);
+    }
 
     // Cins, yaş ya da boy değişince kareler yeniden üretilir
     public void Configure(string coat, bool kitten, int size)

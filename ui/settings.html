@@ -9,7 +9,7 @@
   - Ana program (host/bin/Alive.exe) WebView2 içinde https://app.local/ui/settings.html olarak açar; app.local depo köküdür
   - Tarayıcıda tek başına açılınca sahte veriyle çalışır (npx http-server . → /ui/settings.html)
   - Ana programla iletiler (JSON metni):
-      gönderilen: hello / pref {key,v} (name, coat, kitten, size, activity, windows, interact, lang, autostart)
+      gönderilen: hello / pref {key,v} (pet, name, coat, kitten, size, activity, windows, interact, lang, autostart)
                   / reminders {list} (bütün liste, her değişiklikte) / whatsNewSeen / updateCheck / updateProgram
       alınan: init {pet,pets,name,coat,coats,kitten,size,activity,windows,interact,lang,langEff,autostart,isolated,version,whatsNew,welcome,days,pats,reminders,intervals}
               / bond {days,pats} / reminders {list} (balondaki cevaptan sonra; bir kezlik olan kapanmış olabilir)
@@ -64,44 +64,15 @@
   .stage::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 30px; background: rgba(12, 20, 32, .88); border-top: 1px solid rgba(255, 255, 255, .08); }
   .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
 
-  /* Maskot bölümü: sola dayalı, seçili hayvan net belli (yanına yeni hayvanlar eklenebilir) */
-  .mascot-head { font-size: 12.5px; font-weight: 650; color: var(--muted); margin: 0 0 6px 2px; }
-  .choices { display: flex; align-items: stretch; gap: 10px; }
-  .pet { display: flex; flex: 0 1 auto; min-width: 0; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 15px;
-    border: 1.5px solid var(--accent);
-    background: linear-gradient(135deg, rgba(255, 154, 60, .10), rgba(29, 49, 75, .78) 55%, var(--panel-2));
-    box-shadow: 0 0 0 1px rgba(255, 154, 60, .42), 0 6px 18px rgba(255, 154, 60, .14); }
-  .pet-avatar { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 12px;
-    background: radial-gradient(circle at 50% 68%, rgba(255, 154, 60, .18), rgba(10, 18, 30, .52) 72%);
-    border: 1px solid rgba(255, 154, 60, .28); }
-  .pet-avatar canvas { width: 52px; height: 52px; }
-  .pet-id { flex: 0 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 5px; }
-  .pet-title { font-size: 13.5px; font-weight: 700; line-height: 1.1; color: var(--accent); padding-left: 2px; }
-  @media (max-width: 900px) {
-    .layout { grid-template-columns: minmax(0, 1fr) 264px; }
-    .pet { gap: 8px; padding: 8px; }
-    .pet-avatar { width: 48px; height: 48px; border-radius: 11px; }
-    .pet-avatar canvas { width: 44px; height: 44px; }
-    .age { min-width: 52px; padding: 3px 6px 4px; }
-  }
-  .ages { flex: none; display: flex; gap: 4px; padding: 3px; border-radius: 12px;
-    background: rgba(10, 18, 30, .52); border: 1px solid rgba(255, 255, 255, .07); }
-  .ages:empty { display: none; }
-  .age { display: flex; flex-direction: column; align-items: center; min-width: 60px; padding: 3px 8px 4px; border-radius: 9px;
-    border: 1px solid transparent; background: transparent; color: var(--muted); font-size: 11.5px; font-weight: 500;
-    cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
-  .age:hover { background: rgba(255, 255, 255, .05); color: var(--text); }
-  .age canvas { width: 40px; height: 34px; }
-  .age[aria-pressed="true"] { border-color: rgba(255, 154, 60, .65); color: var(--accent); font-weight: 650;
-    background: linear-gradient(180deg, rgba(255, 154, 60, .20), rgba(255, 154, 60, .09));
-    box-shadow: 0 2px 10px rgba(255, 154, 60, .16); }
-  .choice { display: flex; align-items: center; gap: 10px; min-width: 140px; padding: 8px 12px 8px 8px; border-radius: 14px; border: 1px solid transparent;
-    background: var(--panel-2); cursor: pointer; text-align: left; transition: transform .15s, background .12s; }
-  .choice:hover { transform: translateY(-2px); }
-  .choice[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(255, 154, 60, .7), 0 8px 22px rgba(255, 154, 60, .22); }
-  .choice[aria-pressed="true"] b { color: var(--accent); }
-  .choice canvas { width: 56px; height: 56px; border-radius: 10px; background: rgba(0, 0, 0, .18); }
-  .choice span { display: block; color: var(--muted); font-size: 12px; }
+  /* Maskot seçimi: cins kartlarıyla aynı görünümde (Kedi, Köpek ve ileride yeni hayvanlar) */
+  .mascot-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+  .mascot-head { font-size: 14px; font-weight: 650; color: var(--text); margin: 0; }
+  .mascot-tools { display: flex; align-items: center; gap: 8px; }
+  .age-seg { padding: 2px; border-radius: 10px; }
+  .age-seg button { padding: 4px 10px; font-size: 12px; white-space: nowrap; }
+  .pet-list { display: flex; gap: 10px; flex-wrap: nowrap; overflow-x: auto; padding: 2px 2px 4px; }
+  .pet-card { flex: 0 0 132px; }
+  @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr) 264px; } }
 
   /* Dil seçimi (Flowers'taki gibi sağ panelde bayraklı) */
   .flag-row { display: flex; align-items: center; justify-content: space-between; gap: 9px; padding: 4px 0; }
@@ -252,20 +223,17 @@
   <section class="card main">
     <div class="stage"><canvas id="stage"></canvas></div>
     <div>
-      <h2 class="mascot-head" data-t="mascot"></h2>
-      <div class="choices" id="pets" role="group">
-        <div class="pet" id="pet" aria-current="true">
-          <div class="pet-avatar"><canvas id="petThumb"></canvas></div>
-          <div class="pet-id">
-            <b id="petKind" class="pet-title"></b>
-            <label class="name">
-              <input id="name" maxlength="24" autocomplete="off" spellcheck="false">
-              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 3.5l3 3L7 16H4v-3z"/><path d="M11.5 5.5l3 3"/></svg>
-            </label>
-          </div>
-          <div class="ages" id="ages" role="group"></div>
+      <div class="mascot-bar">
+        <h2 class="mascot-head" data-t="mascot"></h2>
+        <div class="mascot-tools">
+          <label class="name">
+            <input id="name" maxlength="24" autocomplete="off" spellcheck="false">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 3.5l3 3L7 16H4v-3z"/><path d="M11.5 5.5l3 3"/></svg>
+          </label>
+          <div class="seg age-seg" id="ages" role="group"></div>
         </div>
       </div>
+      <div class="pet-list" id="pets" role="group"></div>
     </div>
   </section>
 
@@ -490,9 +458,13 @@ function thumb(def, coat, kitten, w, h, cv = document.createElement('canvas')) {
 }
 function drawThumbs() {
   const def = defs[state.pet];
+  $('pets').querySelectorAll('button.pet-card').forEach(b => {
+    const d = defs[b.dataset.pet];
+    if (!d) return;
+    const isAct = d.id === state.pet;
+    thumb(d, isAct ? state.coat : d.coats[0], isAct ? state.kitten : false, 104, 60, b.querySelector('canvas'));
+  });
   if (!def) return;
-  thumb(def, state.coat, state.kitten, 52, 52, $('petThumb'));
-  $('ages').querySelectorAll('button.age').forEach(b => thumb(def, state.coat, b.dataset.k === '1', 40, 34, b.querySelector('canvas')));
   $('coats').querySelectorAll('button.coat').forEach(b => thumb(def, b.dataset.coat, state.kitten, 104, 60, b.querySelector('canvas')));
 }
 
@@ -509,16 +481,6 @@ $('coats').addEventListener('wheel', e => {
 addEventListener('resize', fadeCoats);
 
 /* ---------- Arayüz ---------- */
-function choice(on, title, sub, canvas, click) {
-  const b = document.createElement('button');
-  b.className = 'choice'; b.setAttribute('aria-pressed', on);
-  if (canvas) b.append(canvas);
-  const d = document.createElement('div');
-  d.append(Object.assign(document.createElement('b'), { textContent: title }), Object.assign(document.createElement('span'), { textContent: sub }));
-  b.append(d);
-  if (click) b.onclick = click; else { b.classList.add('soon'); b.disabled = true; }
-  return b;
-}
 function seg(id, values, key) {
   const el = $(id), sig = values.join(',');
   if (el.dataset.sig !== sig) {
@@ -538,12 +500,32 @@ function seg(id, values, key) {
 function render() {
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
   const def = defs[state.pet];
-  $('petKind').textContent = t('pet_' + state.pet);
-  const petSig = state.pet + ':' + state.pets.map(p => p.id).join(',') + ':' + lang;
+  let needThumbs = false;
+  const petSig = state.pets.map(p => p.id).join(',');
   if ($('pets').dataset.sig !== petSig) {
     $('pets').dataset.sig = petSig;
-    $('pets').replaceChildren($('pet'), ...state.pets.filter(p => p.id !== state.pet).map(p => choice(false, t('pet_' + p.id), '', defs[p.id] && thumb(defs[p.id], defs[p.id].coats[0], false, 56, 56), () => {})));
+    needThumbs = true;
+    $('pets').replaceChildren(...state.pets.map(p => {
+      const b = document.createElement('button');
+      b.className = 'coat pet-card'; b.dataset.pet = p.id;
+      const box = document.createElement('div'); box.className = 'thumb'; box.append(document.createElement('canvas'));
+      b.append(box, document.createElement('b'));
+      b.onclick = () => {
+        if (state.pet === p.id) return;
+        state.pet = p.id;
+        const d = defs[p.id];
+        if (d && !d.coats.includes(state.coat)) state.coat = d.coats[0];
+        send({ t: 'pref', key: 'pet', v: p.id });
+        render();
+      };
+      return b;
+    }));
   }
+  Array.from($('pets').children).forEach(b => {
+    const id = b.dataset.pet;
+    b.setAttribute('aria-pressed', id === state.pet);
+    b.querySelector('b').textContent = t('pet_' + id);
+  });
   $('name').placeholder = t('namePlaceholder');
   $('name').setAttribute('aria-label', t('name'));
   if (document.activeElement !== $('name')) $('name').value = state.name;
@@ -555,8 +537,7 @@ function render() {
     $('ages').dataset.sig = ageSig;
     $('ages').replaceChildren(...ageVals.map(k => {
       const b = document.createElement('button');
-      b.className = 'age'; b.dataset.k = k ? '1' : '0';
-      b.append(document.createElement('canvas'), document.createElement('span'));
+      b.dataset.k = k ? '1' : '0';
       b.onclick = () => { state.kitten = k; send({ t: 'pref', key: 'kitten', v: k ? 1 : 0 }); render(); };
       return b;
     }));
@@ -565,11 +546,10 @@ function render() {
     const k = b.dataset.k === '1';
     b.setAttribute('aria-pressed', k === state.kitten);
     b.title = t(k ? 'ageNote_kitten' : 'ageNote_adult');
-    b.querySelector('span').textContent = t(k ? 'age_kitten' : 'age_adult');
+    b.textContent = t(k ? 'age_kitten' : 'age_adult');
   });
   const coats = def ? def.coats : [];
   const coatSig = (def ? def.id : '') + ':' + coats.join(',');
-  let needThumbs = false;
   if ($('coats').dataset.sig !== coatSig) {
     $('coats').dataset.sig = coatSig;
     needThumbs = true;
@@ -581,7 +561,9 @@ function render() {
       b.onclick = () => { state.coat = c; send({ t: 'pref', key: 'coat', v: c }); render(); };
       return b;
     }));
-    $('coats').style.setProperty('--cols', Math.ceil(coats.length / 2));   // iki satır, soldan sağa yaygınlık sırası
+    const cols = coats.length <= 6 ? coats.length : Math.ceil(coats.length / 2);
+    $('coats').style.gridTemplateColumns = coats.length <= 6 ? `repeat(${cols}, minmax(124px, 148px))` : '';
+    $('coats').style.setProperty('--cols', cols);
   }
   Array.from($('coats').children).forEach(b => {
     const c = b.dataset.coat;
@@ -849,7 +831,7 @@ function onHost(m) {
 }
 
 if (host) { host.addEventListener('message', e => onHost(JSON.parse(e.data))); send({ t: 'hello' }); }
-else onHost({ t: 'init', pet: 'cat', pets: [{ id: 'cat', name: { tr: 'Kedi', en: 'Cat' } }], name: '', coat: 'mainecoon', kitten: false, size: 158, activity: 'playful',
+else onHost({ t: 'init', pet: 'cat', pets: [{ id: 'cat', name: 'Kedi' }, { id: 'dog', name: 'Köpek' }], name: '', coat: 'mainecoon', kitten: false, size: 158, activity: 'playful',
   windows: true, interact: true, lang: 'auto', langEff: navigator.language.startsWith('tr') ? 'tr' : 'en', autostart: true, days: 14, pats: 28, version: '0.0.0',
   reminders: [{ id: 'water', kind: 'water', on: true, every: 60, left: 60 }, { id: 'stand', kind: 'stand', on: true, every: 30, left: 30 }],
   whatsNew: new URLSearchParams(location.search).has('news') ? { tr: ['Örnek yenilik'], en: ['Sample news'] } : null });   // tarayıcıda sahte veri

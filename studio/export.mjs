@@ -110,56 +110,62 @@ const serializeCanvasFn = async canvas => {
   return { indexed: true, w, h, pal, trns, scan: btoa(bin), colorCount: ordered.length };
 };
 
+const targets = process.argv.slice(2).length ? process.argv.slice(2) : ['cat', 'dog'];
 const browser = await chromium.launch();
-async function makePage() {
-  const p = await browser.newPage();
-  await p.setContent('<!doctype html><meta charset="utf-8">');
-  await p.addScriptTag({ path: catJsPath });
-  return p;
+const workerCount = Math.min(4, Math.max(1, availableParallelism()));
+
+for (const petId of targets) {
+  const scriptPath = join(here, petId + '.js');
+  const petDir = join(root, 'pets', petId);
+  mkdirSync(petDir, { recursive: true });
+  async function makePage() {
+    const p = await browser.newPage();
+    await p.setContent('<!doctype html><meta charset="utf-8">');
+    await p.addScriptTag({ path: scriptPath });
+    return p;
+  }
+  const mainPage = await makePage();
+  const meta = await mainPage.evaluate(() => ({
+    coats: Object.keys(COATS),
+    pet: petJson(),
+  }));
+
+  const jobs = meta.coats.flatMap(coat => [false, true].map(kitten => ({ coat, kitten })));
+  const workers = [mainPage];
+  while (workers.length < workerCount) workers.push(await makePage());
+  let nextJob = 0;
+  let nonIndexedSheets = [];
+
+  await Promise.all(workers.map(async page => {
+    while (true) {
+      const idx = nextJob++;
+      if (idx >= jobs.length) break;
+      const { coat, kitten } = jobs[idx];
+      const name = coat + (kitten ? '-kitten' : '');
+      const res = await page.evaluate(async ({ coat, kitten, serializeSrc }) => {
+        const serialize = eval('(' + serializeSrc + ')');
+        return await serialize(buildSheet(coat, kitten));
+      }, { coat, kitten, serializeSrc: serializeCanvasFn.toString() });
+      if (!res.indexed) nonIndexedSheets.push(name);
+      writeFileSync(join(petDir, name + '.png'), toPngBuffer(res));
+    }
+  }));
+
+  const extras = await mainPage.evaluate(async ({ serializeSrc, withAppIcons }) => {
+    const serialize = eval('(' + serializeSrc + ')');
+    const thumbs = await serialize(buildThumbs());
+    const icons = await serialize(buildIconStrip(32));
+    const outIcons = withAppIcons ? Object.fromEntries([16, 20, 24, 32, 40, 48, 64, 256].map(s => [s, drawIcon(s).toDataURL()])) : {};
+    return { thumbs, icons, outIcons };
+  }, { serializeSrc: serializeCanvasFn.toString(), withAppIcons: petId === 'cat' });
+
+  await Promise.all(workers.map(p => p.close()));
+  writeFileSync(join(petDir, 'thumbs.png'), toPngBuffer(extras.thumbs));
+  writeFileSync(join(petDir, 'icons.png'), toPngBuffer(extras.icons));
+  writeFileSync(join(petDir, 'pet.json'), JSON.stringify(meta.pet, null, 2) + '\n');
+  for (const [s, u] of Object.entries(extras.outIcons)) writeFileSync(join(outDir, `icon-${s}.png`), Buffer.from(u.split(',')[1], 'base64'));
+  if (nonIndexedSheets.length) console.warn(petId + ' 256 renk üstü sayfalar:', nonIndexedSheets.join(', '));
+  console.log('pets/' + petId + ' yazıldı');
 }
 
-const mainPage = await makePage();
-const meta = await mainPage.evaluate(() => ({
-  coats: Object.keys(COATS),
-  pet: petJson(),
-}));
-
-const jobs = meta.coats.flatMap(coat => [false, true].map(kitten => ({ coat, kitten })));
-const workerCount = Math.min(4, Math.max(1, availableParallelism()));
-const workers = [mainPage];
-while (workers.length < workerCount) workers.push(await makePage());
-let nextJob = 0;
-let nonIndexedSheets = [];
-
-await Promise.all(workers.map(async page => {
-  while (true) {
-    const idx = nextJob++;
-    if (idx >= jobs.length) break;
-    const { coat, kitten } = jobs[idx];
-    const name = coat + (kitten ? '-kitten' : '');
-    const res = await page.evaluate(async ({ coat, kitten, serializeSrc }) => {
-      const serialize = eval('(' + serializeSrc + ')');
-      return await serialize(buildSheet(coat, kitten));
-    }, { coat, kitten, serializeSrc: serializeCanvasFn.toString() });
-    if (!res.indexed) nonIndexedSheets.push(name);
-    writeFileSync(join(catDir, name + '.png'), toPngBuffer(res));
-  }
-}));
-
-const extras = await mainPage.evaluate(async ({ serializeSrc }) => {
-  const serialize = eval('(' + serializeSrc + ')');
-  const thumbs = await serialize(buildThumbs());
-  const icons = await serialize(buildIconStrip(32));
-  const outIcons = Object.fromEntries([16, 20, 24, 32, 40, 48, 64, 256].map(s => [s, drawIcon(s).toDataURL()]));
-  return { thumbs, icons, outIcons };
-}, { serializeSrc: serializeCanvasFn.toString() });
-
-await Promise.all(workers.map(p => p.close()));
 await browser.close();
-
-writeFileSync(join(catDir, 'thumbs.png'), toPngBuffer(extras.thumbs));
-writeFileSync(join(catDir, 'icons.png'), toPngBuffer(extras.icons));
-writeFileSync(join(catDir, 'pet.json'), JSON.stringify(meta.pet, null, 2) + '\n');
-for (const [s, u] of Object.entries(extras.outIcons)) writeFileSync(join(outDir, `icon-${s}.png`), Buffer.from(u.split(',')[1], 'base64'));
-if (nonIndexedSheets.length) console.warn('256 renk üstü sayfalar:', nonIndexedSheets.join(', '));
-console.log('pets/cat ve studio/out yazıldı');

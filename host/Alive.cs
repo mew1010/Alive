@@ -287,7 +287,8 @@ class HostContext : ApplicationContext
     const string RepoUrl = "https://github.com/mew1010/Alive";
 
     readonly string root;
-    readonly PetDef def;
+    readonly List<PetDef> pets = new List<PetDef>();
+    PetDef def;
     readonly PetWindow petWin;
     readonly NotifyIcon tray;
     readonly ContextMenuStrip menu;
@@ -325,7 +326,23 @@ class HostContext : ApplicationContext
         Log.Write("Başladı, klasör: " + root + ", sürüm " + CurrentVersion());
         Settings.Load();
         I18n.Load(root, Settings.Lang);
-        def = PetDef.Load(Path.Combine(Path.Combine(root, "pets"), Settings.Pet));
+        string petsDir = Path.Combine(root, "pets");
+        var petOrder = new List<string> { "cat", "dog" };
+        if (Directory.Exists(petsDir))
+            foreach (string d in Directory.GetDirectories(petsDir))
+            {
+                string id = Path.GetFileName(d);
+                if (!petOrder.Contains(id) && File.Exists(Path.Combine(d, "pet.json"))) petOrder.Add(id);
+            }
+        foreach (string id in petOrder)
+        {
+            string d = Path.Combine(petsDir, id);
+            if (File.Exists(Path.Combine(d, "pet.json"))) pets.Add(PetDef.Load(d));
+        }
+        foreach (PetDef p in pets) if (p.Id == Settings.Pet) def = p;
+        if (def == null) def = pets[0];
+        Settings.Pet = def.Id;
+        if (!def.Coats.Contains(Settings.Coat)) Settings.Coat = def.Coats[0];
         exitEvent = new EventWaitHandle(false, EventResetMode.AutoReset, Program.ExitEventName);
         settingsEvent = new EventWaitHandle(false, EventResetMode.AutoReset, Program.SettingsEventName);
 
@@ -455,7 +472,9 @@ class HostContext : ApplicationContext
         {
             case "hello":
                 lastRemLeft = "";
-                Post("t", "init", "pet", def.Id, "pets", new[] { Json.Obj("id", def.Id, "name", def.Name) }, "name", Settings.Name,
+                var petList = new List<object>();
+                foreach (PetDef p in pets) petList.Add(Json.Obj("id", p.Id, "name", p.Name));
+                Post("t", "init", "pet", def.Id, "pets", petList, "name", Settings.Name,
                     "coat", def.Coats.Contains(Settings.Coat) ? Settings.Coat : def.Coats[0], "coats", def.Coats, "kitten", Settings.Kitten,
                     "size", Settings.Size, "activity", Settings.Activity, "windows", Settings.Windows, "interact", Settings.Interact,
                     "lang", Settings.Lang, "langEff", I18n.Code, "autostart", IsAutoStart(), "isolated", InstallProfile.Isolated,
@@ -486,6 +505,20 @@ class HostContext : ApplicationContext
     void SetPref(string key, object v)
     {
         if (key == "autostart") { SetAutoStart(Equals(v, 1)); return; }   // Windows kaydıdır, settings.json'a yazılmaz
+        if (key == "pet" && v is string)
+        {
+            PetDef next = null;
+            foreach (PetDef p in pets) if (p.Id == (string)v) { next = p; break; }
+            if (next == null) return;
+            def = next;
+            Settings.Pet = def.Id;
+            if (!def.Coats.Contains(Settings.Coat)) Settings.Coat = def.Coats[0];
+            petWin.SetPet(def, Settings.Coat, Settings.Kitten, Settings.Size);
+            ApplyBreedIcon();
+            Log.Write("Tercih: pet = " + def.Id);
+            SaveSoon();
+            return;
+        }
         if (key == "coat" && def.Coats.Contains(v as string)) Settings.Coat = (string)v;
         else if (key == "name" && v is string) { Settings.Name = Settings.CleanName((string)v); ApplyTexts(); }
         else if (key == "kitten" && v is int) Settings.Kitten = (int)v == 1;
