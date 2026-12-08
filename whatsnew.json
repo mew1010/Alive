@@ -272,5 +272,24 @@
     "en": [
       "While updating, the settings window shows a progress bar and percentage"
     ]
+  },
+  "0.14.0": {
+    "major": true,
+    "tr": [
+      "Tepsi ve pencere simgesi artık seçili kedi cinsine göre değişiyor",
+      "Kedi yerdeyken hafif nefes alıp ara sıra kulağını seğirtiyor, ayaklarının altında ince bir temas gölgesi var; tutulunca şaşkın, tıslarken dik gözlü ve sivri dişli",
+      "Boşta ve koyu temada çizim iyileştirmeleri: koyu cinsler koyu görev çubuğunda kaybolmuyor, çizikler kısa bir hareketle çiziliyor, hatırlatma balonu yumuşak beliriyor",
+      "Ayarlar penceresinde önizleme sahnesine tıklayınca kedi mırlıyor ve iz bırakıyor; cins şeridi fare tekerleğiyle yana kayıyor",
+      "Hatırlatmalar sekmesinde kendi hatırlatmalarının üstüne tıklayarak düzenleyebilir, aralıklı olanlarda kalan dakikayı görebilirsin",
+      "Gereksiz ekran çizimleri ve bellek kullanımı azaltıldı; sprite dosyaları kayıpsız sıkıştırıldığı için indirmeler ve ayar penceresi daha hızlı"
+    ],
+    "en": [
+      "The tray and window icon now match your selected cat breed",
+      "Idle breathing and ear twitches, a subtle ground contact shadow, a startled look when held, and slit pupils with fangs when hissing",
+      "Visual polish: dark breeds stand out on dark taskbars, claw scratches animate in, and reminder bubbles fade in smoothly",
+      "Click the preview stage in Settings to make the cat purr and leave marks; scroll the breed strip horizontally with the mouse wheel",
+      "Click your own reminders to edit them and see the time remaining on interval reminders",
+      "Reduced idle redraws and memory usage; lossless compressed sprite sheets make updates and Settings faster"
+    ]
   }
 }

@@ -117,6 +117,13 @@
     "remEveryNote": "while you're at the computer",
     "remCancel": "Cancel",
     "remSave": "Add",
+    "remEdit": "Edit reminder",
+    "remUpdate": "Save",
+    "remLimit": "Up to 20 reminders",
+    "remLeftSoon": "soon",
+    "remLeftMin": "{n} min left",
+    "remLeftHour": "{n}h left",
+    "remLeftHourMin": "{n}h {m}m left",
     "remDelete": "Delete",
     "everyMin": "every {n} min",
     "everyHour": "every {n} h"

@@ -1,5 +1,5 @@
 // Hatırlatma balonu: kedinin başının üstünde kısa bir yazı ve iki düğme (Tamam, 10 dk sonra). Kediyle birlikte gider.
-// Piksel düzeyinde saydam (yumuşak köşe ve gölge), odak çalmaz, her zaman üstte.
+// Piksel düzeyinde saydam (yumuşak köşe ve gölge), odak çalmaz, her zaman üstte; HBITMAP önbellekli ve yumuşak açılışlı.
 
 using System;
 using System.Drawing;
@@ -10,6 +10,7 @@ using System.Windows.Forms;
 
 class BubbleWindow : Form
 {
+    const double FadeSecs = 0.15;
     public Action<bool> Answer;                         // true: Tamam, false: 10 dk sonra
     readonly string text, ok, later;
     readonly float k;                                   // fiziksel px / mantıksal px
@@ -19,6 +20,9 @@ class BubbleWindow : Form
     readonly Font font, buttonFont, okFont;
     Point at = new Point(int.MinValue, 0);
     int tailX = -1, hover = -1;                         // kuyruğun ucu (pencere içinde), üstünde durulan düğme (0 Tamam, 1 sonra)
+    IntPtr hbmp;
+    DateTime shownAt = DateTime.MinValue;
+    byte alpha;
 
     public BubbleWindow(string text, string ok, string later)
     {
@@ -63,6 +67,13 @@ class BubbleWindow : Form
     }
     protected override bool ShowWithoutActivation { get { return true; } }
 
+    public void ResetFade() { shownAt = DateTime.MinValue; alpha = 0; }
+
+    public void RaiseTopmost()
+    {
+        if (Visible) Native.SetWindowPos(Handle, Native.HWND_TOPMOST, 0, 0, 0, 0, Native.SWP_NOMOVE | Native.SWP_NOSIZE | Native.SWP_NOACTIVATE);
+    }
+
     // Kuyruğun ucu (x, y) kedinin başının üstüne gelir; balon ekrandan taşmaz
     public void Place(double x, double y, Rectangle screen)
     {
@@ -70,29 +81,34 @@ class BubbleWindow : Form
         left = Math.Max(screen.Left, Math.Min(screen.Right - w, left));
         top = Math.Max(screen.Top, top);
         int tail = Math.Max((int)body.Left + (int)(18 * k), Math.Min((int)body.Right - (int)(18 * k), (int)Math.Round(x) - left));
-        if (Visible && left == at.X && top == at.Y && tail == tailX) return;
-        at = new Point(left, top); tailX = tail;
+        bool first = !Visible || shownAt == DateTime.MinValue;
+        if (first) shownAt = DateTime.Now;
+        byte a = (byte)Math.Min(255, (int)((DateTime.Now - shownAt).TotalSeconds / FadeSecs * 255));
+        if (Visible && left == at.X && top == at.Y && tail == tailX && a == alpha) return;
+        if (tail != tailX) InvalidateBmp();
+        at = new Point(left, top); tailX = tail; alpha = a;
         if (!Visible) Show();
-        Render();
+        Blit();
     }
 
-    void Render()
+    void InvalidateBmp()
     {
-        using (Bitmap bmp = Picture())
-        {
-            IntPtr hb = bmp.GetHbitmap(Color.FromArgb(0));
-            var dst = new Native.POINT(at.X, at.Y);
-            var size = new Native.SIZE(w, h);
-            var src = new Native.POINT(0, 0);
-            var blend = new Native.BLENDFUNCTION { Op = 0, Flags = 0, Alpha = 255, Format = 1 /* AC_SRC_ALPHA */ };
-            IntPtr screen = Native.GetDC(IntPtr.Zero), mem = Native.CreateCompatibleDC(screen);
-            IntPtr old = Native.SelectObject(mem, hb);
-            Native.UpdateLayeredWindow(Handle, screen, ref dst, ref size, mem, ref src, 0, ref blend, 2 /* ULW_ALPHA */);
-            Native.SelectObject(mem, old);
-            Native.DeleteDC(mem);
-            Native.ReleaseDC(IntPtr.Zero, screen);
-            Native.DeleteObject(hb);
-        }
+        if (hbmp != IntPtr.Zero) { Native.DeleteObject(hbmp); hbmp = IntPtr.Zero; }
+    }
+
+    void Blit()
+    {
+        if (hbmp == IntPtr.Zero) using (Bitmap bmp = Picture()) hbmp = bmp.GetHbitmap(Color.FromArgb(0));
+        var dst = new Native.POINT(at.X, at.Y);
+        var size = new Native.SIZE(w, h);
+        var src = new Native.POINT(0, 0);
+        var blend = new Native.BLENDFUNCTION { Op = 0, Flags = 0, Alpha = alpha, Format = 1 /* AC_SRC_ALPHA */ };
+        IntPtr screen = Native.GetDC(IntPtr.Zero), mem = Native.CreateCompatibleDC(screen);
+        IntPtr old = Native.SelectObject(mem, hbmp);
+        Native.UpdateLayeredWindow(Handle, screen, ref dst, ref size, mem, ref src, 0, ref blend, 2 /* ULW_ALPHA */);
+        Native.SelectObject(mem, old);
+        Native.DeleteDC(mem);
+        Native.ReleaseDC(IntPtr.Zero, screen);
     }
 
     Bitmap Picture()
@@ -160,13 +176,13 @@ class BubbleWindow : Form
         base.OnMouseMove(e);
         int over = HitButton(e.Location);
         Cursor = over >= 0 ? Cursors.Hand : Cursors.Default;
-        if (over != hover) { hover = over; Render(); }
+        if (over != hover) { hover = over; InvalidateBmp(); if (Visible) Blit(); }
     }
 
     protected override void OnMouseLeave(EventArgs e)
     {
         base.OnMouseLeave(e);
-        if (hover != -1) { hover = -1; Render(); }
+        if (hover != -1) { hover = -1; InvalidateBmp(); if (Visible) Blit(); }
     }
 
     protected override void OnMouseUp(MouseEventArgs e)
@@ -184,7 +200,7 @@ class BubbleWindow : Form
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) { font.Dispose(); buttonFont.Dispose(); okFont.Dispose(); }
+        if (disposing) { InvalidateBmp(); font.Dispose(); buttonFont.Dispose(); okFont.Dispose(); }
         base.Dispose(disposing);
     }
 }

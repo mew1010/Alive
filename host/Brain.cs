@@ -17,9 +17,10 @@ class AnimInfo
 // Üstünde yürünebilen yatay kenar: bir pencerenin görünen üst kenarı. Id pencereyi tanır (0 = görev çubuğu)
 class Ledge
 {
-    public double X1, X2, Y;
+    public double X1, X2, Y, Anchor;
     public long Id;
-    public Ledge(long id, double x1, double x2, double y) { Id = id; X1 = x1; X2 = x2; Y = y; }
+    public Ledge(long id, double x1, double x2, double y) : this(id, x1, x2, y, x1) { }
+    public Ledge(long id, double x1, double x2, double y, double anchor) { Id = id; X1 = x1; X2 = x2; Y = y; Anchor = anchor; }
 }
 
 // Çalışma alanı: alt kenar görev çubuğunun üstü (zemin), yanlar ve üst kenar sınır; Ledges pencere üstleri
@@ -111,10 +112,15 @@ class Pet
         Y += (b.AnchorY - a.AnchorY) * S;
     }
 
-    // Kenar listesinde x'i taşıyan, y'ye yakın kenar
-    static Ledge Find(World w, long id, double x)
+    // Kenar listesinde x'i (pencere kayması sonrası) taşıyan kenar
+    static Ledge Find(World w, long id, double x, double oldAnchor)
     {
-        foreach (Ledge l in w.Ledges) if (l.Id == id && x >= l.X1 && x <= l.X2) return l;
+        foreach (Ledge l in w.Ledges)
+        {
+            if (l.Id != id) continue;
+            double nx = x + (l.Anchor - oldAnchor);
+            if (nx >= l.X1 && nx <= l.X2) return l;
+        }
         return null;
     }
 
@@ -268,9 +274,9 @@ class Pet
         double x1 = w.Left + hw, x2 = w.Right - hw, y = w.Floor;
         if (On != 0)
         {
-            Ledge l = Find(w, On, X);
+            Ledge l = Find(w, On, X, onX1);
             if (l == null || !CanUseWindows) { Drop(); return; }   // pencere kapandı, küçüldü ya da örtüldü
-            X += l.X1 - onX1; onX1 = l.X1;              // pencere sürüklenirse kedi de gider
+            X += l.Anchor - onX1; onX1 = l.Anchor;      // pencere sürüklenirse kedi de gider
             y = l.Y; x1 = Math.Max(x1, l.X1); x2 = Math.Min(x2, l.X2);
         }
         if (Y < y - 2 && On == 0) { Drop(); return; }   // görev çubuğu alçaldı
@@ -438,7 +444,7 @@ class Pet
         if (Vy < 0) return;
         if (CanUseWindows)
             foreach (Ledge l in w.Ledges)
-                if (prevY <= l.Y && Y >= l.Y && X >= l.X1 + hw * 0.5 && X <= l.X2 - hw * 0.5) { Settle(l.Id, l.Y, l.X1); return; }
+                if (prevY <= l.Y && Y >= l.Y && X >= l.X1 + hw * 0.5 && X <= l.X2 - hw * 0.5) { Settle(l.Id, l.Y, l.Anchor); return; }
         if (Y >= w.Floor) Settle(0, w.Floor, 0);
     }
 
@@ -568,7 +574,7 @@ class Pet
 
     public void SetSleep(bool on)
     {
-        if (on) { if (OnGround) { forcedSleep = true; Enter(PetState.Sleep, double.MaxValue); } }
+        if (on) { if (OnGround && !waiting) { forcedSleep = true; Enter(PetState.Sleep, double.MaxValue); } }
         else if (State == PetState.Sleep) { forcedSleep = false; Start(PetState.Stretch); }
     }
 }

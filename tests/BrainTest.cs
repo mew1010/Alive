@@ -116,6 +116,26 @@ static class BrainTest
         var back = new Reminders(now);
         back.Apply(saved.ToArray(), now);
         Check(back.List.Count == 3 && back.Find("e1").Every == 120 && !back.Find("water").On, "kayıttan aynen geri gelir");
+
+        // kalan dakika haritası (LeftMap) ve Data(false, now) içindeki left alanı
+        now = t0;
+        rs = new Reminders(now);
+        rs.Apply(new object[] {
+            Item("id", "water", "kind", "water", "on", true, "every", 60),
+            Item("id", "stand", "kind", "stand", "on", true, "every", 30),
+            Item("id", "at1", "kind", "custom", "text", "Saatli", "every", 0, "at", 900, "repeat", "daily", "on", true),
+        }, now);
+        var lm0 = rs.LeftMap(now);
+        Check(lm0["water"] == 60 && lm0["stand"] == 30 && !lm0.ContainsKey("at1"), "başlangıç kalan dakikaları");
+        Check(Tick(rs, ref now, 10 * 60, 0) == null, "10 dk içinde söylemez");
+        var lm1 = rs.LeftMap(now);
+        Check(lm1["water"] == 50 && lm1["stand"] == 20, "10 dk geçince kalan azalır");
+        rs.Later(rs.Find("stand"), now);
+        rs.Find("water").On = false;
+        var lm2 = rs.LeftMap(now);
+        Check(lm2["stand"] == 10 && lm2["water"] == -1, "ertelenen ve kapalı kalan dakikaları");
+        var uiData = rs.Data(false, now);
+        Check((int)uiData[1]["left"] == 10 && !uiData[2].ContainsKey("left"), "Data(false, now) yalnız aralıklıya left koyar");
     }
 
     static int Main()
@@ -342,21 +362,56 @@ static class BrainTest
         Run(r, wr, 2);
         Check(r.Y == wr.Floor, "görev çubuğuna iner");
 
+        // hızlı pencere sürükleme: tek adımda 400 px kayınca kedi düşmeden gider
+        var wf = new World(0, 0, 1920, 1032);
+        wf.Ledges.Add(new Ledge(11, 200, 600, 600, 200));
+        var fp = new Pet(Anims(), 7);
+        fp.Call(250, wf);
+        for (int i = 0; i < 60 && fp.On != 11; i++) fp.Update(1 / 30.0, wf);
+        Check(fp.On == 11, "hızlı sürükleme öncesi kenara konar");
+        fp.SetSleep(true);
+        double fBefore = fp.X;
+        wf.Ledges[0] = new Ledge(11, 600, 1000, 600, 600);
+        fp.Update(1 / 30.0, wf);
+        Check(fp.On == 11 && fp.State != PetState.Fall && Math.Abs(fp.X - fBefore - 400) < 0.01, "hızlı sürüklenen pencereden düşmez");
+
+        // kısmi pencere örtülmesi: Anchor sabitken X1 artınca açık kısımdaki kedi sabit kalır, örtülen düşer
+        var wo = new World(0, 0, 1920, 1032);
+        wo.Ledges.Add(new Ledge(12, 200, 700, 600, 200));
+        var pClear = new Pet(Anims(), 8);
+        pClear.Call(550, wo);
+        for (int i = 0; i < 60 && pClear.On != 12; i++) pClear.Update(1 / 30.0, wo);
+        pClear.SetSleep(true);
+        double clearX = pClear.X;
+        var pCov = new Pet(Anims(), 9);
+        pCov.Call(250, wo);
+        for (int i = 0; i < 60 && pCov.On != 12; i++) pCov.Update(1 / 30.0, wo);
+        pCov.SetSleep(true);
+        wo.Ledges[0] = new Ledge(12, 350, 700, 600, 200);
+        pClear.Update(1 / 30.0, wo);
+        pCov.Update(1 / 30.0, wo);
+        Check(pClear.On == 12 && Math.Abs(pClear.X - clearX) < 0.01, "örtülmeyen kısımdaki kedi ışınlanmaz");
+        Check(pCov.State == PetState.Fall, "örtülen kısımdaki kedi düşer");
+
         // pencere kenarının örtülen kısmı çıkarılır
         var vis = Desktop.Visible(100, 900, 300, new List<System.Drawing.Rectangle> { System.Drawing.Rectangle.FromLTRB(400, 200, 600, 500), System.Drawing.Rectangle.FromLTRB(0, 310, 2000, 600) });
         Check(vis.Count == 2 && vis[0][1] == 400 && vis[1][0] == 600, "örtülen kenar parçalanır");
 
-
-        // hatırlatma balonu açıkken oturup bekler, kapanınca kendi işine döner
+        // hatırlatma balonu açıkken oturup bekler, kapanınca kendi işine döner; balon açıkken SetSleep kilitlenmez
         var wp = new Pet(Anims(), 9);
         wp.Call(900, w);
         Run(wp, w, 3);
         wp.Wait(true);
+        wp.SetSleep(true);
+        Check(wp.State != PetState.Sleep, "balon açıkken uyutma kilitlenmez");
         Run(wp, w, 60);
         Check(wp.State == PetState.Sit && wp.Y == w.Floor, "balon açıkken oturur");
         wp.Wait(false);
         Run(wp, w, 4);
         Check(wp.State != PetState.Sit || wp.Dur < 100, "balon kapanınca oturmayı bırakır");
+        bool reactsAfter = false;
+        for (int i = 0; i < 30 * 60 && !reactsAfter; i++) { wp.See(wp.X + 120, wp.Y - 80, 1 / 30.0); wp.Update(1 / 30.0, w); reactsAfter = wp.State == PetState.Watch; }
+        Check(reactsAfter, "balon kapanınca imlece yeniden tepki verir");
 
         Reminders();
         Console.WriteLine(fails == 0 ? "Tüm testler geçti" : fails + " test başarısız");

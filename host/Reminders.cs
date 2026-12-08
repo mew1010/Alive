@@ -66,8 +66,25 @@ class Reminders
     // "10 dk sonra"
     public void Later(Reminder r, DateTime now) { r.Snooze = now.AddSeconds(SnoozeSecs); r.Armed = now; }
 
+    // Aralıklı hatırlatmada kalan tam dakika; kapalıysa ya da saatliyse -1
+    public int LeftMinutes(Reminder r, DateTime now)
+    {
+        if (!r.On || r.Every <= 0) return -1;
+        double secs = r.Snooze != DateTime.MinValue ? (r.Snooze - now).TotalSeconds : r.Every * 60 - r.Elapsed;
+        return secs <= 0 ? 0 : (int)Math.Ceiling(secs / 60.0);
+    }
+
+    public Dictionary<string, int> LeftMap(DateTime now)
+    {
+        var d = new Dictionary<string, int>();
+        foreach (Reminder r in List) if (r.Every > 0) d[r.Id] = LeftMinutes(r, now);
+        return d;
+    }
+
     // Ayar sayfasına (file: false) ya da settings.json'a (true)
-    public List<Dictionary<string, object>> Data(bool file)
+    public List<Dictionary<string, object>> Data(bool file) { return Data(file, DateTime.Now); }
+
+    public List<Dictionary<string, object>> Data(bool file, DateTime now)
     {
         var list = new List<Dictionary<string, object>>();
         foreach (Reminder r in List)
@@ -75,6 +92,7 @@ class Reminders
             var d = new Dictionary<string, object>();
             d["id"] = r.Id; d["kind"] = r.Kind; d["on"] = r.On; d["every"] = r.Every;
             if (r.Kind == "custom") { d["text"] = r.Text; d["at"] = r.At; d["repeat"] = r.Repeat; }
+            if (!file && r.Every > 0) d["left"] = LeftMinutes(r, now);
             if (file) d["armed"] = r.Armed.ToString("o", CultureInfo.InvariantCulture);
             list.Add(d);
         }

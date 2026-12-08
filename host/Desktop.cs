@@ -30,7 +30,7 @@ static class Desktop
             // üstünde kediye yer olan kenar: büyütülmüş pencerenin üstü sayılmaz
             if (rect.Top > area.Top + headroom && rect.Top < area.Bottom - 20)
                 foreach (var seg in Visible(rect.Left, rect.Right, rect.Top, above))
-                    if (seg[1] - seg[0] >= minWidth) ledges.Add(new Ledge(h.ToInt64(), seg[0], seg[1], rect.Top));
+                    if (seg[1] - seg[0] >= minWidth) ledges.Add(new Ledge(h.ToInt64(), seg[0], seg[1], rect.Top, rect.Left));
             above.Add(rect);
             return true;
         }, IntPtr.Zero);

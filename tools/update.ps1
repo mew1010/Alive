@@ -1,4 +1,4 @@
-﻿# Alive'ı GitHub'daki son sürüme getirir; program dosyaları değiştiyse yeniden derler.
+# Alive'ı GitHub'daki son sürüme getirir; program dosyaları değiştiyse yeniden derler.
 #   powershell -ExecutionPolicy Bypass -File tools\update.ps1            güncelle ve programı aç
 #   -Silent  programın tepsi menüsündeki "Güncelle" kullanır: sonda bekleme ve soru yok
 param([switch]$Silent)
@@ -7,7 +7,7 @@ $root = Split-Path $PSScriptRoot -Parent
 $bin = Join-Path $root 'host\bin'
 $exe = Join-Path $bin 'Alive.exe'
 
-$logDir = Join-Path $env:LOCALAPPDATA 'Alive'
+$logDir = if ($env:ALIVE_PROFILE_DIR) { [IO.Path]::GetFullPath($env:ALIVE_PROFILE_DIR) } else { Join-Path $env:LOCALAPPDATA 'Alive' }
 New-Item -ItemType Directory -Force $logDir | Out-Null
 function Write-Step($text) {
     Write-Host $text

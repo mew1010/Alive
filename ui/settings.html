@@ -13,9 +13,10 @@
                   / reminders {list} (bütün liste, her değişiklikte) / whatsNewSeen / updateCheck / updateProgram
       alınan: init {pet,pets,name,coat,coats,kitten,size,activity,windows,interact,lang,langEff,autostart,isolated,version,whatsNew,welcome,reminders,intervals}
               / reminders {list} (balondaki cevaptan sonra; bir kezlik olan kapanmış olabilir)
+              / remLeft {map} (aralıklı hatırlatmalarda id: kalan dk, -1 = kapalı)
               / lang {eff} / autostart {v} / updateState {version,status,error,percent} (checking / available / installing / latest / error; percent: installing iken 0-100)
               / stats {cpu,ram,gpu} (2 saniyede bir, yalnız Alive.exe; cpu ve gpu yüzde, ram MB, -1 = alınamadı)
-      hatırlatma: {id, kind (water, stand, custom), on, every (dk; 0 ise belli saatte)}; custom ayrıca {text, at (gece yarısından beri dk), repeat (once, daily, weekdays)}
+      hatırlatma: {id, kind (water, stand, custom), on, every (dk; 0 ise belli saatte)}; aralıklı olanda isteğe bağlı left (kalan dk); custom ayrıca {text, at (gece yarısından beri dk), repeat (once, daily, weekdays)}
       whatsNew: güncellemeden sonra {dil: [madde]} (yoksa null); welcome: ilk kurulum. Pencere kapanınca whatsNewSeen gönderilir
 -->
 <style>
@@ -58,7 +59,7 @@
   .note { color: var(--muted); font-size: 12px; }
 
   /* Önizleme: masaüstü ve görev çubuğu */
-  .stage { position: relative; flex: 1; min-height: 150px; border-radius: 14px; overflow: hidden;
+  .stage { position: relative; flex: 1; min-height: 150px; border-radius: 14px; overflow: hidden; cursor: pointer;
     background: linear-gradient(160deg, #2e5f8a, #1b3550 70%); }
   .stage::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 30px; background: rgba(12, 20, 32, .88); border-top: 1px solid rgba(255, 255, 255, .08); }
   .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
@@ -171,19 +172,23 @@
   .rem .ic { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--panel-2); color: var(--accent); }
   .rem .ic svg { width: 17px; height: 17px; }
   .rem .tx { flex: 1; min-width: 0; }
+  .rem .tx.edit { cursor: pointer; }
+  .rem .tx.edit:hover b { color: var(--accent); }
   .rem .tx b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rem .tx b.own { display: block; }
   .rem .tx b:not(.own) { margin-right: 6px; }
   .rem .tx small { display: block; color: var(--muted); font-size: 11.5px; }
+  .rem .tx small:empty { display: none; }
   .rem select { font: inherit; font-size: 12px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 2px 4px; cursor: pointer; }
   .rem .switch-row { padding: 0; }
   .rem .x { flex: none; width: 22px; height: 22px; border: 0; border-radius: 50%; background: transparent; color: var(--faint); cursor: pointer; font-size: 15px; line-height: 1; }
   .rem .x:hover { background: var(--accent-soft); color: var(--text); }
   .rem.off .tx, .rem.off .ic { opacity: .5; }
-  .own-list { max-height: 84px; overflow-y: auto; }   /* ikiden fazlası kayar */
+  .own-list { max-height: 136px; overflow-y: auto; }   /* taşarsa kayar */
   .sub { margin: 6px 0 1px; color: var(--muted); font-size: 12px; font-weight: 600; }
   .add { width: 100%; margin-top: 6px; padding: 6px; border-radius: 10px; border: 1.5px dashed var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; cursor: pointer; }
-  .add:hover { background: rgba(255, 154, 60, .2); }
+  .add:hover:not(:disabled) { background: rgba(255, 154, 60, .2); }
+  .add:disabled { opacity: .45; cursor: not-allowed; }
   .remnote { margin-top: 5px; color: var(--faint); font-size: 11.5px; line-height: 1.4; cursor: help; }
   .rem-pop { width: 380px; text-align: left; }
   .rem-pop label.f { display: block; margin: 14px 0 6px; color: var(--muted); font-size: 12px; font-weight: 600; }
@@ -241,8 +246,8 @@
   <aside class="card side">
     <div class="tabs" role="tablist"><button role="tab" id="tabSet" data-t="tabSettings"></button><button role="tab" id="tabRem"><span data-t="tabReminders"></span><span class="count" id="remCount"></span></button></div>
     <div id="paneRem" role="tabpanel" hidden>
-      <div class="rem" id="rem_water"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c3 4 6 7.2 6 10.5a6 6 0 0 1-12 0c0-3.3 3-6.5 6-10.5z"/></svg></span><span class="tx"><b data-t="remWater"></b><select></select></span><label class="switch-row"><input type="checkbox"><span class="switch"></span></label></div>
-      <div class="rem" id="rem_stand"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="4.5" r="2"/><path d="M12 7.5v7M8 10l4-2 4 2M12 14.5l-3 6M12 14.5l3 6"/></svg></span><span class="tx"><b data-t="remStand"></b><select></select></span><label class="switch-row"><input type="checkbox"><span class="switch"></span></label></div>
+      <div class="rem" id="rem_water"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c3 4 6 7.2 6 10.5a6 6 0 0 1-12 0c0-3.3 3-6.5 6-10.5z"/></svg></span><span class="tx"><b data-t="remWater"></b><select></select><small></small></span><label class="switch-row"><input type="checkbox"><span class="switch"></span></label></div>
+      <div class="rem" id="rem_stand"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="4.5" r="2"/><path d="M12 7.5v7M8 10l4-2 4 2M12 14.5l-3 6M12 14.5l3 6"/></svg></span><span class="tx"><b data-t="remStand"></b><select></select><small></small></span><label class="switch-row"><input type="checkbox"><span class="switch"></span></label></div>
       <p class="sub" data-t="remOwn"></p>
       <div class="own-list" id="ownList"></div>
       <button class="add" id="remAdd" data-t="remAdd"></button>
@@ -319,18 +324,26 @@ async function setLang(code) {
 }
 const petName = () => state.name.trim() || t('petFallback');
 
-/* ---------- Sprite sayfaları: pets/<id>/pet.json ---------- */
+/* ---------- Sprite sayfaları: pets/<id>/pet.json ve küçük resim şeridi ---------- */
 const defs = {};
 async function loadPet(id) {
   if (defs[id]) return defs[id];
   const def = await (await fetch('../pets/' + id + '/pet.json')).json();
   def.images = {};
+  const th = new Image();
+  th.onload = () => { def.thumbs = th; drawThumbs(); };
+  th.onerror = () => { def.thumbsFailed = true; drawThumbs(); };
+  th.src = '../pets/' + id + '/thumbs.png';
   return defs[id] = def;
 }
-// Sayfa (<cins>[-kitten].png) ilk gerektiğinde yüklenir, gelince arayüz yeniden çizilir; hazır değilse null
+// Sayfa (<cins>[-kitten].png) ilk gerektiğinde yüklenir, gelince yalnızca eksik küçük resimler yenilenir
 function sheet(def, name) {
   let img = def.images[name];
-  if (!img) { img = def.images[name] = new Image(); img.onload = () => render(); img.src = '../pets/' + def.id + '/' + name + '.png'; }
+  if (!img) {
+    img = def.images[name] = new Image();
+    img.onload = () => { if (!def.thumbs) drawThumbs(); };
+    img.src = '../pets/' + def.id + '/' + name + '.png';
+  }
   return img.complete && img.naturalWidth ? img : null;
 }
 // Bir kareyi tuvale çizer; x, y ayakların yeri (CSS px), h hücre boyu
@@ -347,9 +360,40 @@ function drawFrame(ctx, def, anim, i, x, y, h, dir, coat = state.coat, kitten = 
   ctx.restore();
 }
 
-/* ---------- Önizleme: görev çubuğunda dolaşan seçili canlı ---------- */
+/* ---------- Önizleme: görev çubuğunda dolaşan seçili canlı + mini izler ---------- */
 const SCRIPT = [['walk', 4], ['sit', 3], ['scratch', 1], ['tap', 1.5], ['knead', 3], ['groom', 2.5], ['walk', 3], ['pounce', 1.5], ['sniff', 2], ['run', 1.6], ['hiss', 1.4], ['run', 1], ['tailchase', 2], ['stretch', 1.5], ['sleep', 4], ['yawn', 1.75], ['purr', 1.25], ['stand', 1.5]];
-const scene = { x: 120, dir: 1, step: 0, t: 0, last: 0 };
+const TAP_AT = [.28, .48, .68], TAP_OFF = [[-7, 3], [2, -5], [8, 2]];
+const scene = { x: 120, dir: 1, step: 0, t: 0, last: 0, override: null, hitMask: 0, marks: [] };
+function addStageMark(kind, def, anim, size, h, dx = 0, dy = 0) {
+  const k = size / def.logical, hit = anim.hit || def.feet;
+  const mx = scene.x + scene.dir * (hit[0] + dx - def.feet[0]) * k;
+  const my = (h - 30) + (hit[1] + dy - def.feet[1]) * k;
+  scene.marks.push({ kind, x: mx, y: my, dir: scene.dir, s: k * .7, age: 0 });
+  if (scene.marks.length > 8) scene.marks.shift();
+}
+function drawStageMarks(ctx) {
+  for (const m of scene.marks) {
+    const a = m.age < .15 ? m.age / .15 : m.age < 1.8 ? 1 : Math.max(0, 1 - (m.age - 1.8) / 1.2);
+    if (a <= 0) continue;
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.translate(m.x, m.y);
+    ctx.scale(m.s * m.dir, m.s);
+    if (m.kind === 'scratch') {
+      ctx.strokeStyle = 'rgba(246,244,238,.88)'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+      for (let i = 0; i < 3; i++) { const ox = -5 + i * 5; ctx.beginPath(); ctx.moveTo(ox, -13); ctx.quadraticCurveTo(ox + 2.5, 0, ox + 1.5, 13); ctx.stroke(); }
+    } else if (m.kind === 'paw') {
+      ctx.fillStyle = 'rgba(232,236,244,.55)';
+      ctx.beginPath(); ctx.ellipse(0, 4, 6.5, 4.5, 0, 0, 2 * Math.PI); ctx.fill();
+      for (const [bx, by] of [[-7, -4], [-2.5, -8], [2.5, -8], [7, -4]]) { ctx.beginPath(); ctx.ellipse(bx, by, 2.3, 3, 0, 0, 2 * Math.PI); ctx.fill(); }
+    } else {
+      const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 18);
+      g.addColorStop(0, 'rgba(232,238,245,.65)'); g.addColorStop(1, 'rgba(232,238,245,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, 18, 12, 0, 0, 2 * Math.PI); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
 function tick(now) {
   const cv = $('stage'), def = defs[state.pet];
   const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
@@ -357,31 +401,78 @@ function tick(now) {
   const dt = Math.min(.1, (now - scene.last) / 1000 || 0); scene.last = now;
   const ctx = cv.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  for (let i = scene.marks.length - 1; i >= 0; i--) { scene.marks[i].age += dt; if (scene.marks[i].age >= 3) scene.marks.splice(i, 1); }
   if (def) {
-    const [anim, dur] = SCRIPT[scene.step], a = def.anims[anim] || def.anims.stand, size = state.size * (state.kitten && def.kitten || 1);   // yavru küçük
+    const [anim, dur] = scene.override ? [scene.override.anim, scene.override.dur] : SCRIPT[scene.step];
+    const a = def.anims[anim] || def.anims.stand, size = state.size * (state.kitten && def.kitten || 1);   // yavru küçük
+    cv.dataset.anim = anim;
     scene.t += dt;
     if (a.speed) {
       scene.x += scene.dir * a.speed * (size / def.logical) * dt;
       if (scene.x > w - 50) { scene.x = w - 50; scene.dir = -1; } else if (scene.x < 50) { scene.x = 50; scene.dir = 1; }
     }
+    const len = a.frames / a.fps, u = len > 0 ? scene.t / len : 0;
+    if (anim === 'scratch' && !(scene.hitMask & 1) && u >= .5) { scene.hitMask |= 1; addStageMark('scratch', def, a, size, h); }
+    if (anim === 'sniff' && !(scene.hitMask & 1) && u >= .45) { scene.hitMask |= 1; addStageMark('fog', def, a, size, h); }
+    if (anim === 'tap') TAP_AT.forEach((at, i) => { if (!(scene.hitMask & (1 << i)) && u >= at) { scene.hitMask |= 1 << i; addStageMark('paw', def, a, size, h, TAP_OFF[i][0], TAP_OFF[i][1]); } });
     const n = Math.floor(scene.t * a.fps), frame = a.loop ? n % a.frames : Math.min(n, a.frames - 1);
     drawFrame(ctx, def, anim, frame, scene.x, h - 30, size, scene.dir);
-    if (scene.t >= dur) { scene.t = 0; scene.step = (scene.step + 1) % SCRIPT.length; if (Math.random() < .5) scene.dir = -scene.dir; }
+    drawStageMarks(ctx);
+    if (scene.t >= dur) {
+      scene.t = 0; scene.hitMask = 0;
+      if (scene.override) scene.override = null;
+      else { scene.step = (scene.step + 1) % SCRIPT.length; if (Math.random() < .5) scene.dir = -scene.dir; }
+    }
   }
   requestAnimationFrame(tick);
 }
+$('stage').onclick = () => {
+  const def = defs[state.pet], purr = def && def.anims.purr;
+  scene.override = { anim: 'purr', dur: purr ? purr.frames / purr.fps : 1.25 };
+  scene.t = 0; scene.hitMask = 0;
+};
+$('stage').addEventListener('mousemove', e => {
+  const anim = scene.override ? scene.override.anim : SCRIPT[scene.step][0];
+  if (anim !== 'stand' && anim !== 'sit') return;
+  const mx = e.clientX - $('stage').getBoundingClientRect().left;
+  if (Math.abs(mx - scene.x) > 8) scene.dir = mx > scene.x ? 1 : -1;
+});
 
-// Kart üstünde küçük, duran resim: kuyruğu havada yürürken; w, h tuvalin CSS boyu
+// Kart üstünde küçük, duran resim: thumbs.png varsa tek şeritten, yoksa tam sayfadan çizer
 function thumb(def, coat, kitten, w, h, cv = document.createElement('canvas')) {
   const k = devicePixelRatio || 1;
   cv.width = w * k; cv.height = h * k;
   const ctx = cv.getContext('2d'); ctx.scale(k, k);
-  drawFrame(ctx, def, 'walk', 0, w / 2, h - 2, h * (kitten ? 1.04 : 1.1), 1, coat, kitten);
+  const s = h * (kitten ? 1.04 : 1.1), sc = s / def.logical;
+  if (def.thumbs && def.thumbs.complete && def.thumbs.naturalWidth) {
+    const idx = Math.max(0, def.coats.indexOf(coat)), row = kitten && def.kitten ? 1 : 0, cell = def.cell;
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    ctx.translate(Math.round(w / 2), Math.round(h - 2));
+    ctx.drawImage(def.thumbs, idx * cell, row * cell, cell, cell, -def.feet[0] * sc, -def.feet[1] * sc, s, s);
+    ctx.restore();
+  } else if (coat === state.coat || def.thumbsFailed || def.images[coat + (kitten && def.kitten ? '-kitten' : '')]) {
+    drawFrame(ctx, def, 'walk', 0, w / 2, h - 2, s, 1, coat, kitten);
+  }
   return cv;
 }
-// Şeritte sağda ya da solda görünmeyen kart varsa o kenar solar
+function drawThumbs() {
+  const def = defs[state.pet];
+  if (!def) return;
+  thumb(def, state.coat, state.kitten, 56, 56, $('petThumb'));
+  $('ages').querySelectorAll('button.age').forEach(b => thumb(def, state.coat, b.dataset.k === '1', 44, 38, b.querySelector('canvas')));
+  $('coats').querySelectorAll('button.coat').forEach(b => thumb(def, b.dataset.coat, state.kitten, 104, 60, b.querySelector('canvas')));
+}
+
+// Şeritte sağda ya da solda görünmeyen kart varsa o kenar solar; dikey tekerlek şeridi yatay kaydırır
 const fadeCoats = () => { const l = $('coats'); l.classList.toggle('fade-l', l.scrollLeft > 2); l.classList.toggle('fade-r', l.scrollLeft + l.clientWidth < l.scrollWidth - 2); };
 $('coats').addEventListener('scroll', fadeCoats, { passive: true });
+$('coats').addEventListener('wheel', e => {
+  const l = $('coats');
+  if (l.scrollWidth > l.clientWidth && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
+    l.scrollLeft += e.deltaY;
+    e.preventDefault();
+  }
+}, { passive: false });
 addEventListener('resize', fadeCoats);
 
 /* ---------- Arayüz ---------- */
@@ -396,42 +487,81 @@ function choice(on, title, sub, canvas, click) {
   return b;
 }
 function seg(id, values, key) {
-  $(id).replaceChildren(...values.map(v => {
-    const b = Object.assign(document.createElement('button'), { textContent: t(key + '_' + v) });
+  const el = $(id), sig = values.join(',');
+  if (el.dataset.sig !== sig) {
+    el.dataset.sig = sig;
+    el.replaceChildren(...values.map(v => {
+      const b = document.createElement('button');
+      b.onclick = () => { state[key] = v; send({ t: 'pref', key, v }); render(); };
+      return b;
+    }));
+  }
+  Array.from(el.children).forEach((b, i) => {
+    const v = values[i];
+    b.textContent = t(key + '_' + v);
     b.setAttribute('aria-pressed', state[key] === v);
-    b.onclick = () => { state[key] = v; send({ t: 'pref', key, v }); render(); };
-    return b;
-  }));
+  });
 }
 function render() {
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
   const def = defs[state.pet];
-  // seçili canlının kartı (resim, ad, yaş); öteki canlılar yanında
-  if (def) thumb(def, state.coat, state.kitten, 56, 56, $('petThumb'));
   $('petKind').textContent = t('pet_' + state.pet) + ' · ' + t('coat_' + state.coat);
-  $('pets').replaceChildren($('pet'), ...state.pets.filter(p => p.id !== state.pet).map(p => choice(false, t('pet_' + p.id), '', defs[p.id] && thumb(defs[p.id], defs[p.id].coats[0], false, 56, 56), () => {})),
-    choice(false, t('soon'), t('soonNote'), null, null));
+  const petSig = state.pet + ':' + state.pets.map(p => p.id).join(',') + ':' + lang;
+  if ($('pets').dataset.sig !== petSig) {
+    $('pets').dataset.sig = petSig;
+    $('pets').replaceChildren($('pet'), ...state.pets.filter(p => p.id !== state.pet).map(p => choice(false, t('pet_' + p.id), '', defs[p.id] && thumb(defs[p.id], defs[p.id].coats[0], false, 56, 56), () => {})),
+      choice(false, t('soon'), t('soonNote'), null, null));
+  }
   $('name').placeholder = t('namePlaceholder');
   $('name').setAttribute('aria-label', t('name'));
   if (document.activeElement !== $('name')) $('name').value = state.name;
   $('ages').setAttribute('aria-label', t('age'));
   $('pets').setAttribute('aria-label', t('mascot'));
-  $('ages').replaceChildren(...(def && def.kitten ? [false, true] : []).map(k => {
-    const b = document.createElement('button');
-    b.className = 'age'; b.setAttribute('aria-pressed', k === state.kitten); b.title = t(k ? 'ageNote_kitten' : 'ageNote_adult');
-    b.append(thumb(def, state.coat, k, 44, 38), t(k ? 'age_kitten' : 'age_adult'));
-    b.onclick = () => { state.kitten = k; send({ t: 'pref', key: 'kitten', v: k ? 1 : 0 }); render(); };
-    return b;
-  }));
-  $('coats').replaceChildren(...(def ? def.coats : []).map(c => {
-    const b = document.createElement('button');
-    b.className = 'coat'; b.setAttribute('aria-pressed', c === state.coat); b.title = t('coat_' + c);
-    const box = document.createElement('div'); box.className = 'thumb'; box.append(thumb(def, c, state.kitten, 104, 60));
-    b.append(box, Object.assign(document.createElement('b'), { textContent: t('coat_' + c) }));
-    b.onclick = () => { state.coat = c; send({ t: 'pref', key: 'coat', v: c }); render(); };
-    return b;
-  }));
-  $('coats').style.setProperty('--cols', Math.ceil($('coats').children.length / 2));   // iki satır, soldan sağa yaygınlık sırası
+  const ageVals = def && def.kitten ? [false, true] : [];
+  const ageSig = (def ? def.id : '') + ':' + ageVals.length;
+  if ($('ages').dataset.sig !== ageSig) {
+    $('ages').dataset.sig = ageSig;
+    $('ages').replaceChildren(...ageVals.map(k => {
+      const b = document.createElement('button');
+      b.className = 'age'; b.dataset.k = k ? '1' : '0';
+      b.append(document.createElement('canvas'), document.createElement('span'));
+      b.onclick = () => { state.kitten = k; send({ t: 'pref', key: 'kitten', v: k ? 1 : 0 }); render(); };
+      return b;
+    }));
+  }
+  Array.from($('ages').children).forEach(b => {
+    const k = b.dataset.k === '1';
+    b.setAttribute('aria-pressed', k === state.kitten);
+    b.title = t(k ? 'ageNote_kitten' : 'ageNote_adult');
+    b.querySelector('span').textContent = t(k ? 'age_kitten' : 'age_adult');
+  });
+  const coats = def ? def.coats : [];
+  const coatSig = (def ? def.id : '') + ':' + coats.join(',');
+  let needThumbs = false;
+  if ($('coats').dataset.sig !== coatSig) {
+    $('coats').dataset.sig = coatSig;
+    needThumbs = true;
+    $('coats').replaceChildren(...coats.map(c => {
+      const b = document.createElement('button');
+      b.className = 'coat'; b.dataset.coat = c;
+      const box = document.createElement('div'); box.className = 'thumb'; box.append(document.createElement('canvas'));
+      b.append(box, document.createElement('b'));
+      b.onclick = () => { state.coat = c; send({ t: 'pref', key: 'coat', v: c }); render(); };
+      return b;
+    }));
+    $('coats').style.setProperty('--cols', Math.ceil(coats.length / 2));   // iki satır, soldan sağa yaygınlık sırası
+  }
+  Array.from($('coats').children).forEach(b => {
+    const c = b.dataset.coat;
+    b.setAttribute('aria-pressed', c === state.coat);
+    b.title = t('coat_' + c);
+    b.querySelector('b').textContent = t('coat_' + c);
+  });
+  const thumbSig = [def ? def.id : '', state.coat, state.kitten ? 1 : 0, def && def.thumbs ? 1 : 0].join(':');
+  if (needThumbs || $('coats').dataset.thumbSig !== thumbSig) {
+    $('coats').dataset.thumbSig = thumbSig;
+    drawThumbs();
+  }
   fadeCoats();
   seg('size', [94, 125, 158], 'size');
   seg('activity', ['calm', 'normal', 'playful'], 'activity');
@@ -448,10 +578,19 @@ function render() {
 }
 for (const k of ['windows', 'interact']) $(k).onchange = e => { state[k] = e.target.checked; send({ t: 'pref', key: k, v: state[k] ? 1 : 0 }); };
 $('autostart').onchange = e => send({ t: 'pref', key: 'autostart', v: e.target.checked ? 1 : 0 });
-// ad yazıldıkça kaydedilir (yarım saniye bekleyip)
-let nameTimer;
-$('name').oninput = e => { state.name = e.target.value; clearTimeout(nameTimer); nameTimer = setTimeout(() => { send({ t: 'pref', key: 'name', v: state.name.trim() }); render(); }, 500); };
+// ad yazıldıkça kaydedilir (yarım saniye bekleyip; odak/pencere kapanışında hemen gönderilir)
+let nameTimer, nameDirty = false;
+function flushName(redraw) {
+  clearTimeout(nameTimer);
+  if (!nameDirty) return;
+  nameDirty = false;
+  send({ t: 'pref', key: 'name', v: state.name.trim() });
+  if (redraw) render();
+}
+$('name').oninput = e => { state.name = e.target.value; nameDirty = true; clearTimeout(nameTimer); nameTimer = setTimeout(() => flushName(true), 500); };
+$('name').onblur = () => flushName(true);
 $('name').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
+addEventListener('pagehide', () => flushName(false));
 $('lang').onchange = e => { state.lang = e.target.value; send({ t: 'pref', key: 'lang', v: state.lang }); };
 
 /* ---------- Hatırlatmalar: liste her değişiklikte bütünüyle ana programa gider ---------- */
@@ -465,6 +604,13 @@ const saveReminders = () => { send({ t: 'reminders', list: state.reminders }); s
 // 45 → "her 45 dk", 90 → "her 1,5 saat"
 const everyText = m => m < 60 ? t('everyMin', { n: m }) : t('everyHour', { n: (m / 60).toLocaleString(lang) });
 const clock = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+function leftText(m) {
+  if (typeof m !== 'number' || m < 0) return '';
+  if (m <= 1) return t('remLeftSoon');
+  if (m < 60) return t('remLeftMin', { n: m });
+  const h = Math.floor(m / 60), rm = m % 60;
+  return rm ? t('remLeftHourMin', { n: h, m: rm }) : t('remLeftHour', { n: h });
+}
 function intervalSelect(sel, value) {
   sel.replaceChildren(...state.intervals.map(m => Object.assign(document.createElement('option'), { value: m, textContent: everyText(m), selected: m === value })));
 }
@@ -475,32 +621,39 @@ function showReminders() {
     if (!r) continue;
     row.classList.toggle('off', !r.on);
     intervalSelect(row.querySelector('select'), r.every);
-    row.querySelector('select').onchange = e => { r.every = +e.target.value; saveReminders(); };
+    row.querySelector('select').onchange = e => { r.every = +e.target.value; r.left = r.every; saveReminders(); };
+    row.querySelector('small').textContent = r.on ? leftText(r.left) : '';
     row.querySelector('input').checked = r.on;
-    row.querySelector('input').onchange = e => { r.on = e.target.checked; saveReminders(); };
+    row.querySelector('input').onchange = e => { r.on = e.target.checked; r.left = r.on ? r.every : -1; saveReminders(); };
   }
-  $('ownList').replaceChildren(...state.reminders.filter(r => r.kind === 'custom').map(r => {
+  const custom = state.reminders.filter(r => r.kind === 'custom');
+  $('ownList').replaceChildren(...custom.map(r => {
     const row = document.createElement('div');
     row.className = 'rem' + (r.on ? '' : ' off');
     row.innerHTML = '<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">'
       + (r.every ? '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>' : '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>')
-      + '</svg></span><span class="tx"><b class="own"></b><small></small></span><label class="switch-row"><input type="checkbox"><span class="switch"></span></label><button class="x">×</button>';
+      + '</svg></span><span class="tx edit"><b class="own"></b><small></small></span><label class="switch-row"><input type="checkbox"><span class="switch"></span></label><button class="x">×</button>';
+    const tx = row.querySelector('.tx');
+    tx.title = t('remEdit');
+    tx.onclick = () => openEditRem(r);
     row.querySelector('b').textContent = r.text;
-    row.querySelector('b').title = r.text;
-    row.querySelector('small').textContent = r.every ? everyText(r.every) : clock(r.at) + ' · ' + t('rep_' + r.repeat);
+    const lt = r.on && r.every ? leftText(r.left) : '';
+    row.querySelector('small').textContent = r.every ? everyText(r.every) + (lt ? ' · ' + lt : '') : clock(r.at) + ' · ' + t('rep_' + r.repeat);
     const sw = row.querySelector('input');
     sw.checked = r.on;
-    sw.onchange = () => { r.on = sw.checked; saveReminders(); };
+    sw.onchange = () => { r.on = sw.checked; if (r.every) r.left = r.on ? r.every : -1; saveReminders(); };
     const x = row.querySelector('.x');
     x.title = t('remDelete'); x.setAttribute('aria-label', t('remDelete'));
     x.onclick = () => { state.reminders = state.reminders.filter(o => o !== r); saveReminders(); };
     return row;
   }));
+  $('remAdd').disabled = custom.length >= 20;
+  $('remAdd').title = custom.length >= 20 ? t('remLimit') : '';
   $('remNote').title = t('remNoteTitle');
   $('remText').placeholder = t('remWhatPlaceholder');
 }
-// Yeni hatırlatma penceresi: belli saatte (bir kez, her gün, hafta içi) ya da belli aralıkla
-const draft = { mode: 'at', repeat: 'daily', every: 60 };
+// Yeni / düzenle hatırlatma penceresi: belli saatte (bir kez, her gün, hafta içi) ya da belli aralıkla
+const draft = { editId: null, mode: 'at', repeat: 'daily', every: 60 };
 const draftOk = () => { $('remSave').disabled = !$('remText').value.trim() || (draft.mode === 'at' && !$('remAt').value); };
 function showDraft() {
   $('remMode').replaceChildren(...['at', 'every'].map(m => {
@@ -519,9 +672,25 @@ function showDraft() {
   intervalSelect($('remEvery'), draft.every);
   draftOk();
 }
+function openEditRem(r) {
+  draft.editId = r.id;
+  draft.mode = r.every ? 'every' : 'at';
+  draft.repeat = r.repeat || 'daily';
+  draft.every = r.every || 60;
+  $('remNewTitle').textContent = t('remEdit');
+  $('remSave').textContent = t('remUpdate');
+  $('remText').value = r.text;
+  $('remAt').value = clock(r.at || ((new Date().getHours() + 1) % 24) * 60);
+  showDraft();
+  $('remPop').showModal();
+  $('remText').focus();
+}
 $('remEvery').onchange = e => { draft.every = +e.target.value; };
 $('remText').oninput = $('remAt').oninput = draftOk;
 $('remAdd').onclick = () => {
+  draft.editId = null;
+  $('remNewTitle').textContent = t('remNew');
+  $('remSave').textContent = t('remSave');
   $('remText').value = ''; $('remAt').value = String((new Date().getHours() + 1) % 24).padStart(2, '0') + ':00';   // bir sonraki tam saat
   showDraft();
   $('remPop').showModal();
@@ -531,10 +700,20 @@ $('remPop').addEventListener('close', () => {
   if ($('remPop').returnValue !== 'ok') return;
   const text = $('remText').value.trim(), [hh, mm] = $('remAt').value.split(':').map(Number);
   if (!text) return;
-  state.reminders.push({ id: 'c' + Date.now().toString(36), kind: 'custom', text, on: true, every: draft.mode === 'at' ? 0 : draft.every,
-    at: draft.mode === 'at' ? hh * 60 + mm : 0, repeat: draft.repeat });
+  const every = draft.mode === 'at' ? 0 : draft.every, at = draft.mode === 'at' ? hh * 60 + mm : 0;
+  const existing = draft.editId ? state.reminders.find(r => r.id === draft.editId) : null;
+  if (existing) {
+    existing.text = text;
+    existing.every = every;
+    existing.at = at;
+    existing.repeat = draft.repeat;
+    existing.left = every ? (existing.on ? every : -1) : undefined;
+  } else {
+    state.reminders.push({ id: 'c' + Date.now().toString(36), kind: 'custom', text, on: true, every, at, repeat: draft.repeat,
+      left: every ? every : undefined });
+  }
   saveReminders();
-  $('ownList').scrollTop = $('ownList').scrollHeight;   // yeni eklenen görünsün
+  if (!existing) $('ownList').scrollTop = $('ownList').scrollHeight;   // yeni eklenen görünsün
 });
 
 /* ---------- Güncelleme: durum ana programdan gelir ---------- */
@@ -545,6 +724,8 @@ function showUpdate() {
   $('updateTitle').textContent = t(failed ? 'updateFailedTitle' : 'updateAvailable');
   $('updateDetail').textContent = busy ? t('updateInstalling') : failed ? t({ local: 'updateFailedLocal', net: 'updateFailedNet' }[state.updateError] || 'updateFailed') : t('updateVersion', { version: state.updateVersion });
   $('updateProgram').disabled = busy;
+  const later = $('updatePop').querySelector('button[value="later"]');
+  if (later) later.hidden = busy;
   const p = Math.max(0, Math.min(100, Math.round(state.updatePercent || 0)));
   $('updateBar').hidden = !busy;
   $('updateBar').setAttribute('aria-valuenow', p);
@@ -552,6 +733,7 @@ function showUpdate() {
   $('updatePercent').textContent = t('updatePercent', { n: p });
   $('updateProgram').textContent = t(busy ? 'updateWorking' : failed ? 'updateRetry' : 'updateProgram');
 }
+$('updatePop').addEventListener('cancel', e => { if (state.updateStatus === 'installing') e.preventDefault(); });
 $('updateCheck').onclick = () => send({ t: 'updateCheck' });
 $('updateProgram').onclick = () => send({ t: 'updateProgram' });
 /* ---------- Yenilikler (güncellemeden sonra) ya da ilk kurulumda hoş geldin: ekranın ortasında ---------- */
@@ -609,6 +791,11 @@ function onHost(m) {
   else if (m.t === 'autostart') { state.autostart = !!m.v; render(); }
   else if (m.t === 'stats') showStats(m);
   else if (m.t === 'reminders') { state.reminders = m.list || []; showReminders(); }
+  else if (m.t === 'remLeft') {
+    const map = m.map || {};
+    state.reminders.forEach(r => { if (Object.prototype.hasOwnProperty.call(map, r.id)) r.left = map[r.id]; });
+    showReminders();
+  }
   else if (m.t === 'updateState') {
     const before = state.updateStatus, wasChecking = before === 'checking';
     state.updateVersion = String(m.version || ''); state.updateStatus = m.status || ''; state.updateError = m.error || ''; state.updatePercent = m.percent || 0;
@@ -624,7 +811,7 @@ function onHost(m) {
 if (host) { host.addEventListener('message', e => onHost(JSON.parse(e.data))); send({ t: 'hello' }); }
 else onHost({ t: 'init', pet: 'cat', pets: [{ id: 'cat', name: { tr: 'Kedi', en: 'Cat' } }], name: '', coat: 'mainecoon', kitten: false, size: 158, activity: 'playful',
   windows: true, interact: true, lang: 'auto', langEff: navigator.language.startsWith('tr') ? 'tr' : 'en', autostart: true, version: '0.0.0',
-  reminders: [{ id: 'water', kind: 'water', on: true, every: 60 }, { id: 'stand', kind: 'stand', on: true, every: 30 }],
+  reminders: [{ id: 'water', kind: 'water', on: true, every: 60, left: 60 }, { id: 'stand', kind: 'stand', on: true, every: 30, left: 30 }],
   whatsNew: new URLSearchParams(location.search).has('news') ? { tr: ['Örnek yenilik'], en: ['Sample news'] } : null });   // tarayıcıda sahte veri
 if (!host) setInterval(() => onHost({ t: 'stats', cpu: .3 + Math.random(), ram: 90 + Math.random() * 10, gpu: Math.random() }), 2000);   // ana program yok: sahte veri
 requestAnimationFrame(tick);

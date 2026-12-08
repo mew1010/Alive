@@ -275,7 +275,10 @@ class HostContext : ApplicationContext
     readonly NotifyIcon tray;
     readonly ContextMenuStrip menu;
     readonly ToolStripMenuItem settingsItem, updateItem, callItem, sleepItem, hideItem, autoStartItem, exitItem;
-    readonly Icon icon;
+    readonly Font boldFont;
+    readonly Bitmap updateIcon;
+    readonly Icon baseIcon;
+    Icon breedIcon;
     SettingsWindow settingsWin;
     Dictionary<string, List<string>> whatsNew;          // güncellemeden sonra gösterilecek yenilikler, dile göre (yoksa null)
     readonly SessionWatch session = new SessionWatch();
@@ -286,7 +289,8 @@ class HostContext : ApplicationContext
     readonly ResourceMonitor monitor = new ResourceMonitor();
     volatile string statsMessage;                       // arka planda ölçülen kaynak kullanımı, Watch() sayfaya gönderir
     volatile bool statsBusy;
-    DateTime nextStats;
+    DateTime nextStats, nextRemLeft;
+    string lastRemLeft = "";
 
     // güncelleme
     string notifiedVersion, updateVersion;
@@ -307,9 +311,10 @@ class HostContext : ApplicationContext
         exitEvent = new EventWaitHandle(false, EventResetMode.AutoReset, Program.ExitEventName);
         settingsEvent = new EventWaitHandle(false, EventResetMode.AutoReset, Program.SettingsEventName);
 
-        var bold = new Font(SystemFonts.MenuFont, FontStyle.Bold);
-        updateItem = new ToolStripMenuItem("", UpdateArrow(), delegate { CheckForUpdates(false, false); }) { Font = bold };
-        settingsItem = new ToolStripMenuItem("", null, delegate { OpenSettings(); }) { Font = bold };
+        boldFont = new Font(SystemFonts.MenuFont, FontStyle.Bold);
+        updateIcon = UpdateArrow();
+        updateItem = new ToolStripMenuItem("", updateIcon, delegate { CheckForUpdates(false, false); }) { Font = boldFont };
+        settingsItem = new ToolStripMenuItem("", null, delegate { OpenSettings(); }) { Font = boldFont };
         callItem = new ToolStripMenuItem("", null, delegate { CallPet(); });
         sleepItem = new ToolStripMenuItem("", null, delegate { petWin.Pet.SetSleep(!petWin.Pet.Sleeping); });
         hideItem = new ToolStripMenuItem("", null, delegate { manualHide = !manualHide; });
@@ -325,9 +330,10 @@ class HostContext : ApplicationContext
         menu.Opening += delegate { ApplyTexts(); };
         ApplyTexts();
 
-        icon = new Icon(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Alive.ico"));
-        tray = new NotifyIcon { Icon = icon, Text = "Alive", ContextMenuStrip = menu };
+        baseIcon = new Icon(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Alive.ico"));
+        tray = new NotifyIcon { Icon = baseIcon, Text = "Alive", ContextMenuStrip = menu };
         tray.MouseUp += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) OpenSettings(); };   // sol tık: ayarlar
+        ApplyBreedIcon();
         tray.Visible = true;
         ApplyTexts();
 
@@ -353,6 +359,40 @@ class HostContext : ApplicationContext
 
     string PetName { get { return Settings.Name != "" ? Settings.Name : I18n.T("petFallback"); } }
 
+    Icon LoadBreedIcon(string coat)
+    {
+        string path = Path.Combine(def.Dir, "icons.png");
+        if (!File.Exists(path)) return null;
+        IntPtr h = IntPtr.Zero;
+        try
+        {
+            using (var file = new Bitmap(path))
+            using (var strip = new Bitmap(file))
+            {
+                int s = strip.Height;
+                int idx = Math.Max(0, def.Coats.IndexOf(coat));
+                if ((idx + 1) * s > strip.Width) idx = 0;
+                using (Bitmap tile = strip.Clone(new Rectangle(idx * s, 0, s, s), System.Drawing.Imaging.PixelFormat.Format32bppArgb))
+                {
+                    h = tile.GetHicon();
+                    using (Icon tmp = Icon.FromHandle(h)) return (Icon)tmp.Clone();
+                }
+            }
+        }
+        catch (Exception ex) { Log.Write("Cins simgesi yüklenemedi (" + coat + "): " + ex.Message); return null; }
+        finally { if (h != IntPtr.Zero) Native.DestroyIcon(h); }
+    }
+
+    void ApplyBreedIcon()
+    {
+        Icon next = LoadBreedIcon(Settings.Coat), old = breedIcon;
+        breedIcon = next;
+        Icon active = breedIcon ?? baseIcon;
+        if (tray != null) tray.Icon = active;
+        if (settingsWin != null && !settingsWin.IsDisposed) settingsWin.Icon = active;
+        if (old != null) old.Dispose();
+    }
+
     void ApplyTexts()
     {
         updateItem.Text = I18n.T("trayUpdate") + "  ·  " + I18n.T("trayVersion", "version", CurrentVersion());
@@ -373,7 +413,7 @@ class HostContext : ApplicationContext
         if (exiting) return;
         if (settingsWin == null || settingsWin.IsDisposed)
         {
-            settingsWin = new SettingsWindow(root, icon, OnSettingsMessage);
+            settingsWin = new SettingsWindow(root, breedIcon ?? baseIcon, OnSettingsMessage);
             settingsWin.FormClosed += delegate { settingsWin = null; };
         }
         if (settingsWin.WindowState == FormWindowState.Minimized) settingsWin.WindowState = FormWindowState.Normal;
@@ -395,16 +435,18 @@ class HostContext : ApplicationContext
         switch (t as string)
         {
             case "hello":
+                lastRemLeft = "";
                 Post("t", "init", "pet", def.Id, "pets", new[] { Json.Obj("id", def.Id, "name", def.Name) }, "name", Settings.Name,
                     "coat", def.Coats.Contains(Settings.Coat) ? Settings.Coat : def.Coats[0], "coats", def.Coats, "kitten", Settings.Kitten,
                     "size", Settings.Size, "activity", Settings.Activity, "windows", Settings.Windows, "interact", Settings.Interact,
                     "lang", Settings.Lang, "langEff", I18n.Code, "autostart", IsAutoStart(), "isolated", InstallProfile.Isolated,
-                    "version", CurrentVersion(), "whatsNew", whatsNew, "welcome", Settings.FirstRun, "reminders", Settings.Reminders.Data(false),
+                    "version", CurrentVersion(), "whatsNew", whatsNew, "welcome", Settings.FirstRun, "reminders", Settings.Reminders.Data(false, DateTime.Now),
                     "intervals", Reminders.Intervals);
                 if (updateStatus != "") PostUpdateState();
                 break;
             case "pref":
-                SetPref(m["key"] as string, v);
+                object key;
+                if (m.TryGetValue("key", out key)) SetPref(key as string, v);
                 break;
             case "whatsNewSeen":                        // yenilikler ya da hoş geldin penceresi kapandı
                 whatsNew = null;
@@ -414,7 +456,7 @@ class HostContext : ApplicationContext
                 break;
             case "reminders":                           // hatırlatma listesi (eklendi, silindi, açıldı / kapandı, aralığı değişti)
                 object list;
-                if (m.TryGetValue("list", out list)) { Settings.Reminders.Apply(list, DateTime.Now); Log.Write("Hatırlatmalar: " + Settings.Reminders.List.Count); SaveSoon(); }
+                if (m.TryGetValue("list", out list)) { Settings.Reminders.Apply(list, DateTime.Now); lastRemLeft = ""; Log.Write("Hatırlatmalar: " + Settings.Reminders.List.Count); SaveSoon(); }
                 break;
             case "updateCheck": CheckForUpdates(false, true); break;
             case "updateProgram": StartUpdate(true); break;
@@ -440,6 +482,7 @@ class HostContext : ApplicationContext
         }
         else return;
         if (key == "coat" || key == "kitten" || key == "size") petWin.Configure(Settings.Coat, Settings.Kitten, Settings.Size);
+        if (key == "coat") ApplyBreedIcon();
         Log.Write("Tercih: " + key + " = " + v);
         SaveSoon();
     }
@@ -626,7 +669,7 @@ class HostContext : ApplicationContext
     }
 
     // update.ps1'in yazdığı git stderr'i; git ilerlemeyi \r ile aynı satıra yazar
-    static readonly string ProgressFile = Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Alive"), "update-progress.txt");
+    static readonly string ProgressFile = Path.Combine(Log.DataDir, "update-progress.txt");
     static readonly Regex ProgressLine = new Regex(@"^(Receiving objects|Unpacking objects|Resolving deltas|Updating files):\s+(\d+)%");
 
     // İndirme %0-90, delta çözme %90-98, dosyaların yazılması %98-100; bulunamazsa -1
@@ -748,6 +791,13 @@ class HostContext : ApplicationContext
         if (DateTime.Now >= saveDue) { saveDue = DateTime.MaxValue; Settings.Save(); }
         PumpStats();
         Remind();
+        if (settingsWin != null && DateTime.Now >= nextRemLeft)
+        {
+            nextRemLeft = DateTime.Now.AddSeconds(2);
+            var leftMap = Settings.Reminders.LeftMap(DateTime.Now);
+            string curLeft = Json.Stringify(leftMap);
+            if (curLeft != lastRemLeft) { lastRemLeft = curLeft; Post("t", "remLeft", "map", leftMap); }
+        }
     }
 
     // Vakti gelen hatırlatma, kedi görünürken ve başka balon yokken söylenir
@@ -764,9 +814,11 @@ class HostContext : ApplicationContext
         Log.Write("Hatırlatma: " + r.Kind);
         petWin.Ask(text, I18n.T("remindOk"), I18n.T("remindLater"), delegate(bool ok)
         {
-            if (ok) Settings.Reminders.Done(r, DateTime.Now); else Settings.Reminders.Later(r, DateTime.Now);
+            DateTime doneAt = DateTime.Now;
+            if (ok) Settings.Reminders.Done(r, doneAt); else Settings.Reminders.Later(r, doneAt);
+            lastRemLeft = "";
             SaveSoon();
-            Post("t", "reminders", "list", Settings.Reminders.Data(false));   // bir kezlik olan kapanmış olabilir
+            Post("t", "reminders", "list", Settings.Reminders.Data(false, doneAt));   // bir kezlik olan kapanmış olabilir
         });
     }
 
@@ -794,10 +846,17 @@ class HostContext : ApplicationContext
     {
         if (exiting) return;
         exiting = true;
-        watch.Stop(); updateTimer.Stop();
+        watch.Stop(); watch.Dispose();
+        updateTimer.Stop(); updateTimer.Dispose();
         if (saveDue != DateTime.MaxValue) Settings.Save();
-        tray.Visible = false;
+        tray.Visible = false; tray.Dispose();
+        menu.Dispose(); updateIcon.Dispose(); boldFont.Dispose();
         if (settingsWin != null) { try { settingsWin.Close(); } catch { } }
+        if (breedIcon != null) breedIcon.Dispose();
+        baseIcon.Dispose();
+        exitEvent.Close(); settingsEvent.Close();
+        monitor.Dispose();
+        if (updateProc != null) { updateProc.Dispose(); updateProc = null; }
         session.Dispose();
         petWin.Close();
         Log.Write("Çıkış");
@@ -808,7 +867,7 @@ class HostContext : ApplicationContext
 // Canlının (Alive.exe) kaynak kullanımı; ayar penceresinin WebView2 süreçleri sayılmaz, pencere kapanınca onlar da kapanır.
 // CPU = işlemci süresi artışı / (aralık × mantıksal işlemci); RAM = çalışma kümesi (MB); GPU = "GPU Engine" sayaçlarında
 // motor türlerinin en yükseği (çizimi Windows'un masaüstü birleştiricisi yaptığı için çoğunlukla sıfıra yakın). Alınamayan -1.
-class ResourceMonitor
+class ResourceMonitor : IDisposable
 {
     public double Cpu = -1, Ram = -1, Gpu = -1;
     readonly Dictionary<string, PerformanceCounter> gpuCounters = new Dictionary<string, PerformanceCounter>();
@@ -871,6 +930,12 @@ class ResourceMonitor
             if (++gpuFails >= 3) { gpuOff = true; Log.Write("GPU kullanımı alınamıyor: " + ex.Message); }
             return -1;
         }
+    }
+
+    public void Dispose()
+    {
+        foreach (PerformanceCounter c in gpuCounters.Values) { try { c.Dispose(); } catch { } }
+        gpuCounters.Clear();
     }
 }
 

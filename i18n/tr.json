@@ -117,6 +117,13 @@
     "remEveryNote": "bilgisayar başındayken",
     "remCancel": "Vazgeç",
     "remSave": "Ekle",
+    "remEdit": "Hatırlatmayı düzenle",
+    "remUpdate": "Kaydet",
+    "remLimit": "En çok 20 hatırlatma eklenebilir",
+    "remLeftSoon": "az kaldı",
+    "remLeftMin": "{n} dk kaldı",
+    "remLeftHour": "{n} sa kaldı",
+    "remLeftHourMin": "{n} sa {m} dk kaldı",
     "remDelete": "Sil",
     "everyMin": "her {n} dk",
     "everyHour": "her {n} saat"
