@@ -344,5 +344,13 @@
       "Eliminated chest/belly bulges and protruding fluff lumps in sitting and upright poses",
       "Audited and fixed all 22 animations: smoothed arm joints in held pose and fixed joint/limb glitches in jump, groom, scratch, tap, tailchase, run, hiss, and purr"
     ]
+  },
+  "0.15.4": {
+    "tr": [
+      "Ayar penceresindeki kedi profili ve ad yazma bölümü yenilendi: tam genişlikte ferah kart, çerçeveli portre, cins rozeti, tek satır bağ özeti ve bütünleşik Yetişkin/Yavru seçicisi"
+    ],
+    "en": [
+      "Redesigned the pet profile and name section in Settings with a full-width card, framed portrait, breed pill, single-line bond summary, and unified Adult/Kitten toggle"
+    ]
   }
 }
