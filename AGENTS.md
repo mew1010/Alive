@@ -10,3 +10,4 @@
 - `i18n/tr.json` ile `i18n/en.json` aynı anahtarları taşır (`host`: tepsi ve bildirimler, `ui`: ayar sayfası).
 - Canlı her zaman üstte çalışır: kullanıcının işini engellememeli, tam ekranda gizlenmeli, hedef 30 fps ve düşük işlemci.
 - `host/bin/`, `host/lib/`, kişisel veri, parola ve yerel yollar depoya girmez.
+- Değişiklikler iyice kontrol edilip çalıştığından emin olunduktan sonra sormadan `main`'e commit ve push edilir.

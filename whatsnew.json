@@ -308,5 +308,17 @@
       "Warm moments: a morning greeting, a gentle late-night rest nudge, and a days-together & pats counter on the mascot card",
       "Visual polish: cleaner grooming and tail-chase poses, continuous tuxedo chest shading, point shading on sleeping Siamese/Ragdolls, odd-eyed Van and tufted Maine Coon icons"
     ]
+  },
+  "0.15.1": {
+    "tr": [
+      "14 kedi cinsi artık yalnızca rengiyle değil vücut yapısı, yüz biçimi, kulak, kuyruk ve tüy dokusuyla da belirgin biçimde ayrışıyor",
+      "Sfenks ince tüysüz gövde, belirgin deri kırışıkları, iri yarasa kulaklar ve kamçı kuyrukla; Rus mavisi zarif siluet, gümüş tüy parıltısı ve canlı zümrüt gözlerle çizildi",
+      "İran, British, Maine Coon, Siyam, Ragdoll, Van, Ankara ve Habeş kedilerinin gövde, yanak, tüy gürlüğü ve tepsi simgesi oranları cinslerine göre inceltilip/dolgunlaştırıldı"
+    ],
+    "en": [
+      "All 14 cat breeds now stand apart not just by color, but by body build, facial structure, ears, tail, and coat texture",
+      "Sphynx now has a slender hairless build, readable skin wrinkles, wide bat ears, and a whip tail; Russian Blue has a sleek silhouette, silver-tipped sheen, and vivid emerald eyes",
+      "Refined proportions, coat fluff, facial contours, and tray icons across Persian, British, Maine Coon, Siamese, Ragdoll, Van, Angora, and Abyssinian"
+    ]
   }
 }
