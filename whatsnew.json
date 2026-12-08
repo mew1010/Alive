@@ -332,5 +332,17 @@
       "Fixed Sphynx ear placement and softened skin folds; removed patchy highlights on Russian Blue",
       "Eliminated top/bottom cell clipping in held and jump frames across all 14 breeds and kittens"
     ]
+  },
+  "0.15.3": {
+    "tr": [
+      "14 cinsin renk, ışık, tüy dokusu ve desenleri gerçek cins standartlarına göre yenilendi: soğuk/beyaz cinslerde sararma giderildi, düz renkli cinslerdeki yapay krem karın yamaları kaldırıldı",
+      "Oturan ve dik pozlardaki göğüs/karın şişkinlikleri ile taşan tüy yumakları tamamen temizlendi",
+      "Tüm 22 animasyon tek tek elden geçirildi: elle tutulurken (held) kol eklemleri doğal sarkacak biçimde düzeltildi; zıplama, yalanma, tırmalama, cama vurma, kuyruk kovalama, koşma, tıslama ve mırlama karelerindeki eklem/kopukluk hataları giderildi"
+    ],
+    "en": [
+      "Updated colors, lighting, coat textures, and markings across all 14 breeds to match real breed standards: removed yellowing on cool/white coats and artificial cream belly patches on solid breeds",
+      "Eliminated chest/belly bulges and protruding fluff lumps in sitting and upright poses",
+      "Audited and fixed all 22 animations: smoothed arm joints in held pose and fixed joint/limb glitches in jump, groom, scratch, tap, tailchase, run, hiss, and purr"
+    ]
   }
 }
