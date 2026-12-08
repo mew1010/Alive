@@ -897,7 +897,7 @@ function buildIconStrip(size = 32) {
 function petJson() {
   const anims = {};
   Object.keys(ANIMS).forEach((k, row) => { anims[k] = Object.assign({ row }, ANIMS[k]); });
-  return { id: 'dog', name: 'Köpek', logical: 96, feet: [50, GROUND], cell: CELL, kitten: KITTEN_SCALE, coats: Object.keys(COATS), anims };
+  return { id: 'dog', name: { tr: 'Köpek', en: 'Dog' }, logical: 96, feet: [50, GROUND], cell: CELL, kitten: KITTEN_SCALE, coats: Object.keys(COATS), anims };
 }
 
 if (typeof window !== 'undefined') Object.assign(window, { DOG_COLORS, COATS, ANIMS, POSES, drawCat, renderFrame, buildSheet, buildThumbs, buildIconStrip, petJson, drawIcon });

@@ -393,5 +393,13 @@
       "Redesigned Mascot selection into prominent Breed-style cards for instant switching between Cat and Dog",
       "Increased initial Settings window height so all breed rows fit cleanly without clipping"
     ]
+  },
+  "0.16.1": {
+    "tr": [
+      "Köpek maskotu tanım dosyasındaki (pets/dog/pet.json) ad alanı düzeltildi; açılış hatası giderildi"
+    ],
+    "en": [
+      "Fixed the name object format in pets/dog/pet.json that caused a startup cast error"
+    ]
   }
 }

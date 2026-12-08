@@ -1,6 +1,9 @@
 {
   "id": "dog",
-  "name": "Köpek",
+  "name": {
+    "tr": "Köpek",
+    "en": "Dog"
+  },
   "logical": 96,
   "feet": [
     50,
