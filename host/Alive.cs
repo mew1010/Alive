@@ -20,6 +20,7 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
@@ -291,6 +292,7 @@ class HostContext : ApplicationContext
     string notifiedVersion, updateVersion;
     bool updateBusy, updateAuto, updateQuiet;
     string updateStatus = "", updateError = "";   // ayar sayfasına: checking / available / installing / latest / error
+    int updatePercent;                            // installing iken indirme yüzdesi (update.ps1'in git ilerleme dosyasından)
     volatile bool checkReady;
     string checkLatest, checkError;
     Process updateProc;
@@ -380,7 +382,7 @@ class HostContext : ApplicationContext
     }
 
     void Post(params object[] kv) { if (settingsWin != null) settingsWin.Post(Json.Stringify(Json.Obj(kv))); }
-    void PostUpdateState() { Post("t", "updateState", "version", updateVersion, "status", updateStatus, "error", updateError); }
+    void PostUpdateState() { Post("t", "updateState", "version", updateVersion, "status", updateStatus, "error", updateError, "percent", updatePercent); }
 
     // Ayar sayfasından gelen iletiler; değerler yalnız tanınan listelerden kabul edilir
     void OnSettingsMessage(string msg)
@@ -606,7 +608,8 @@ class HostContext : ApplicationContext
         }
         try
         {
-            updateStatus = "installing"; updateError = ""; PostUpdateState();
+            try { File.Delete(ProgressFile); } catch { }   // önceki güncellemenin %100'ü görünmesin
+            updateStatus = "installing"; updateError = ""; updatePercent = 0; PostUpdateState();
             if (!quiet) Balloon(title, I18n.T("updateFound", "version", updateVersion));
             var psi = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + script + "\" -Silent");
             psi.WorkingDirectory = root;
@@ -620,6 +623,35 @@ class HostContext : ApplicationContext
             updateStatus = "error"; updateError = "start"; PostUpdateState();
             Balloon(title, I18n.T("updateStartFail", "msg", ex.Message));
         }
+    }
+
+    // update.ps1'in yazdığı git stderr'i; git ilerlemeyi \r ile aynı satıra yazar
+    static readonly string ProgressFile = Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Alive"), "update-progress.txt");
+    static readonly Regex ProgressLine = new Regex(@"^(Receiving objects|Unpacking objects|Resolving deltas|Updating files):\s+(\d+)%");
+
+    // İndirme %0-90, delta çözme %90-98, dosyaların yazılması %98-100; bulunamazsa -1
+    static int ReadProgress()
+    {
+        try
+        {
+            using (var f = new FileStream(ProgressFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            {
+                var buf = new byte[Math.Min(f.Length, 1024)];
+                f.Seek(-buf.Length, SeekOrigin.End);
+                int n = f.Read(buf, 0, buf.Length);
+                string[] lines = Encoding.ASCII.GetString(buf, 0, n).Split('\r', '\n');
+                for (int i = lines.Length - 1; i >= 0; i--)
+                {
+                    Match m = ProgressLine.Match(lines[i]);
+                    if (!m.Success) continue;
+                    int p = Math.Min(int.Parse(m.Groups[2].Value), 100);
+                    string phase = m.Groups[1].Value;
+                    return phase == "Resolving deltas" ? 90 + p * 8 / 100 : phase == "Updating files" ? 98 + p * 2 / 100 : p * 90 / 100;
+                }
+            }
+        }
+        catch { }
+        return -1;
     }
 
     // ---- Windows ile başlat: kullanıcının Başlangıç klasöründe kısayol; olmazsa Run kaydı ----
@@ -700,6 +732,11 @@ class HostContext : ApplicationContext
         if (exitEvent.WaitOne(0)) { Exit(); return; }
         if (settingsEvent.WaitOne(0)) OpenSettings();
         if (checkReady) { checkReady = false; FinishUpdateCheck(); }
+        if (updateProc != null && !updateProc.HasExited)
+        {
+            int p = ReadProgress();
+            if (p > updatePercent) { updatePercent = p; PostUpdateState(); }
+        }
         if (updateProc != null && updateProc.HasExited)  // başarılı betik bu programı kapatır; açıkken bittiyse güncelleme alınamadı
         {
             int code = updateProc.ExitCode;

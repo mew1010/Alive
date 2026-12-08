@@ -51,7 +51,7 @@ Alive\host\bin\Alive.exe --exit
 
 ## Güncelleme
 
-Tepsi menüsünden **Güncellemeleri denetle** seçilir. GitHub'daki sürüm numarası denetlenir, yeni sürüm varsa program güncellenip yeniden açılır. Program saatte bir kendisi de denetler ve yeni sürüm varsa bildirir.
+Tepsi menüsünden **Güncellemeleri denetle** seçilir. GitHub'daki sürüm numarası denetlenir, yeni sürüm varsa program güncellenip yeniden açılır. İndirme sürerken ayar penceresinde ilerleme çubuğu ve yüzde görünür. Program saatte bir kendisi de denetler ve yeni sürüm varsa bildirir.
 
 Klasör `git clone` ile alınmış olmalıdır, ZIP olarak indirilen kopya güncellenmez. Sonuç `%LOCALAPPDATA%\Alive\update.log` dosyasına yazılır.
 

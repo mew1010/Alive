@@ -264,5 +264,13 @@
       "Write your own reminders, at a set time (once, every day, weekdays) or every so often, from the Reminders tab in the settings window",
       "Time doesn't count while you're away, and reminders wait until a full-screen game or video ends"
     ]
+  },
+  "0.13.1": {
+    "tr": [
+      "Güncellenirken ayar penceresinde ilerleme çubuğu ve yüzde görünür"
+    ],
+    "en": [
+      "While updating, the settings window shows a progress bar and percentage"
+    ]
   }
 }

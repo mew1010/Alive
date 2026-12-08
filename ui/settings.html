@@ -13,7 +13,7 @@
                   / reminders {list} (bütün liste, her değişiklikte) / whatsNewSeen / updateCheck / updateProgram
       alınan: init {pet,pets,name,coat,coats,kitten,size,activity,windows,interact,lang,langEff,autostart,isolated,version,whatsNew,welcome,reminders,intervals}
               / reminders {list} (balondaki cevaptan sonra; bir kezlik olan kapanmış olabilir)
-              / lang {eff} / autostart {v} / updateState {version,status,error} (checking / available / installing / latest / error)
+              / lang {eff} / autostart {v} / updateState {version,status,error,percent} (checking / available / installing / latest / error; percent: installing iken 0-100)
               / stats {cpu,ram,gpu} (2 saniyede bir, yalnız Alive.exe; cpu ve gpu yüzde, ram MB, -1 = alınamadı)
       hatırlatma: {id, kind (water, stand, custom), on, every (dk; 0 ise belli saatte)}; custom ayrıca {text, at (gece yarısından beri dk), repeat (once, daily, weekdays)}
       whatsNew: güncellemeden sonra {dil: [madde]} (yoksa null); welcome: ilk kurulum. Pencere kapanınca whatsNewSeen gönderilir
@@ -117,6 +117,11 @@
   .update-pop::backdrop { background: rgba(5, 12, 22, .6); }
   .update-pop b { display: block; font-size: 15px; }
   .update-pop p { margin-top: 6px; color: var(--muted); font-size: 12px; user-select: text; }
+  .update-bar { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+  .update-bar[hidden] { display: none; }
+  .update-bar div { flex: 1; height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
+  .update-bar i { display: block; height: 100%; border-radius: 4px; background: var(--accent); transition: width .4s ease; }
+  .update-bar span { min-width: 38px; text-align: right; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .update-pop form { display: flex; justify-content: center; gap: 10px; margin-top: 18px; }
   .toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 5; max-width: calc(100% - 32px); padding: 16px 28px; pointer-events: none;
     font-size: 16px; font-weight: 600; background: var(--panel); border: 1px solid var(--accent); border-radius: 14px; box-shadow: 0 20px 60px rgba(0, 0, 0, .45); }
@@ -273,6 +278,7 @@
 <dialog class="update-pop" id="updatePop" aria-labelledby="updateTitle" aria-describedby="updateDetail">
   <b id="updateTitle"></b>
   <p id="updateDetail"></p>
+  <div class="update-bar" id="updateBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" hidden><div><i id="updateFill"></i></div><span id="updatePercent"></span></div>
   <form method="dialog">
     <button class="btn" value="later" data-t="later"></button>
     <button class="btn primary" type="button" id="updateProgram"></button>
@@ -539,6 +545,11 @@ function showUpdate() {
   $('updateTitle').textContent = t(failed ? 'updateFailedTitle' : 'updateAvailable');
   $('updateDetail').textContent = busy ? t('updateInstalling') : failed ? t({ local: 'updateFailedLocal', net: 'updateFailedNet' }[state.updateError] || 'updateFailed') : t('updateVersion', { version: state.updateVersion });
   $('updateProgram').disabled = busy;
+  const p = Math.max(0, Math.min(100, Math.round(state.updatePercent || 0)));
+  $('updateBar').hidden = !busy;
+  $('updateBar').setAttribute('aria-valuenow', p);
+  $('updateFill').style.width = p + '%';
+  $('updatePercent').textContent = t('updatePercent', { n: p });
   $('updateProgram').textContent = t(busy ? 'updateWorking' : failed ? 'updateRetry' : 'updateProgram');
 }
 $('updateCheck').onclick = () => send({ t: 'updateCheck' });
@@ -600,7 +611,7 @@ function onHost(m) {
   else if (m.t === 'reminders') { state.reminders = m.list || []; showReminders(); }
   else if (m.t === 'updateState') {
     const before = state.updateStatus, wasChecking = before === 'checking';
-    state.updateVersion = String(m.version || ''); state.updateStatus = m.status || ''; state.updateError = m.error || '';
+    state.updateVersion = String(m.version || ''); state.updateStatus = m.status || ''; state.updateError = m.error || ''; state.updatePercent = m.percent || 0;
     showUpdate();
     const offer = state.updateVersion && ['available', 'installing', 'error'].includes(state.updateStatus) && !(state.updateStatus === 'error' && state.updateError === 'check');
     if (!offer) { if ($('updatePop').open) $('updatePop').close(); }
