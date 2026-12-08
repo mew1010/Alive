@@ -282,6 +282,7 @@ class SessionWatch : NativeWindow, IDisposable
 class HostContext : ApplicationContext
 {
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", RunName = "Alive";
+    const string VersionApiUrl = "https://api.github.com/repos/mew1010/Alive/contents/tools/version.json";
     const string VersionUrl = "https://raw.githubusercontent.com/mew1010/Alive/main/tools/version.json";
     const string RepoUrl = "https://github.com/mew1010/Alive";
 
@@ -613,7 +614,18 @@ class HostContext : ApplicationContext
                     wc.Encoding = Encoding.UTF8;
                     wc.Headers[System.Net.HttpRequestHeader.UserAgent] = "Alive";
                     wc.Headers[System.Net.HttpRequestHeader.CacheControl] = "no-cache";
-                    var o = Json.Parse(wc.DownloadString(VersionUrl + "?t=" + DateTime.UtcNow.Ticks)) as Dictionary<string, object>;
+                    string raw;
+                    try
+                    {
+                        wc.Headers[System.Net.HttpRequestHeader.Accept] = "application/vnd.github.raw";
+                        raw = wc.DownloadString(VersionApiUrl);
+                    }
+                    catch
+                    {
+                        wc.Headers.Remove(System.Net.HttpRequestHeader.Accept);
+                        raw = wc.DownloadString(VersionUrl + "?t=" + DateTime.UtcNow.Ticks);
+                    }
+                    var o = Json.Parse(raw) as Dictionary<string, object>;
                     latest = o != null && o.ContainsKey("version") ? (o["version"] as string ?? "").Trim() : "";
                     Version tmp;
                     if (!Version.TryParse(latest, out tmp)) { latest = null; err = "version.json"; }

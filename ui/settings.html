@@ -64,38 +64,34 @@
   .stage::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 30px; background: rgba(12, 20, 32, .88); border-top: 1px solid rgba(255, 255, 255, .08); }
   .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
 
-  /* Maskot profil çubuğu: portre, ad, cins + bağ rozeti ve yetişkin/yavru seçici */
-  .choices { display: flex; gap: 10px; }
-  .pet { display: flex; flex: 1 1 auto; min-width: 0; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 16px;
-    border: 1px solid rgba(255, 255, 255, .09);
-    background: linear-gradient(135deg, rgba(255, 154, 60, .07), rgba(29, 49, 75, .72) 48%, var(--panel-2));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 6px 18px rgba(3, 10, 20, .22); }
-  .pet-avatar { flex: none; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 14px;
-    background: radial-gradient(circle at 50% 68%, rgba(255, 154, 60, .16), rgba(10, 18, 30, .52) 72%);
-    border: 1px solid rgba(255, 255, 255, .08); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06); }
-  .pet-avatar canvas { width: 56px; height: 56px; }
-  .pet-id { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+  /* Maskot bölümü: sola dayalı, seçili hayvan net belli (yanına yeni hayvanlar eklenebilir) */
+  .mascot-head { font-size: 12.5px; font-weight: 650; color: var(--muted); margin: 0 0 6px 2px; }
+  .choices { display: flex; align-items: stretch; gap: 10px; }
+  .pet { display: flex; flex: 0 1 auto; min-width: 0; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 15px;
+    border: 1.5px solid var(--accent);
+    background: linear-gradient(135deg, rgba(255, 154, 60, .10), rgba(29, 49, 75, .78) 55%, var(--panel-2));
+    box-shadow: 0 0 0 1px rgba(255, 154, 60, .42), 0 6px 18px rgba(255, 154, 60, .14); }
+  .pet-avatar { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 12px;
+    background: radial-gradient(circle at 50% 68%, rgba(255, 154, 60, .18), rgba(10, 18, 30, .52) 72%);
+    border: 1px solid rgba(255, 154, 60, .28); }
+  .pet-avatar canvas { width: 52px; height: 52px; }
+  .pet-id { flex: 0 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 5px; }
+  .pet-title { font-size: 13.5px; font-weight: 700; line-height: 1.1; color: var(--accent); padding-left: 2px; }
   @media (max-width: 900px) {
     .layout { grid-template-columns: minmax(0, 1fr) 264px; }
-    .pet { gap: 10px; padding: 9px 10px; }
-    .pet-avatar { width: 52px; height: 52px; border-radius: 12px; }
-    .pet-avatar canvas { width: 46px; height: 46px; }
-    .age { min-width: 54px; padding: 3px 6px 4px; }
+    .pet { gap: 8px; padding: 8px; }
+    .pet-avatar { width: 48px; height: 48px; border-radius: 11px; }
+    .pet-avatar canvas { width: 44px; height: 44px; }
+    .age { min-width: 52px; padding: 3px 6px 4px; }
   }
-  .pet-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; min-width: 0; }
-  .pet-kind { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 99px;
-    background: rgba(255, 154, 60, .13); border: 1px solid rgba(255, 154, 60, .24);
-    color: #ffc589; font-size: 11.5px; font-weight: 600; letter-spacing: .1px; white-space: nowrap; }
-  .pet-bond { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pet-bond:empty { display: none; }
-  .ages { flex: none; display: flex; gap: 4px; padding: 4px; border-radius: 13px;
+  .ages { flex: none; display: flex; gap: 4px; padding: 3px; border-radius: 12px;
     background: rgba(10, 18, 30, .52); border: 1px solid rgba(255, 255, 255, .07); }
   .ages:empty { display: none; }
-  .age { display: flex; flex-direction: column; align-items: center; min-width: 64px; padding: 3px 9px 4px; border-radius: 10px;
+  .age { display: flex; flex-direction: column; align-items: center; min-width: 60px; padding: 3px 8px 4px; border-radius: 9px;
     border: 1px solid transparent; background: transparent; color: var(--muted); font-size: 11.5px; font-weight: 500;
-    cursor: pointer; transition: background .15s, border-color .15s, color .15s, transform .15s; }
+    cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
   .age:hover { background: rgba(255, 255, 255, .05); color: var(--text); }
-  .age canvas { width: 42px; height: 36px; }
+  .age canvas { width: 40px; height: 34px; }
   .age[aria-pressed="true"] { border-color: rgba(255, 154, 60, .65); color: var(--accent); font-weight: 650;
     background: linear-gradient(180deg, rgba(255, 154, 60, .20), rgba(255, 154, 60, .09));
     box-shadow: 0 2px 10px rgba(255, 154, 60, .16); }
@@ -106,6 +102,14 @@
   .choice[aria-pressed="true"] b { color: var(--accent); }
   .choice canvas { width: 56px; height: 56px; border-radius: 10px; background: rgba(0, 0, 0, .18); }
   .choice span { display: block; color: var(--muted); font-size: 12px; }
+
+  /* Dil seçimi (Flowers'taki gibi sağ panelde bayraklı) */
+  .flag-row { display: flex; align-items: center; justify-content: space-between; gap: 9px; padding: 4px 0; }
+  .flags { display: flex; gap: 6px; }
+  .flags button { padding: 2px; border: 2px solid transparent; border-radius: 7px; background: transparent; line-height: 0; opacity: .5; cursor: pointer; transition: opacity .15s, border-color .15s; }
+  .flags button:hover { opacity: 1; }
+  .flags button[aria-pressed="true"] { border-color: var(--accent); opacity: 1; }
+  .flags svg { width: 30px; height: 20px; border-radius: 3px; }
 
   /* Bölümlü seçim */
   .seg { display: flex; padding: 3px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); }
@@ -151,18 +155,18 @@
   .whatsnew-pop li::marker { color: var(--accent); }
   .whatsnew-pop .btn { flex: none; padding: 8px 28px; }
 
-  /* Ad: yazılıyken yumuşak cam kapsül içinde net başlık, boşken sıcak davetkâr alan; odaklanınca turuncu çerçeve */
-  .name { display: flex; align-items: center; gap: 7px; width: 100%; max-width: 280px; height: 34px; padding: 0 10px; border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, .08); background: rgba(10, 18, 30, .34); cursor: text;
+  /* Ad: dar ve kompakt; yazılıyken yumuşak koyu kapsül, boşken davetkâr kesikli çerçeve */
+  .name { display: flex; align-items: center; gap: 6px; width: 172px; max-width: 100%; height: 30px; padding: 0 8px; border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, .09); background: rgba(10, 18, 30, .42); cursor: text;
     transition: background .15s, border-color .15s, box-shadow .15s; }
-  .name:hover { background: rgba(10, 18, 30, .52); border-color: rgba(255, 255, 255, .16); }
-  .name:has(input:placeholder-shown) { border: 1.5px dashed rgba(255, 154, 60, .65); background: rgba(255, 154, 60, .09); }
-  .name:has(input:placeholder-shown):hover { background: rgba(255, 154, 60, .14); border-color: var(--accent); }
-  .name:focus-within { border: 1.5px solid var(--accent); background: rgba(10, 18, 30, .75); box-shadow: 0 0 0 3px rgba(255, 154, 60, .15); }
-  .name svg { flex: none; width: 14px; height: 14px; color: var(--faint); opacity: .75; transition: color .15s, opacity .15s; }
+  .name:hover { background: rgba(10, 18, 30, .58); border-color: rgba(255, 255, 255, .18); }
+  .name:has(input:placeholder-shown) { border: 1.5px dashed rgba(255, 154, 60, .65); background: rgba(255, 154, 60, .10); }
+  .name:has(input:placeholder-shown):hover { background: rgba(255, 154, 60, .15); border-color: var(--accent); }
+  .name:focus-within { border: 1.5px solid var(--accent); background: rgba(10, 18, 30, .78); box-shadow: 0 0 0 3px rgba(255, 154, 60, .15); }
+  .name svg { flex: none; width: 13px; height: 13px; color: var(--faint); opacity: .75; transition: color .15s, opacity .15s; }
   .name:hover svg, .name:focus-within svg, .name:has(input:placeholder-shown) svg { color: var(--accent); opacity: 1; }
-  .name input { flex: 1; min-width: 0; font: inherit; font-size: 16px; font-weight: 700; letter-spacing: -.15px; color: var(--text); background: transparent; border: 0; outline: 0; user-select: text; }
-  .name input::placeholder { font-size: 13px; font-weight: 550; letter-spacing: 0; color: #ffb66b; opacity: .95; }
+  .name input { flex: 1; min-width: 0; font: inherit; font-size: 13.5px; font-weight: 650; color: var(--text); background: transparent; border: 0; outline: 0; user-select: text; }
+  .name input::placeholder { font-size: 12.5px; font-weight: 500; color: #ffb66b; opacity: .95; }
 
   /* Cins şeridi (Flowers'ın tema satırı gibi): iki satır, yana kayar; kenarda devamı varsa solar. Sıra pet.json'daki cins sırası */
   .strip { grid-area: strip; min-width: 0; }
@@ -239,9 +243,6 @@
     <div class="stats" id="stats">
       <span>CPU<b id="stCpu">–</b></span><i></i><span>RAM<b id="stRam">–</b></span><i></i><span>GPU<b id="stGpu">–</b></span>
     </div>
-    <label><span data-t="lang"></span>
-      <select id="lang"><option value="auto" data-t="langAuto"></option><option value="tr">Türkçe</option><option value="en">English</option></select>
-    </label>
     <span id="version"></span>
     <button class="link" id="updateCheck" data-t="updateCheck"></button>
   </div>
@@ -250,20 +251,20 @@
 <main class="layout">
   <section class="card main">
     <div class="stage"><canvas id="stage"></canvas></div>
-    <div class="choices" id="pets" role="group">
-      <div class="pet" id="pet">
-        <div class="pet-avatar"><canvas id="petThumb"></canvas></div>
-        <div class="pet-id">
-          <label class="name">
-            <input id="name" maxlength="24" autocomplete="off" spellcheck="false">
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 3.5l3 3L7 16H4v-3z"/><path d="M11.5 5.5l3 3"/></svg>
-          </label>
-          <div class="pet-meta">
-            <span id="petKind" class="pet-kind"></span>
-            <span id="petBond" class="pet-bond"></span>
+    <div>
+      <h2 class="mascot-head" data-t="mascot"></h2>
+      <div class="choices" id="pets" role="group">
+        <div class="pet" id="pet" aria-current="true">
+          <div class="pet-avatar"><canvas id="petThumb"></canvas></div>
+          <div class="pet-id">
+            <b id="petKind" class="pet-title"></b>
+            <label class="name">
+              <input id="name" maxlength="24" autocomplete="off" spellcheck="false">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 3.5l3 3L7 16H4v-3z"/><path d="M11.5 5.5l3 3"/></svg>
+            </label>
           </div>
+          <div class="ages" id="ages" role="group"></div>
         </div>
-        <div class="ages" id="ages" role="group"></div>
       </div>
     </div>
   </section>
@@ -294,6 +295,13 @@
     </div>
     <div class="sec">
       <h2 data-t="general"></h2>
+      <div class="flag-row">
+        <span id="langLabel" data-t="lang"></span>
+        <span class="flags" id="flags" role="group" aria-labelledby="langLabel">
+          <button type="button" data-lang="tr" lang="tr" title="Türkçe" aria-label="Türkçe"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#e30a17" d="M0 0h30v20H0z"/><circle cx="10" cy="10" r="5" fill="#fff"/><circle cx="11.25" cy="10" r="4" fill="#e30a17"/><path fill="#fff" d="M13.9 10l4.52-1.47-2.79 3.85V7.62l2.79 3.85z"/></svg></button>
+          <button type="button" data-lang="en" lang="en" title="English" aria-label="English"><svg viewBox="0 0 60 30" preserveAspectRatio="none" aria-hidden="true"><path fill="#012169" d="M0 0h60v30H0z"/><path stroke="#fff" stroke-width="6" d="m0 0 60 30m0-30L0 30"/><path stroke="#c8102e" stroke-width="2.4" d="m0 0 60 30m0-30L0 30"/><path stroke="#fff" stroke-width="10" d="M30 0v30M0 15h60"/><path stroke="#c8102e" stroke-width="6" d="M30 0v30M0 15h60"/></svg></button>
+        </span>
+      </div>
       <label class="switch-row" id="autostartRow"><span data-t="autostart"></span><input type="checkbox" id="autostart"><span class="switch"></span></label>
     </div>
     </div>
@@ -483,8 +491,8 @@ function thumb(def, coat, kitten, w, h, cv = document.createElement('canvas')) {
 function drawThumbs() {
   const def = defs[state.pet];
   if (!def) return;
-  thumb(def, state.coat, state.kitten, 56, 56, $('petThumb'));
-  $('ages').querySelectorAll('button.age').forEach(b => thumb(def, state.coat, b.dataset.k === '1', 42, 36, b.querySelector('canvas')));
+  thumb(def, state.coat, state.kitten, 52, 52, $('petThumb'));
+  $('ages').querySelectorAll('button.age').forEach(b => thumb(def, state.coat, b.dataset.k === '1', 40, 34, b.querySelector('canvas')));
   $('coats').querySelectorAll('button.coat').forEach(b => thumb(def, b.dataset.coat, state.kitten, 104, 60, b.querySelector('canvas')));
 }
 
@@ -527,17 +535,10 @@ function seg(id, values, key) {
     b.setAttribute('aria-pressed', state[key] === v);
   });
 }
-function showBond() {
-  const days = Math.max(1, state.days || 1), pats = state.pats || 0;
-  let s = days === 1 ? t('bondDay1') : t('bondDays', { n: days });
-  if (pats > 0) s += ' · ' + t('bondPats', { n: pats });
-  $('petBond').textContent = s;
-}
 function render() {
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
   const def = defs[state.pet];
-  $('petKind').textContent = t('pet_' + state.pet) + ' · ' + t('coat_' + state.coat);
-  showBond();
+  $('petKind').textContent = t('pet_' + state.pet);
   const petSig = state.pet + ':' + state.pets.map(p => p.id).join(',') + ':' + lang;
   if ($('pets').dataset.sig !== petSig) {
     $('pets').dataset.sig = petSig;
@@ -601,7 +602,7 @@ function render() {
   $('autostart').checked = state.autostart;
   $('autostartRow').classList.toggle('off', !!state.isolated);
   $('autostart').disabled = !!state.isolated;
-  $('lang').value = ['tr', 'en'].includes(state.lang) ? state.lang : 'auto';
+  $('flags').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
   $('version').textContent = t('version', { version: state.version });
   showUpdate();
   showStats();
@@ -622,7 +623,14 @@ $('name').oninput = e => { state.name = e.target.value; nameDirty = true; clearT
 $('name').onblur = () => flushName(true);
 $('name').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 addEventListener('pagehide', () => flushName(false));
-$('lang').onchange = e => { state.lang = e.target.value; send({ t: 'pref', key: 'lang', v: state.lang }); };
+$('flags').querySelectorAll('button').forEach(b => {
+  b.onclick = () => {
+    const code = b.dataset.lang;
+    state.lang = code;
+    send({ t: 'pref', key: 'lang', v: code });
+    setLang(code);
+  };
+});
 
 /* ---------- Hatırlatmalar: liste her değişiklikte bütünüyle ana programa gider ---------- */
 function showTab(v) {
@@ -820,7 +828,7 @@ function onHost(m) {
   }
   else if (m.t === 'lang') setLang(m.eff).then(() => { if ($('whatsNewPop').open) renderWhatsNew(); });
   else if (m.t === 'autostart') { state.autostart = !!m.v; render(); }
-  else if (m.t === 'bond') { state.days = m.days; state.pats = m.pats; showBond(); }
+  else if (m.t === 'bond') { state.days = m.days; state.pats = m.pats; }
   else if (m.t === 'stats') showStats(m);
   else if (m.t === 'reminders') { state.reminders = m.list || []; showReminders(); }
   else if (m.t === 'remLeft') {

@@ -368,5 +368,17 @@
     "en": [
       "Removed the protruding far-shoulder bump above the front leg in sitting and purring poses across all breeds and kittens"
     ]
+  },
+  "0.15.7": {
+    "tr": [
+      "Güncelleme denetimindeki 5 dakikalık önbellek gecikmesi kaldırıldı (GitHub API üzerinden anında sürüm kontrolü)",
+      "Maskot bölümü sola dayalı, kompakt ve seçili Kedi kartı belirgin olacak biçimde yenilendi; gün/sevilme/cins kalabalığı kaldırılıp ad alanı daraltıldı",
+      "Dil seçimi sağ ayar paneline bayraklı düğmeler olarak taşındı"
+    ],
+    "en": [
+      "Removed the 5-minute CDN delay from update checks by querying GitHub API raw contents first",
+      "Redesigned the Mascot section as a compact left-aligned selected Cat card with a narrower name input and cleaner layout ready for future animals",
+      "Moved language selection to the right panel with flag buttons"
+    ]
   }
 }
