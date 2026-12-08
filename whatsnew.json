@@ -320,5 +320,17 @@
       "Sphynx now has a slender hairless build, readable skin wrinkles, wide bat ears, and a whip tail; Russian Blue has a sleek silhouette, silver-tipped sheen, and vivid emerald eyes",
       "Refined proportions, coat fluff, facial contours, and tray icons across Persian, British, Maine Coon, Siamese, Ragdoll, Van, Angora, and Abyssinian"
     ]
+  },
+  "0.15.2": {
+    "tr": [
+      "Cins oranları dengelendi: İran, British, Ragdoll ve yavrulardaki aşırı göğüs/tüy şişkinliği ile tıslama kuyruğundaki bozulma giderildi",
+      "Sfenks kulak açıları ve deri kırışıkları doğal hâle getirildi, Rus mavisindeki lekeli parıltı temizlendi",
+      "Tutulma (held) ve zıplama karelerindeki üst/alt kenar taşmaları tüm cinslerde sıfırlandı"
+    ],
+    "en": [
+      "Balanced breed proportions: fixed chest/fluff bloating on Persian, British, Ragdoll, and kittens, plus oversized puffed tails in hiss",
+      "Fixed Sphynx ear placement and softened skin folds; removed patchy highlights on Russian Blue",
+      "Eliminated top/bottom cell clipping in held and jump frames across all 14 breeds and kittens"
+    ]
   }
 }

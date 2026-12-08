@@ -45,39 +45,38 @@ const COATS = {
   // kaslı gövde, açık karın, halkalı kalın kuyruk ve siyah uç; altın turuncu, yeşil göz
   bengal: Object.assign({ fur: '#d9a04e', far: '#bb8540', stripe: '#2b1a10', cream: '#f4e2c2', patch: '#a4561f', line: '#3a2414', ink: '#1e120a', shadow: '90,45,10',
     eye: '#a9c24a', eyeLight: '#dbe79a', eyeEdge: '#5f7a1e', nose: '#c0705e', ear: '#d49580' }, SHARED),
-  // Sfenks: tüysüz, pembe-bej deri, belirgin kırışıklar, çok iri yarasa kulak, ince uzun bacak, kamçı kuyruk, tombul karın
-  sphynx: Object.assign({ fur: '#e8baa4', far: '#cd9982', stripe: '#a6624d', cream: '#f4d6c6', line: '#784434', ink: '#46261c', shadow: '120,55,40',
-    eye: '#a3d27f', eyeLight: '#dcf2c4', eyeEdge: '#4f8a3a', nose: '#d88a88', ear: '#eb978b' }, SHARED),
-  // Rus mavisi: gümüş uçlu (parlak) mavi-gri peluş kısa tüy, ince uzun yapı, iri kulak, düz profil, canlı zümrüt göz
-  russian: Object.assign({ fur: '#7d8fa4', far: '#66778b', stripe: '#58697c', cream: '#c6d5e3', line: '#323d4a', ink: '#1d252e', shadow: '25,32,45',
-    eye: '#4ec848', eyeLight: '#b9f2a8', eyeEdge: '#277a25', nose: '#5c6876', ear: '#9b8d9c' }, SHARED),
+  // Sfenks: tüysüz, pembe-bej deri, yumuşak kırışıklar, iri yarasa kulak, ince yapı, kamçı kuyruk
+  sphynx: Object.assign({ fur: '#e8baa4', far: '#ce9c85', stripe: '#c28872', cream: '#f2d3c2', line: '#7c4c3b', ink: '#4a2a20', shadow: '120,55,40',
+    eye: '#a3d27f', eyeLight: '#dcf2c4', eyeEdge: '#4f8a3a', nose: '#d88a88', ear: '#eba094' }, SHARED),
+  // Rus mavisi: gümüşi mavi-gri kısa peluş tüy, ince uzun yapı, iri kulak, düz profil, canlı zümrüt göz
+  russian: Object.assign({ fur: '#8497ac', far: '#6c7e93', stripe: '#5e7085', cream: '#b2c3d4', line: '#35404d', ink: '#1f262e', shadow: '25,32,45',
+    eye: '#4ec848', eyeLight: '#b9f2a8', eyeEdge: '#277a25', nose: '#5f6b7a', ear: '#9b8d9c' }, SHARED),
   // Habeş (Abyssinian): çizgisiz ticked tüy (kıllar bantlı, sırtta koyulaşır), kızıl kahve; iri çanak kulak, gözde koyu
   // sürme ve çevresinde açık halka, alında silik M, siyah kuyruk ucu, ince uzun yapı; altın göz
   abyssinian: Object.assign({ fur: '#bf7a3f', far: '#a26433', stripe: '#3a2112', cream: '#e8c08c', line: '#4a2a14', ink: '#24140a', shadow: '90,42,12',
     eye: '#d2a438', eyeLight: '#eed58a', eyeEdge: '#8c6416', nose: '#c46e5c', ear: '#d99a86' }, SHARED),
 };
-// Cins ölçüleri: gövde/bacak kalınlığı, karın, boyun, kulak (boy, taban genişliği), kuyruk kalınlığı ve uzunluğu, baş eni/boyu,
+// Cins ölçüleri: gövde/bacak kalınlığı, karın, kulak (boy, taban genişliği), kuyruk kalınlığı ve uzunluğu, baş eni/boyu,
 // yanak dolgunluğu, ağız uzunluğu, tüy (short, long, none) ve gürlüğü, desen (tabby, solid, skin, point, van, tuxedo, rosette,
-// ticked), yuvarlak göz, kulak püskülü, koyu kulak ucu, katlı kulak, düz profil, basık yüz, kare ağız, kamçı kuyruk, gümüş
-// parlaklık, eldivenli uçlar, göz sürmesi
-const BREED_BASE = { body: 1, leg: 1, belly: 1, neck: 1, ear: 1, earWide: 0, tail: 1, tailLen: 1, headW: 1, headH: 1, cheek: 1, muzzle: 0,
+// ticked), yuvarlak göz, kulak püskülü, koyu kulak ucu, katlı kulak, düz profil, basık yüz, kare ağız, kamçı kuyruk, eldivenli uçlar, göz sürmesi
+const BREED_BASE = { body: 1, leg: 1, belly: 1, ear: 1, earWide: 0, tail: 1, tailLen: 1, headW: 1, headH: 1, cheek: 1, muzzle: 0,
   fur: 'short', fluff: 0, pattern: 'tabby', roundEye: false, tufts: false, earTip: false, fold: false, straight: false, flat: false,
-  squareMuzzle: false, whipTail: false, sheen: false, mitted: false, eyeliner: false };
+  squareMuzzle: false, whipTail: false, mitted: false, eyeliner: false };
 const BREED = {
-  tekir: { tail: .95 },
-  sphynx: { body: .70, leg: .66, belly: 1.24, neck: .74, ear: 1.50, earWide: .28, tail: .42, tailLen: 1.05, whipTail: true, headW: .88, headH: .94, cheek: .66, muzzle: .55, fur: 'none', pattern: 'skin', roundEye: true },
-  angora: { body: .84, leg: .78, belly: .92, neck: .82, ear: 1.32, tail: 1.14, tailLen: 1.12, headW: .92, cheek: .84, muzzle: .35, fur: 'long', fluff: 1.0, pattern: 'solid' },
-  van: { body: 1.12, leg: 1.10, belly: 1.02, neck: 1.10, ear: 1.04, tail: 1.18, headW: 1.04, cheek: 1.06, fur: 'long', fluff: 1.1, pattern: 'van' },
-  siamese: { body: .76, leg: .74, belly: .90, neck: .78, ear: 1.42, tail: .56, tailLen: 1.18, whipTail: true, headW: .88, headH: .94, cheek: .74, muzzle: 1.7, pattern: 'point', straight: true },
-  british: { body: 1.22, leg: 1.18, belly: 1.06, neck: 1.18, ear: .64, tail: 1.38, tailLen: .86, headW: 1.12, headH: 1.08, cheek: 1.24, muzzle: -.9, pattern: 'solid', roundEye: true },
-  mainecoon: { body: 1.14, leg: 1.14, belly: 1.0, neck: 1.14, ear: 1.32, tail: 1.24, tailLen: 1.14, headW: 1.04, cheek: 1.08, muzzle: .7, fur: 'long', fluff: 1.6, tufts: true, squareMuzzle: true },
-  tuxedo: { body: .98, leg: .96, pattern: 'tuxedo' },
-  scottish: { body: 1.14, leg: 1.08, belly: 1.04, neck: 1.12, tail: 1.20, headW: 1.10, headH: 1.08, cheek: 1.18, muzzle: -.8, roundEye: true, fold: true },
-  persian: { body: 1.16, leg: 1.22, belly: 1.08, neck: 1.20, ear: .54, tail: 1.42, tailLen: .78, headW: 1.14, headH: 1.08, cheek: 1.30, muzzle: -2, fur: 'long', fluff: 2.2, pattern: 'solid', roundEye: true, flat: true },
-  bengal: { body: .98, leg: .98, belly: .88, ear: .82, tail: 1.20, tailLen: 1.06, headW: .98, cheek: .94, muzzle: .45, pattern: 'rosette', eyeliner: true },
-  ragdoll: { body: 1.18, leg: 1.14, belly: 1.05, neck: 1.14, ear: .94, tail: 1.24, tailLen: 1.04, headW: 1.08, headH: 1.04, cheek: 1.18, fur: 'long', fluff: 1.5, pattern: 'point', roundEye: true, mitted: true },
-  russian: { body: .84, leg: .82, belly: .92, neck: .88, ear: 1.24, tail: .78, tailLen: 1.12, headW: .94, cheek: .86, muzzle: .5, straight: true, pattern: 'solid', sheen: true },
-  abyssinian: { body: .84, leg: .80, belly: .90, neck: .84, ear: 1.36, tail: .76, tailLen: 1.12, headW: .92, cheek: .82, muzzle: .4, pattern: 'ticked', eyeliner: true, earTip: true },
+  tekir: {},
+  sphynx: { body: .80, leg: .76, belly: 1.08, ear: 1.34, earWide: .14, tail: .48, tailLen: 1.0, whipTail: true, headW: .92, headH: .96, cheek: .78, muzzle: .45, fur: 'none', pattern: 'skin', roundEye: true },
+  angora: { body: .88, leg: .84, belly: .95, ear: 1.20, tail: 1.02, tailLen: 1.04, headW: .95, cheek: .90, muzzle: .25, fur: 'long', fluff: 1.0, pattern: 'solid' },
+  van: { body: 1.04, leg: 1.02, ear: 1.0, tail: 1.05, headW: 1.02, cheek: 1.03, fur: 'long', fluff: 1.0, pattern: 'van' },
+  siamese: { body: .84, leg: .82, belly: .94, ear: 1.28, tail: .68, tailLen: 1.06, whipTail: true, headW: .92, headH: .96, cheek: .82, muzzle: 1.2, pattern: 'point', straight: true },
+  british: { body: 1.10, leg: 1.06, belly: 1.03, ear: .72, tail: 1.15, tailLen: .90, headW: 1.07, headH: 1.04, cheek: 1.14, muzzle: -.6, pattern: 'solid', roundEye: true },
+  mainecoon: { body: 1.06, leg: 1.06, ear: 1.16, tail: 1.05, tailLen: 1.04, headW: 1.02, cheek: 1.04, muzzle: .45, fur: 'long', fluff: 1.25, tufts: true, squareMuzzle: true },
+  tuxedo: { pattern: 'tuxedo' },
+  scottish: { body: 1.07, leg: 1.04, belly: 1.02, tail: 1.12, headW: 1.06, headH: 1.03, cheek: 1.12, muzzle: -.55, roundEye: true, fold: true },
+  persian: { body: 1.08, leg: 1.08, belly: 1.03, ear: .68, tail: 1.05, tailLen: .85, headW: 1.10, headH: 1.04, cheek: 1.16, muzzle: -1.9, fur: 'long', fluff: 1.35, pattern: 'solid', roundEye: true, flat: true },
+  bengal: { body: 1.0, leg: 1.0, belly: .92, ear: .86, tail: 1.12, tailLen: 1.02, headW: .97, cheek: .96, muzzle: .3, pattern: 'rosette', eyeliner: true },
+  ragdoll: { body: 1.09, leg: 1.06, belly: 1.02, ear: .94, tail: 1.05, tailLen: 1.0, headW: 1.05, headH: 1.03, cheek: 1.10, fur: 'long', fluff: 1.2, pattern: 'point', roundEye: true, mitted: true },
+  russian: { body: .88, leg: .86, belly: .94, ear: 1.20, tail: .82, tailLen: 1.04, headW: .95, cheek: .88, muzzle: .45, straight: true, pattern: 'solid' },
+  abyssinian: { body: .88, leg: .85, belly: .94, ear: 1.26, tail: .82, tailLen: 1.04, headW: .94, cheek: .88, muzzle: .3, pattern: 'ticked', eyeliner: true, earTip: true },
 };
 let BR = BREED_BASE;   // drawCat o anki cinse göre ayarlar
 // Yavru (1-2 aylık): aynı pozlardan türer. Gövde kısa ve tombul, bacaklar kısa, baş iri, ağız kısa, kuyruk kısa ve ince,
@@ -224,13 +223,6 @@ function drawLeg(ctx, L, near, c, except = null) {
     loop.forEach((p, i) => { const q = loop[(i + 1) % loop.length]; area += p.x * q.y - q.x * p.y; });
     if (area < 0) loop = loop.reverse();             // pati elipsiyle aynı yön: birleşim delik bırakmasın
     spline(ctx, loop, true);
-    if (BR.fluff >= 2) {                             // İran: üst bacak arkasında uzun tüy kümeleri
-      const d0 = norm(sub(L.pts[1], L.pts[0])), back = P(-d0.y, d0.x);
-      for (const k of [.35, .7]) {
-        const p = add(add(mul(L.pts[0], 1 - k), mul(L.pts[1], k)), mul(back, -4.2 * BR.leg));
-        ctx.moveTo(p.x + 3.2 + o, p.y); ctx.arc(p.x, p.y, 3.2 + o, 0, 2 * Math.PI);
-      }
-    }
     // pati: ayakkabı gibi öne uzamaz; bilekten biraz geniş, yuvarlak, parmak ucu hafif önde
     const e = add(toe, rot(P(.9, -1.5), L.toeRot));
     const pw = .5 + .5 * BR.leg;
@@ -250,11 +242,6 @@ function drawLeg(ctx, L, near, c, except = null) {
   if (BR.pattern === 'point') fromTo(L.pts[0], toe, c.point, .15, .6);
   if (BR.pattern === 'tuxedo') fromTo(L.pts[1], toe, c.cream, .45, .62);
   if (BR.mitted) fromTo(L.pts[1], toe, c.cream, L.hind ? .3 : .6, L.hind ? .42 : .72);   // Ragdoll: önde eldiven, arkada topuğu aşan çizme
-  if (BR.sheen && near) {
-    const g = ctx.createLinearGradient(L.pts[0].x + 6, L.pts[0].y, L.pts[0].x - 6, L.pts[0].y);
-    g.addColorStop(0, c.cream); g.addColorStop(1, fade(c.cream));
-    ctx.globalAlpha = .28; ctx.fillStyle = g; ctx.fillRect(-50, -50, 200, 200); ctx.globalAlpha = 1;
-  }
   ctx.restore();
 }
 
@@ -266,9 +253,9 @@ function bodyShape(f) {
   // [omurgadaki konum, sırt kalınlığı, karın kalınlığı]: sağrı, arka bacak önünde sarkan karın derisi, göğüs, omuz, boyun
   const spine = [[-.1, 12.4, 11.5], [.3, 11, 12.8], [.72, 11.6, 14.2], [1.06, 10, 12], [1.3, 7.8, 7.6]];
   const k = f.bodyScale ? lerp(1, BR.body, .78) * f.bodyScale : BR.body;   // cinse ve poza göre gövde kalınlığı
-  const fl = BR.fluff || (BR.fur === 'long' ? 1.2 : 0);
-  const fluff = fl + (BR.kitten && BR.fur !== 'none' ? (fl > 1.5 ? .45 : KIT.fluff) : 0);   // uzun ve yavru tüyü siluete kalınlık katar
-  spine.forEach((r, i) => { const nk = i >= 3 ? BR.neck : 1; r[1] = r[1] * k * nk + fluff; r[2] = r[2] * k * nk * BR.belly + fluff; });
+  const fl = BR.fluff || (BR.fur === 'long' ? 1.1 : 0);
+  const fluff = fl + (BR.kitten && BR.fur !== 'none' ? (fl > 0 ? .35 : KIT.fluff) : 0);   // uzun ve yavru tüyü siluete kalınlık katar
+  spine.forEach(r => { r[1] = r[1] * k + fluff; r[2] = r[2] * k * BR.belly + fluff; });
   // tombul karın yere değerse yassılır (zeminin altına taşmaz)
   const floor = p => p.y > GROUND + 1 ? P(p.x, GROUND + 1) : p;
   const top = spine.map(([t, rt]) => at(t, rt)), bot = spine.map(([t, , rb]) => floor(at(t, -rb)));
@@ -281,11 +268,11 @@ function bodyShape(f) {
 function drawBody(ctx, f, c) {
   const B = bodyShape(f), m = B.at(.5);
   // karın altında ve göğüste yuvarlak tüy kümeleri (sivri uç yok): kenardan hafifçe taşan küçük daireler. Uzun tüylü
-  // cinslerde kümeler gürlüğe göre büyür, göğüste yaka; tüysüzde hiç yok
-  const clumps = [], long = LONG(), fl = BR.fluff || (long ? 1.2 : 0);
-  if (BR.fur !== 'none') for (let t = .12; t < 1.2; t += long ? .1 : .085) clumps.push([B.at(t, -(B.belly(t) - (long ? .9 : 1.3))), (long ? 2.4 + fl * 1.15 : 2.1) + (t > .85 ? .4 : 0)]);
+  // cinslerde kümeler iri, göğüste yaka; tüysüzde hiç yok
+  const clumps = [], long = LONG(), fl = BR.fluff || (long ? 1.1 : 0);
+  if (BR.fur !== 'none') for (let t = .12; t < 1.2; t += long ? .1 : .085) clumps.push([B.at(t, -(B.belly(t) - (long ? .9 : 1.3))), (long ? 2.8 + fl * .55 : 2.1) + (t > .85 ? .4 : 0)]);
   if (long) {
-    for (let t = .98; t < 1.34; t += .08) clumps.push([B.at(t, -(B.belly(Math.min(t, 1.29)) - 1.4) + (t - .98) * 10), 3.2 + fl * 1.05]);   // göğüs yakası
+    for (let t = .98; t < 1.34; t += .08) clumps.push([B.at(t, -(B.belly(Math.min(t, 1.29)) - 1.4) + (t - .98) * 10), 3.7 + fl * .45]);   // göğüs yakası
   }
   for (const cl of clumps) cl[0] = P(cl[0].x, Math.min(cl[0].y, GROUND + 1.5 - cl[1]));
   const build = o => {
@@ -294,12 +281,12 @@ function drawBody(ctx, f, c) {
   };
   solid(ctx, build, c.fur, c);
   ctx.save(); ctx.beginPath(); build(0); ctx.clip();
-  // karın ve göğüs açık renk, yumuşak geçişli (tüysüz deride kırışıkları örtmesin diye hafif)
+  // karın ve göğüs açık renk, yumuşak geçişli
   const tux = BR.pattern === 'tuxedo', skin = BR.pattern === 'skin', belly = B.at(.6, -(tux ? 13 : 14.5) * BR.body);
   ctx.save(); ctx.translate(belly.x, belly.y); ctx.rotate(Math.atan2(B.d.y, B.d.x)); ctx.scale(tux ? 2.2 : 1.9, tux ? .9 : .6);
   const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 16);
   g.addColorStop(0, c.cream); g.addColorStop(tux ? .55 : .3, c.cream); g.addColorStop(1, fade(c.cream));   // kenarı yumuşak: bacak aralarında köşeli leke kalmaz
-  if (skin) ctx.globalAlpha = .42;
+  if (skin) ctx.globalAlpha = .45;
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 16, 0, 2 * Math.PI); ctx.fill(); ctx.restore();
   if (tux) {
     const mid = B.at(.9, -11 * BR.body), gm = ctx.createRadialGradient(mid.x, mid.y, 1, mid.x, mid.y, 11);
@@ -327,14 +314,11 @@ function drawBody(ctx, f, c) {
     for (const [t, h] of [[-.14, 6], [.02, 0], [.1, 9], [.22, -4], [.3, 4.5], [.44, 9.5], [.5, -.5], [.62, 5], [.7, -5], [.8, 9.5], [.88, 1.5], [.98, 6.5], [1.08, -2]]) rosette(ctx, B.at(t, h * BR.body), ang, c);
   }
   if (BR.pattern === 'ticked') { const g3 = ctx.createLinearGradient(B.at(.5, 16).x, B.at(.5, 16).y, B.at(.5, -2).x, B.at(.5, -2).y); g3.addColorStop(0, c.stripe); g3.addColorStop(1, fade(c.stripe)); ctx.globalAlpha = .3; ctx.fillStyle = g3; ctx.fillRect(-50, -50, 200, 200); ctx.globalAlpha = 1; }
-  // Sfenks: boyun yakasında, omuzda ve böğürde 128px'te okunan deri kırışıkları
+  // Sfenks: boyun ve omuzda yumuşak deri katları (çizgi gibi görünmez)
   if (skin) {
-    for (const t of [1.02, 1.13, 1.24]) stripe(ctx, B.at(t, 7.5), B.at(t - .06, -4.5), 1.15, -1.8, c, .78);
-    for (const t of [.72, .86]) stripe(ctx, B.at(t, 8), B.at(t - .05, -2.5), 1.1, -1.6, c, .62);
-    stripe(ctx, B.at(.22, 6.5), B.at(.18, -3), 1.05, -1.4, c, .58);
+    for (const t of [1.04, 1.16]) stripe(ctx, B.at(t, 7), B.at(t - .05, -3.5), .8, -1.5, c, .48);
+    stripe(ctx, B.at(.84, 7), B.at(.8, -1.5), .75, -1.4, c, .38);
   }
-  // Rus mavisi: sırt boyunca gümüş uçlu tüy parlaklığı
-  if (BR.sheen) { const gs = ctx.createLinearGradient(B.at(.5, 14).x, B.at(.5, 14).y, B.at(.5, 0).x, B.at(.5, 0).y); gs.addColorStop(0, c.cream); gs.addColorStop(1, fade(c.cream)); ctx.globalAlpha = .34; ctx.fillStyle = gs; ctx.fillRect(-50, -50, 200, 200); ctx.globalAlpha = 1; }
   // Siyam: sırt hafifçe koyulaşır
   if (BR.pattern === 'point') { const g3 = ctx.createLinearGradient(B.at(.5, 16).x, B.at(.5, 16).y, B.at(.5, -4).x, B.at(.5, -4).y); g3.addColorStop(0, c.point); g3.addColorStop(1, fade(c.point)); ctx.globalAlpha = .22; ctx.fillStyle = g3; ctx.fillRect(-50, -50, 200, 200); ctx.globalAlpha = 1; }
   ctx.restore();
@@ -378,13 +362,13 @@ function ear(ctx, x, y, tilt, col, c, inner) {
     // Scottish Fold: ucu öne ve aşağı katlanmış küçük kulak, başa kep gibi oturur
     ? o => { ctx.moveTo(-5.6 - o, 2); ctx.quadraticCurveTo(-5.4 - o, -3.6 - o, -1.2, -4.8 - o); ctx.quadraticCurveTo(3.6 + o, -5 - o, 5 + o, -1.4); ctx.quadraticCurveTo(5.4 + o, .4, 5.6 + o, 2); ctx.closePath(); }
     : wide
-      // Sfenks: çok geniş tabanlı, hafif yuvarlak uçlu büyük çıplak yarasa kulak
-      ? o => { ctx.moveTo(-7.2 - o, 2); ctx.quadraticCurveTo(-6.4 - o, -5.8, -.8, -9.8 - o); ctx.quadraticCurveTo(4.6 + o, -5.2, 7.2 + o, 2); ctx.closePath(); }
+      // Sfenks: geniş tabanlı iri çıplak kulak
+      ? o => { ctx.moveTo(-6.7 - o, 2); ctx.quadraticCurveTo(-5.6 - o, -5.6, -.8, -9.8 - o); ctx.quadraticCurveTo(4.0 + o, -5.0, 6.7 + o, 2); ctx.closePath(); }
       : o => { ctx.moveTo(-6.2 - o, 2); ctx.quadraticCurveTo(-5, -5.4, -.8, -9.8 - o); ctx.quadraticCurveTo(3.6, -4.6, 6.2 + o, 2); ctx.closePath(); };   // geniş tabanlı, kısa
   solid(ctx, build, col, c);
   if (BR.fold) { ctx.beginPath(); ctx.moveTo(-3.8, -2.4); ctx.quadraticCurveTo(.5, -3.6, 4.2, -.6); ctx.strokeStyle = c.line; ctx.globalAlpha = .55; ctx.lineWidth = 1.1; ctx.stroke(); ctx.globalAlpha = 1; }   // katlanma çizgisi
   else if (inner) {
-    if (wide) { ctx.beginPath(); ctx.moveTo(-4.8, 1.2); ctx.quadraticCurveTo(-4.2, -4.4, -.8, -8.0); ctx.quadraticCurveTo(2.8, -3.8, 4.8, 1.2); ctx.closePath(); }
+    if (wide) { ctx.beginPath(); ctx.moveTo(-4.3, 1.1); ctx.quadraticCurveTo(-3.7, -4.2, -.8, -7.7); ctx.quadraticCurveTo(2.4, -3.6, 4.3, 1.1); ctx.closePath(); }
     else { ctx.beginPath(); ctx.moveTo(-3.6, 1); ctx.quadraticCurveTo(-3, -4, -.8, -7.2); ctx.quadraticCurveTo(2, -3.4, 3.6, 1); ctx.closePath(); }
     ctx.fillStyle = c.ear; ctx.fill();
   }
@@ -394,8 +378,8 @@ function ear(ctx, x, y, tilt, col, c, inner) {
     ctx.beginPath(); ctx.arc(-.8, -9.4, 2.8, 0, 2 * Math.PI); ctx.fillStyle = c.stripe; ctx.fill();
     ctx.restore();
   }
-  // Maine Coon: kulak ucunda belirgin vaşak püskülü
-  if (BR.tufts) { ctx.beginPath(); ctx.moveTo(-1.8, -8.5); ctx.quadraticCurveTo(-1.0, -11.9, .3, -13.6); ctx.quadraticCurveTo(-.1, -11.3, .4, -8.7); ctx.closePath(); ctx.fillStyle = c.stripe; ctx.fill(); }
+  // Maine Coon: kulak ucunda vaşak püskülü
+  if (BR.tufts) { ctx.beginPath(); ctx.moveTo(-1.6, -8.5); ctx.quadraticCurveTo(-.9, -11.5, .1, -12.8); ctx.quadraticCurveTo(-.2, -11.0, .3, -8.7); ctx.closePath(); ctx.fillStyle = c.stripe; ctx.fill(); }
   ctx.restore();
 }
 
@@ -406,10 +390,10 @@ function drawHead(ctx, h, c, neck = null) {
   if (h.flip) ctx.scale(-1, 1);   // geriye (kuyruğuna) bakar
   const pt = BR.pattern === 'point', mz = BR.muzzle, mo = h.mouth || 0, wide = BR.earWide || 0;
   const fold = BR.fold ? .35 : 0, flat = h.ears === 'flat' ? 1 : 0, heldEar = h.ears === 'held' ? 1 : 0, tw = h.earTwitch || 0;   // katlı kulak öne eğik; korkunca geriye yatar; tutulurken yana yatar
-  ear(ctx, -5.5 + flat, -6 - flat * 1.5, -.45 + fold - flat * .6 - heldEar * .2 - wide * .45, pt ? c.point : BR.pattern === 'van' ? c.patch : c.far, c, false);
+  ear(ctx, -5.5 + flat, -6 - flat * 1.5, -.45 + fold - flat * .6 - heldEar * .2 - wide * .2, pt ? c.point : BR.pattern === 'van' ? c.patch : c.far, c, false);
   const build = o => headBuild(ctx, o, h);
   solid(ctx, build, c.fur, c, .9, seam);
-  ear(ctx, 2 - flat * 2.4, (BR.fold ? -6.6 : -7.2) - flat * .3, .3 + fold - flat * 1.1 - tw - heldEar * .38 + wide * .55, pt ? c.point : c.fur, c, true);
+  ear(ctx, 2 - flat * 2.4, (BR.fold ? -6.6 : -7.2) - flat * .3, .3 + fold - flat * 1.1 - tw - heldEar * .38 + wide * .18, pt ? c.point : c.fur, c, true);
   ctx.save(); ctx.beginPath(); build(0); ctx.clip();
   ctx.fillStyle = c.fur; ctx.fillRect(-4, -9.5, 10, 4);   // kulak tabanı kafanın içinde kalsın
   const grad = (x, y, r0, r, col, hold = .55) => { const g = ctx.createRadialGradient(x, y, r0, x, y, r); g.addColorStop(0, col); g.addColorStop(hold, col); g.addColorStop(1, fade(col)); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); };
@@ -419,7 +403,6 @@ function drawHead(ctx, h, c, neck = null) {
   if (pt) grad(8 + mz, 1.5, 1, 12, c.point, .35);   // Siyam: koyu yüz maskesi
   if (BR.mitted) grad(7.5 + mz, 8, .5, 4.5, c.cream, .5);   // Ragdoll: beyaz çene
   if (BR.eyeliner) grad(4.2, -1.8, 1, 5.6, c.cream, .45);   // Habeş: göz çevresinde açık halka
-  if (BR.sheen) { ctx.globalAlpha = .35; grad(-1, -7.5, 1, 8, c.cream, .3); ctx.globalAlpha = 1; }   // Rus mavisi: gümüş tepe parlaklığı
   if (BR.pattern === 'ticked') { stripe(ctx, P(.8, -9.1), P(1.2, -4.6), .8, 0, c, .35); stripe(ctx, P(-2.5, -8.6), P(-1.6, -3.8), .8, .3, c, .3); }   // silik M
   if (TABBY() || SPOTS()) {
     // alında M çizgileri, yanakta çizgiler
@@ -430,10 +413,9 @@ function drawHead(ctx, h, c, neck = null) {
     stripe(ctx, P(-11, 5.5), P(-4.5, 6.2), .9, -.4, c, .5);
     stripe(ctx, P(-7.5, -4), P(-2.2, -1.2), .9, .8, c, .45);
   }
-  // Sfenks: belirgin alın kırışıkları ve yanak/boyun katı
+  // Sfenks: hafif alın kırışıkları
   if (BR.pattern === 'skin') {
-    for (let i = 0; i < 3; i++) stripe(ctx, P(-3.2 + i * 2.8, -8.8 + i * .35), P(-2.2 + i * 2.5, -4.6 + i * .25), 1.0, .45, c, .76);
-    stripe(ctx, P(-7, 2), P(-2.5, 7.5), 1.0, -.8, c, .65);
+    for (let i = 0; i < 2; i++) stripe(ctx, P(-1.5 + i * 2.8, -8.5 + i * .3), P(-.8 + i * 2.5, -5.2 + i * .2), .65, .35, c, .48);
   }
   ctx.restore();
   // göz
@@ -495,13 +477,13 @@ function drawTail(ctx, t, c, except = null) {
     sm.push(P(cr(p0.x, p1.x, p2.x, p3.x), cr(p0.y, p1.y, p2.y, p3.y)));
   }
   sm.push(pts[n - 1]);
-  // kalın, uca doğru düzgün incelen kuyruk; uzun tüylüde gürlüğe göre sorguç, Sfenks/Siyam'da kamçı gibi incelen uç
+  // kalın, uca doğru düzgün incelen kuyruk; uzun tüylüde gür sorguç, Sfenks/Siyam'da kamçı gibi incelen uç
   const edge = p => Math.max(1.5, Math.min(p.x, p.y, 95.5 - p.x, 95.5 - p.y) - 1.6);   // kalın kuyruk hücreden taşmasın
-  const fl = BR.fluff || 1.2, m = sm.length;
+  const fl = BR.fluff || 1.1, m = sm.length;
   const rad = i => {
     const u = i / (m - 1);
-    const r = BR.whipTail ? lerp(4.6, 1.3, u) * BR.tail
-      : (lerp(4.8, 3.2, u) + (LONG() ? (2.2 + fl * 1.1) * Math.sin(Math.PI * Math.min(1, u * 1.2)) : 0)) * BR.tail;
+    const r = BR.whipTail ? lerp(4.6, 1.5, u) * BR.tail
+      : (lerp(4.8, 3.2, u) + (LONG() ? (2.2 + fl * .9) * Math.sin(Math.PI * Math.min(1, u * 1.2)) : 0)) * BR.tail;
     return Math.min(edge(sm[i]), r);
   };
   const build = o => { for (let i = 0; i < m - 1; i++) capsule(ctx, sm[i], rad(i) + o, sm[i + 1], rad(i + 1) + o); };
@@ -511,10 +493,6 @@ function drawTail(ctx, t, c, except = null) {
   if (TABBY() || SPOTS() || van) for (let i = 3; i < m - 2; i += 5) {
     const d = norm(sub(sm[i + 1], sm[i - 1])), nn = P(-d.y, d.x), w = rad(i) + 1;
     stripe(ctx, add(sm[i], mul(nn, w)), add(sm[i], mul(nn, -w)), 1.3, 0, c, van ? .4 : .55);
-  }
-  if (BR.sheen) {
-    ctx.beginPath(); spline(ctx, sm.map((p, i) => P(p.x - 1, p.y - rad(i) * .45)), false);
-    ctx.strokeStyle = c.cream; ctx.globalAlpha = .28; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.stroke(); ctx.globalAlpha = 1;
   }
   const tip = sm[m - 1];
   if (TABBY() || SPOTS() || BR.pattern === 'ticked') { ctx.beginPath(); ctx.arc(tip.x, tip.y, 4, 0, 2 * Math.PI); ctx.fillStyle = c.stripe; ctx.globalAlpha = .8; ctx.fill(); ctx.globalAlpha = 1; }
@@ -546,9 +524,12 @@ function zee(ctx, x, y, s, a, c) {
 function drawCat(ctx, f, c = CAT_COLORS) {
   SHADOW = c.shadow;
   BR = Object.assign({}, BREED_BASE, BREED[Object.keys(COATS).find(k => COATS[k] === c)] || {});
-  if (f.puff) { BR.tail *= LONG() ? 1.25 : 1.6; BR.body *= 1.05; }   // korkunca tüyleri kabarır, en çok kuyrukta
+  if (f.puff) { BR.tail = Math.min(1.5, BR.tail * (LONG() ? 1.18 : 1.38)); BR.body *= 1.03; }   // korkunca tüyleri kabarır, en çok kuyrukta
   if (KITTEN) {
-    BR.headW *= KIT.head; BR.headH *= KIT.head; BR.muzzle += KIT.muzzle; BR.tail *= KIT.tail; BR.leg *= KIT.leg; BR.body *= KIT.body; BR.kitten = true;
+    BR.headW *= KIT.head; BR.headH *= KIT.head; BR.muzzle += KIT.muzzle; BR.tail *= KIT.tail;
+    BR.leg = Math.min(1.12, BR.leg * KIT.leg); BR.body = Math.min(1.12, BR.body * KIT.body);
+    if (BR.fluff) BR.fluff = Math.min(1.0, BR.fluff * .8);
+    BR.kitten = true;
     c = kitColors(c);
   }
   ctx.save();
@@ -605,8 +586,7 @@ function drawHaunch(ctx, h, c, except = null) {
   }
   if (SPOTS()) for (const [dx, dy] of [[-4, -3], [2, 2]]) rosette(ctx, P(h.x + dx, h.y + dy), -.3, c, .85);
   if (BR.pattern === 'skin') {
-    stripe(ctx, P(h.x - 4, h.y - 3), P(h.x + 3, h.y + 4), .95, -1.2, c, .55);
-    stripe(ctx, P(h.x - 1, h.y - 6), P(h.x + 5, h.y + 1), .9, -1.1, c, .5);
+    stripe(ctx, P(h.x - 3, h.y - 3), P(h.x + 2, h.y + 3), .7, -1.0, c, .38);
   }
   // ayak: Siyam'da koyu, smokinde ve Ragdoll'da beyaz
   const foot = BR.mitted || BR.pattern === 'tuxedo' ? c.cream : BR.pattern === 'point' ? c.point : null;
@@ -616,8 +596,8 @@ function drawHaunch(ctx, h, c, except = null) {
 
 // Kıvrılıp uyuyan kedi: somun gövde, patilere dayanmış baş, önden dolanan kuyruk
 function drawCurl(ctx, f, c) {
-  const fl = BR.fluff || (LONG() ? 1.2 : 0);
-  const b = Object.assign({}, f.curl, { ry: f.curl.ry * BR.body + fl * 1.1 }), m = P(b.x, b.y + 2);
+  const fl = BR.fluff || (LONG() ? 1.1 : 0);
+  const b = Object.assign({}, f.curl, { ry: f.curl.ry * BR.body + fl * .9 }), m = P(b.x, b.y + 2);
   const bx = lerp(1, BR.body, .42), sx = dx => b.x + dx * bx;
   const pts = [P(sx(-29.5), b.y + 4), P(sx(-27), b.y - b.ry * .45), P(sx(-19), b.y - b.ry + .5), P(sx(-6), b.y - b.ry - 1.5), P(sx(10), b.y - b.ry), P(sx(24), b.y - 4.5), P(sx(26), b.y + 8), P(b.x, b.y + 11.8), P(sx(-21), b.y + 11.5)];
   const build = o => spline(ctx, o ? pts.map(p => add(p, mul(norm(sub(p, m)), o))) : pts, true);
@@ -627,9 +607,8 @@ function drawCurl(ctx, f, c) {
   if (SPOTS()) for (let i = 0; i < 6; i++) rosette(ctx, P(b.x - 20 + i * 8, b.y - b.ry * .45 + (i % 2) * 5), (i % 3 - 1) * .3, c);
   if (BR.pattern === 'ticked') { const g = ctx.createLinearGradient(0, b.y - b.ry, 0, b.y + 6); g.addColorStop(0, c.stripe); g.addColorStop(1, fade(c.stripe)); ctx.globalAlpha = .3; ctx.fillStyle = g; ctx.fillRect(b.x - 40, b.y - 30, 80, 40); ctx.globalAlpha = 1; }
   if (BR.pattern === 'point') { const g = ctx.createLinearGradient(0, b.y - b.ry, 0, b.y + 6); g.addColorStop(0, c.point); g.addColorStop(1, fade(c.point)); ctx.globalAlpha = .22; ctx.fillStyle = g; ctx.fillRect(b.x - 40, b.y - 30, 80, 40); ctx.globalAlpha = 1; }
-  if (BR.pattern === 'skin') for (let i = 0; i < 4; i++) { const x = sx(-12 + i * 9); stripe(ctx, P(x, b.y - b.ry + 1), P(x + 2, b.y + 4), 1.15, -1.6, c, .72); }
-  if (BR.sheen) { const g = ctx.createLinearGradient(0, b.y - b.ry - 2, 0, b.y + 2); g.addColorStop(0, c.cream); g.addColorStop(1, fade(c.cream)); ctx.globalAlpha = .32; ctx.fillStyle = g; ctx.fillRect(b.x - 40, b.y - 30, 80, 40); ctx.globalAlpha = 1; }
-  ctx.beginPath(); ctx.ellipse(b.x + 3, b.y + 11, 22 * bx, 4, 0, 0, 2 * Math.PI); ctx.fillStyle = c.cream; ctx.globalAlpha = BR.pattern === 'skin' ? .35 : .7; ctx.fill(); ctx.globalAlpha = 1;
+  if (BR.pattern === 'skin') for (const dx of [6, 13]) stripe(ctx, P(sx(dx), b.y - b.ry + 2), P(sx(dx + 1.5), b.y + 3), .8, -1.3, c, .45);
+  ctx.beginPath(); ctx.ellipse(b.x + 3, b.y + 11, 22 * bx, 4, 0, 0, 2 * Math.PI); ctx.fillStyle = c.cream; ctx.globalAlpha = BR.pattern === 'skin' ? .4 : .7; ctx.fill(); ctx.globalAlpha = 1;
   ctx.restore();
   // kuyruk gövdenin önünden dolanır
   drawTail(ctx, { base: P(sx(-24), b.y + 7), seg: 6.5, angles: [.25, .05, 0, -.02, -.05, -.15, -.35] }, c);
@@ -750,15 +729,15 @@ const POSES = {
     // ensesinden tutulmuş: gövde yerçekimiyle hafif incelip doğal sarkar; ön patiler her karede göğsün önünde net görünür,
     // arka bacaklar gevşek aşağı sarkar, uzun kuyruk sarkarak sallanır.
     const d = (Math.round(t * 9) - 4) / 4, a = d * (d > 0 ? .24 : .38),
-      sho = P(52, 46), hip = P(46, 65);
+      sho = P(52, 46), hip = P(46, 63.5);
     const sw = (p, j, ang, f, up) => { const q = add(j, rot(sub(p, j), ang)); return fp(q.x, q.y, f, up); };
     const af = Math.min(.14, a * .6);
     return {
-      hip: P(43, 64), sho: P(46, 39), arch: 4.2, bodyScale: .86,
+      hip: P(43, 63), sho: P(46, 39), arch: 4.0, bodyScale: .86,
       shoJoint: sho, hipJoint: hip,
       head: { x: 54, y: 26.5, rot: .22 - a * .06, eye: 'wide', ears: 'held' },
-      paws: { ff: sw(P(72, 60), sho, af, .55, .25), fn: sw(P(67, 65), sho, af * 1.1, .6, .38), hf: sw(P(45, 86), hip, a * .85, .45, -.35), hn: sw(P(54, 89), hip, a * 1.05, .3, -.2) },
-      tail: { base: P(35, 70), seg: 5.0, angles: [2.15, 2.0, 1.85, 1.65, 1.45, 1.25].map((v, i) => v + a * [.25, .45, .7, .95, 1.15, 1.35][i]) },
+      paws: { ff: sw(P(72, 59), sho, af, .55, .25), fn: sw(P(67, 64), sho, af * 1.1, .6, .38), hf: sw(P(49, 83.5), hip, a * .85, .45, -.35), hn: sw(P(54, 85.5), hip, a * 1.05, .3, -.2) },
+      tail: { base: P(35, 68), seg: 4.3, angles: [2.15, 2.0, 1.85, 1.65, 1.45, 1.25].map((v, i) => v + a * [.25, .45, .7, .95, 1.15, 1.35][i]) },
     };
   },
   fall(t) {
@@ -1130,9 +1109,9 @@ function drawIcon(size, coatName) {
   ctx.scale(s, s);
   const lw = size <= 16 ? 2 : size <= 32 ? 1.6 : 1.1;
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  const wide = br.earWide || 0, ck = (1 - br.cheek) * 3.2;
-  const tipY = br.fold ? 6.6 : br.ear > 1.35 ? .8 : br.ear > 1.15 ? 1.2 : br.ear < .8 ? 4.4 : 2.2;
-  const tipX = br.fold ? 8.2 : wide ? 2.5 : br.ear > 1.15 ? 4.2 : 5.2;
+  const wide = br.earWide || 0, ck = (1 - br.cheek) * 2.4;
+  const tipY = br.fold ? 6.6 : br.ear > 1.3 ? 1.0 : br.ear > 1.15 ? 1.3 : br.ear < .8 ? 4.4 : 2.2;
+  const tipX = br.fold ? 8.2 : wide ? 3.2 : br.ear > 1.15 ? 4.3 : 5.2;
   const head = () => {
     ctx.beginPath();
     if (br.fold) {
@@ -1142,9 +1121,9 @@ function drawIcon(size, coatName) {
       ctx.quadraticCurveTo(21, 6.4, 23.8, 6.8); ctx.quadraticCurveTo(28.2, 7.6, 28.2 - ck * .4, 13.4);
     } else {
       ctx.moveTo(4.2 + ck * .45, 13);                              // sol kulak
-      ctx.quadraticCurveTo(3.2 - wide * 2.5, 5.2, tipX, tipY); ctx.quadraticCurveTo(9.6, 4.6, 12, 7.4);
+      ctx.quadraticCurveTo(3.2 - wide * 2.0, 5.2, tipX, tipY); ctx.quadraticCurveTo(9.6, 4.6, 12, 7.4);
       ctx.quadraticCurveTo(16, 6.2, 20, 7.4);                       // alın
-      ctx.quadraticCurveTo(22.4, 4.6, 32 - tipX, tipY); ctx.quadraticCurveTo(28.8 + wide * 2.5, 5.2, 27.8 - ck * .45, 13);   // sağ kulak
+      ctx.quadraticCurveTo(22.4, 4.6, 32 - tipX, tipY); ctx.quadraticCurveTo(28.8 + wide * 2.0, 5.2, 27.8 - ck * .45, 13);   // sağ kulak
     }
     ctx.quadraticCurveTo(31.2 - ck * .65, 19, 28.4 - ck * 1.1, 24.6); ctx.quadraticCurveTo(24 - ck * .9, 30.6, 16, 30.6);  // yanak, çene
     ctx.quadraticCurveTo(8 + ck * .9, 30.6, 3.6 + ck * 1.1, 24.6); ctx.quadraticCurveTo(.8 + ck * .65, 19, 4.2 + ck * .45, 13);
@@ -1165,7 +1144,7 @@ function drawIcon(size, coatName) {
   }
   if (big) {
     if (!br.fold) {
-      const iw = wide ? 1.5 : 0;
+      const iw = wide ? 1.2 : 0;
       for (const dir of [-1, 1]) { ctx.beginPath(); ctx.moveTo(16 + dir * (8.6 - iw), 6.8); ctx.quadraticCurveTo(16 + dir * (10.4 + iw), tipY + 2.2, 16 + dir * (16 - tipX - .6), tipY + 1.5); ctx.quadraticCurveTo(16 + dir * (7.4 - iw * .5), 5.2, 16 + dir * (6.6 - iw * .5), 7.8); ctx.closePath(); ctx.fillStyle = pt ? c.point : c.ear; ctx.fill(); }
     } else {
       ctx.strokeStyle = c.line; ctx.lineWidth = 1.1;
@@ -1176,13 +1155,8 @@ function drawIcon(size, coatName) {
       for (const dir of [-1, 1]) { ctx.beginPath(); ctx.arc(16 + dir * (16 - tipX - .3), tipY + .6, 2.3, 0, 2 * Math.PI); ctx.fill(); }
     }
     if (br.pattern === 'skin') {
-      ctx.strokeStyle = c.stripe; ctx.lineWidth = 1.05; ctx.globalAlpha = .72;
-      for (const [ry, dy] of [[9.8, 1.3], [11.9, 1.1], [13.9, .8]]) { ctx.beginPath(); ctx.moveTo(12.2, ry); ctx.quadraticCurveTo(16, ry - dy, 19.8, ry); ctx.stroke(); }
-      ctx.globalAlpha = 1;
-    }
-    if (br.sheen) {
-      ctx.strokeStyle = c.cream; ctx.lineWidth = 1.5; ctx.globalAlpha = .45;
-      ctx.beginPath(); ctx.moveTo(11, 8.6); ctx.quadraticCurveTo(16, 6.8, 21, 8.6); ctx.stroke();
+      ctx.strokeStyle = c.stripe; ctx.lineWidth = .95; ctx.globalAlpha = .55;
+      for (const [ry, dy] of [[10.2, 1.1], [12.4, .9]]) { ctx.beginPath(); ctx.moveTo(12.6, ry); ctx.quadraticCurveTo(16, ry - dy, 19.4, ry); ctx.stroke(); }
       ctx.globalAlpha = 1;
     }
     if (!coatName || br.pattern === 'tabby' || br.pattern === 'rosette') {
