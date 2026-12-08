@@ -352,5 +352,13 @@
     "en": [
       "Redesigned the pet profile and name section in Settings with a full-width card, framed portrait, breed pill, single-line bond summary, and unified Adult/Kitten toggle"
     ]
+  },
+  "0.15.5": {
+    "tr": [
+      "Ayar penceresi genişletildiğinde kedi adı kutusunun aşırı uzaması giderildi"
+    ],
+    "en": [
+      "Fixed the pet name field stretching overly wide when the Settings window is maximized"
+    ]
   }
 }
