@@ -1054,7 +1054,7 @@ const POSES = {
       head: { x: sho.x + 12, y: sho.y - 9.5, rot: .14, eye: 'open' },   // koşarken baş öne uzanır, alçakta
       paws: { hn: q(hn), hf: q(hf), fn: q(fn), ff: q(ff) },
       // kuyruk arkaya uzanır, ucu hafif yukarı kıvrılır
-      tail: { base: add(hip, P(-6, -3)), seg: 4, angles: [3.3 + w, 3.55 + w, 3.85, 4.15 - w, 4.4 - w] },
+      tail: { base: add(hip, P(-6, -3)), seg: 4, angles: [3.3 + w, 3.5 + w, 3.7, 3.95 - w, 4.15 - w] },
     };
   },
   sit(t) {
@@ -1102,19 +1102,18 @@ const POSES = {
     return f;
   },
   held(t) {
-    // ensesinden tutulmuş: gövde ucundan sarkan sarkaç gibi salınır; salınım omuzdan kalçaya, oradan arka patilere ve
-    // kuyruğa doğru gecikerek ilerler (kütleler aynı anda dönmez), nefesle omuz hafif kalkıp iner. Döngü pürüzsüzdür.
-    const w = t * 2 * Math.PI, s0 = Math.sin(w), s1 = Math.sin(w - .8), s2 = Math.sin(w - 1.6), br = Math.sin(w * 2 + .5);
-    const a = s1 * .3, hx = s1 * 1.5,
-      sho = P(45 + s0 * .4, 46.5 + br * .25), hip = P(45.5 + hx, 63.5);
+    // ensesinden tutulmuş: gövde doğal sarkar; omuz eklemi gövdeye oturur, ön bacaklar gevşekçe aşağı (hafif öne) sarkar
+    // ve iki pati de her karede net görünür; arka bacaklar ve kuyruk gevşek sallanır.
+    const d = (Math.round(t * 9) - 4) / 4, a = d * (d > 0 ? .22 : .34),
+      sho = P(45, 46.5), hip = P(45.5 - d * 1.1, 63.5);
     const sw = (p, j, ang, f, up) => { const q = add(j, rot(sub(p, j), ang)); return fp(q.x, q.y, f, up); };
-    const af = s0 * .09;
+    const af = Math.min(.14, a * .55);
     return {
-      hip: P(43 + hx, 63), sho: P(46 + s0 * .4, 39 + br * .25), arch: 3.6, bodyScale: .88,
+      hip: P(43 - d * 1.1, 63), sho: P(46, 39), arch: 3.6, bodyScale: .88,
       shoJoint: sho, hipJoint: hip,
-      head: { x: 54 + s0 * .6, y: 26.5 + br * .25, rot: .22 - s0 * .05, eye: 'wide', ears: 'held' },
+      head: { x: 54, y: 26.5, rot: .22 - a * .06, eye: 'wide', ears: 'held' },
       paws: { ff: sw(P(59, 67), sho, af, .3, .1), fn: sw(P(55, 70), sho, af * 1.1, .3, .15), hf: sw(P(49, 83.5), hip, a * .85, .4, -.3), hn: sw(P(54, 85.5), hip, a * 1.05, .28, -.18) },
-      tail: { base: P(35 + hx, 68), seg: 3.9, angles: [2.15, 2.0, 1.85, 1.65, 1.45, 1.25].map((v, i) => v + s2 * [.12, .25, .4, .55, .7, .85][i]) },
+      tail: { base: P(35 - d * 1.1, 68), seg: 3.9, angles: [2.15, 2.0, 1.85, 1.65, 1.45, 1.25].map((v, i) => v + a * [.3, .55, .85, 1.15, 1.45, 1.75][i]) },
     };
   },
   fall(t) {

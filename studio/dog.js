@@ -592,7 +592,7 @@ const POSES = {
       hip, sho, arch,
       head: { x: sho.x + 10.5, y: sho.y - 9.5, rot: .12, eye: 'open', tongue: true },
       paws: { hn: q(hn), hf: q(hf), fn: q(fn), ff: q(ff) },
-      tail: { base: add(hip, P(-6, -3)), seg: 4.0, angles: [3.3 + w, 3.55 + w, 3.85, 4.15 - w, 4.4 - w] },
+      tail: { base: add(hip, P(-6, -3)), seg: 4.0, angles: [3.3 + w, 3.5 + w, 3.7, 3.95 - w, 4.15 - w] },
     };
   },
   sit(t) {
@@ -638,18 +638,16 @@ const POSES = {
     return f;
   },
   held(t) {
-    // ensesinden tutulmuş: sarkaç gibi salınır; salınım omuzdan kalçaya, arka patilere ve kuyruğa gecikerek ilerler
-    const w = t * 2 * Math.PI, s0 = Math.sin(w), s1 = Math.sin(w - .8), s2 = Math.sin(w - 1.6), br = Math.sin(w * 2 + .5);
-    const a = s1 * .3, hx = s1 * 1.5,
-      sho = P(45 + s0 * .4, 46.5 + br * .25), hip = P(45.5 + hx, 63.5);
+    const d = (Math.round(t * 9) - 4) / 4, a = d * (d > 0 ? .22 : .34),
+      sho = P(45, 46.5), hip = P(45.5 - d * 1.1, 63.5);
     const sw = (p, j, ang, f, up) => { const q = add(j, rot(sub(p, j), ang)); return fp(q.x, q.y, f, up); };
-    const af = s0 * .09;
+    const af = Math.min(.14, a * .55);
     return {
-      hip: P(43 + hx, 63), sho: P(46 + s0 * .4, 39 + br * .25), arch: 3.4, bodyScale: .94,
+      hip: P(43 - d * 1.1, 63), sho: P(46, 39), arch: 3.4, bodyScale: .94,
       shoJoint: sho, hipJoint: hip,
-      head: { x: 52.5 + s0 * .6, y: 26.5 + br * .25, rot: .2 - s0 * .05, eye: 'wide', ears: 'held', tongue: true },
+      head: { x: 52.5, y: 26.5, rot: .2 - a * .06, eye: 'wide', ears: 'held', tongue: true },
       paws: { ff: sw(P(55.5, 68), sho, af, .3, .1), fn: sw(P(52, 70), sho, af * 1.1, .3, .15), hf: sw(P(49, 83.5), hip, a * .85, .4, -.3), hn: sw(P(54, 85.5), hip, a * 1.05, .28, -.18) },
-      tail: { base: P(35 + hx, 68), seg: 4.1, angles: [2.15, 2.0, 1.85, 1.65, 1.45, 1.25].map((v, i) => v + s2 * [.12, .25, .4, .55, .7, .85][i]) },
+      tail: { base: P(35 - d * 1.1, 68), seg: 4.1, angles: [2.15, 2.0, 1.85, 1.65, 1.45, 1.25].map((v, i) => v + a * [.3, .55, .85, 1.15, 1.45, 1.75][i]) },
     };
   },
   fall(t) {
