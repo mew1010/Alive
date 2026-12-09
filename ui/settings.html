@@ -65,14 +65,15 @@
   .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
 
   /* Maskot seçimi: cins kartlarıyla aynı görünümde (Kedi, Köpek ve ileride yeni hayvanlar) */
-  .mascot-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
-  .mascot-head { font-size: 14px; font-weight: 650; color: var(--text); margin: 0; }
-  .mascot-tools { display: flex; align-items: center; gap: 8px; }
+  .mascot-head { font-size: 14px; font-weight: 650; color: var(--text); margin: 0 0 6px; }
+  /* Ad ve yaş seçimi maskot kartlarının hemen yanında, alt alta */
+  .mascot-row { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .mascot-tools { flex: 0 1 172px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
   .age-seg { padding: 2px; border-radius: 10px; }
   .age-seg button { padding: 4px 10px; font-size: 12px; white-space: nowrap; }
-  .pet-list { display: flex; gap: 10px; flex-wrap: nowrap; overflow-x: auto; padding: 2px 2px 4px; }
+  .pet-list { flex: none; display: flex; gap: 10px; flex-wrap: nowrap; padding: 2px 2px 4px; }
   .pet-card { flex: 0 0 132px; }
-  @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr) 264px; } }
+  @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr) 264px; } .pet-card { flex-basis: 118px; } }
 
   /* Dil seçimi (Flowers'taki gibi sağ panelde bayraklı) */
   .flag-row { display: flex; align-items: center; justify-content: space-between; gap: 9px; padding: 4px 0; }
@@ -127,7 +128,7 @@
   .whatsnew-pop .btn { flex: none; padding: 8px 28px; }
 
   /* Ad: dar ve kompakt; yazılıyken yumuşak koyu kapsül, boşken davetkâr kesikli çerçeve */
-  .name { display: flex; align-items: center; gap: 6px; width: 172px; max-width: 100%; height: 30px; padding: 0 8px; border-radius: 9px;
+  .name { display: flex; align-items: center; gap: 6px; width: 100%; height: 30px; padding: 0 8px; border-radius: 9px;
     border: 1px solid rgba(255, 255, 255, .09); background: rgba(10, 18, 30, .42); cursor: text;
     transition: background .15s, border-color .15s, box-shadow .15s; }
   .name:hover { background: rgba(10, 18, 30, .58); border-color: rgba(255, 255, 255, .18); }
@@ -223,8 +224,9 @@
   <section class="card main">
     <div class="stage"><canvas id="stage"></canvas></div>
     <div>
-      <div class="mascot-bar">
-        <h2 class="mascot-head" data-t="mascot"></h2>
+      <h2 class="mascot-head" data-t="mascot"></h2>
+      <div class="mascot-row">
+        <div class="pet-list" id="pets" role="group"></div>
         <div class="mascot-tools">
           <label class="name">
             <input id="name" maxlength="24" autocomplete="off" spellcheck="false">
@@ -233,7 +235,6 @@
           <div class="seg age-seg" id="ages" role="group"></div>
         </div>
       </div>
-      <div class="pet-list" id="pets" role="group"></div>
     </div>
   </section>
 

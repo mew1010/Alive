@@ -443,5 +443,27 @@
       "When held by the scruff, the front legs hang loosely down instead of sticking forward",
       "Pupils dilate when hissing in fear and while stalking (slit pupils only happen in bright light)"
     ]
+  },
+  "0.18.0": {
+    "tr": [
+      "Van kedisi artık baştan kuyruğa bembeyaz; tepsi simgesinde bir gözü mavi, bir gözü kehribar",
+      "Scottish Fold'da çenenin arkasındaki ayrık çıkıntı giderildi; dolgun yanaklar artık çenenin altına sarkmıyor",
+      "Kedi gözleri daha doğal: biraz daha küçük, üst kapak daha düz ve kirpik çizgisi ince",
+      "Tutulurken omuzlardaki çıkıntılar giderildi; ön bacaklar göğsün önünde gevşekçe sarkıyor (kedi, köpek ve yavrular)",
+      "Köpek kulakları kafaya doğal oturuyor: dik kulaklar kafatasından çıkıyor, Golden'ın kulağı tepeden yanağa sarkıyor",
+      "Köpek bacakları boru gibi değil: kaslı uyluk ve omuz, incelen alt bacak, belirgin bilek ve topuk",
+      "Açık renkli tüylerde gölgeler lekeli bantlar yerine yumuşak geçişle çiziliyor",
+      "Ayarlarda isim ve yetişkin/yavru seçimi maskot kartlarının hemen yanında"
+    ],
+    "en": [
+      "The Turkish Van is now snow white from head to tail; the tray icon has one blue and one amber eye",
+      "Fixed the separate bump behind the Scottish Fold's chin; full cheeks no longer sag below the jaw",
+      "More natural cat eyes: slightly smaller, flatter upper lid and a thinner lash line",
+      "No more shoulder bumps when held; the front legs hang loosely in front of the chest (cats, dogs and their young)",
+      "Dog ears sit naturally on the head: pricked ears grow out of the skull, the Golden's ear hangs from the crown down to the cheek",
+      "Dog legs are no longer tube-like: muscular thigh and shoulder, tapering lower leg, defined wrist and hock",
+      "Shading on light coats uses smooth gradients instead of blotchy bands",
+      "In settings, the name and the Adult/Kitten choice now sit right next to the mascot cards"
+    ]
   }
 }
