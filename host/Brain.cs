@@ -54,7 +54,6 @@ class Pet
     public bool Polite = true;                          // yazarken çalışılan pencerenin önünden çekilir
     public bool UserActive = true;                      // son 3 sn içinde kullanıcı klavye/fare kullanmış mı
     public Action<string, double, double> Mark;         // ekrana iz: "scratch", "paw" ya da "fog", konum (fiziksel px)
-    public Action Patted;                               // tıkla ya da okşamayla sevildiğinde
     public const double Home = 0.7;                     // görev çubuğunda çoğunlukla sağdaki %30'da (tepsi simgelerinin yanı) dolaşır
     public double Angle, AngVel;                        // tutulurken sallanma (radyan, saat yönü +) ve açısal hız
     public double Limb;                                 // tutulurken bacak ve kuyruğun gövdeye göre sapması (radyan, saat yönü +)
@@ -677,7 +676,6 @@ class Pet
         hoverTime = 0;
         dodgeCool = Math.Max(dodgeCool, 2);
         Enter(rnd.NextDouble() < 0.3 ? PetState.Roll : PetState.Purr, 0);   // çoğunlukla mırlar, ara sıra sırtüstü yuvarlanır
-        if (Patted != null) Patted();
     }
 
     // Çağırma: verilen x'in üstünden ekrana düşer

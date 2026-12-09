@@ -500,5 +500,13 @@
       "While you type or click near it, it moves out of the window you are working in: to the nearest free spot or corner, without walking through the window; it roams again when you stop",
       "Can be turned off under Settings > Behavior; only whether a key is pressed is checked, never which key"
     ]
+  },
+  "0.20.1": {
+    "tr": [
+      "Birlikte geçen gün ve sevilme sayısı artık tutulmuyor; sabah selamında gün kutlaması da kalktı"
+    ],
+    "en": [
+      "Days together and the petting count are no longer kept; the morning greeting no longer marks anniversaries"
+    ]
   }
 }

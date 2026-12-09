@@ -11,8 +11,8 @@
   - Ana programla iletiler (JSON metni):
       gönderilen: hello / pref {key,v} (pet, name, coat, kitten, size, activity, windows, interact, quiet, lang, autostart)
                   / reminders {list} (bütün liste, her değişiklikte) / whatsNewSeen / updateCheck / updateProgram
-      alınan: init {pet,pets,name,coat,coats,kitten,size,activity,windows,interact,quiet,lang,langEff,autostart,isolated,version,whatsNew,welcome,days,pats,reminders,intervals}
-              / bond {days,pats} / reminders {list} (balondaki cevaptan sonra; bir kezlik olan kapanmış olabilir)
+      alınan: init {pet,pets,name,coat,coats,kitten,size,activity,windows,interact,quiet,lang,langEff,autostart,isolated,version,whatsNew,welcome,reminders,intervals}
+              / reminders {list} (balondaki cevaptan sonra; bir kezlik olan kapanmış olabilir)
               / remLeft {map} (aralıklı hatırlatmalarda id: kalan dk, -1 = kapalı)
               / lang {eff} / autostart {v} / updateState {version,status,error,percent} (checking / available / installing / latest / error; percent: installing iken 0-100)
               / stats {cpu,ram,gpu} (2 saniyede bir, yalnız Alive.exe; cpu ve gpu yüzde, ram MB, -1 = alınamadı)
@@ -314,7 +314,7 @@ const $ = id => document.getElementById(id);
 const host = window.chrome && window.chrome.webview;
 const send = m => { if (host) host.postMessage(JSON.stringify(m)); };
 const state = { pet: 'cat', pets: [], name: '', coat: 'mainecoon', coats: [], kitten: false, size: 158, activity: 'playful', windows: true, interact: true, quiet: true,
-  lang: 'auto', autostart: false, days: 1, pats: 0, version: '', updateStatus: '', updateVersion: '', updateError: '', reminders: [], intervals: [20, 30, 45, 60, 90, 120, 180, 240] };
+  lang: 'auto', autostart: false, version: '', updateStatus: '', updateVersion: '', updateError: '', reminders: [], intervals: [20, 30, 45, 60, 90, 120, 180, 240] };
 
 /* ---------- Dil: i18n/<dil>.json "ui" bölümü ---------- */
 let texts = {}, lang = 'en';
@@ -812,7 +812,6 @@ function onHost(m) {
   }
   else if (m.t === 'lang') setLang(m.eff).then(() => { if ($('whatsNewPop').open) renderWhatsNew(); });
   else if (m.t === 'autostart') { state.autostart = !!m.v; render(); }
-  else if (m.t === 'bond') { state.days = m.days; state.pats = m.pats; }
   else if (m.t === 'stats') showStats(m);
   else if (m.t === 'reminders') { state.reminders = m.list || []; showReminders(); }
   else if (m.t === 'remLeft') {
@@ -834,7 +833,7 @@ function onHost(m) {
 
 if (host) { host.addEventListener('message', e => onHost(JSON.parse(e.data))); send({ t: 'hello' }); }
 else onHost({ t: 'init', pet: 'cat', pets: [{ id: 'cat', name: 'Kedi' }, { id: 'dog', name: 'Köpek' }], name: '', coat: 'mainecoon', kitten: false, size: 158, activity: 'playful',
-  windows: true, interact: true, quiet: true, lang: 'auto', langEff: navigator.language.startsWith('tr') ? 'tr' : 'en', autostart: true, days: 14, pats: 28, version: '0.0.0',
+  windows: true, interact: true, quiet: true, lang: 'auto', langEff: navigator.language.startsWith('tr') ? 'tr' : 'en', autostart: true, version: '0.0.0',
   reminders: [{ id: 'water', kind: 'water', on: true, every: 60, left: 60 }, { id: 'stand', kind: 'stand', on: true, every: 30, left: 30 }],
   whatsNew: new URLSearchParams(location.search).has('news') ? { tr: ['Örnek yenilik'], en: ['Sample news'] } : null });   // tarayıcıda sahte veri
 if (!host) setInterval(() => onHost({ t: 'stats', cpu: .3 + Math.random(), ram: 90 + Math.random() * 10, gpu: Math.random() }), 2000);   // ana program yok: sahte veri

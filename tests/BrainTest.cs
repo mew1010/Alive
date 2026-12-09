@@ -432,9 +432,8 @@ static class BrainTest
         for (int i = 0; i < 30 * 60 && !reactsAfter; i++) { wp.See(wp.X + 120, wp.Y - 80, 1 / 30.0); wp.Update(1 / 30.0, w); reactsAfter = wp.State == PetState.Watch; }
         Check(reactsAfter, "balon kapanınca imlece yeniden tepki verir");
 
-        // okşama: imleç kedinin üstünde sağa-sola gidince tıklamadan mırlar ve Patted tetiklenir
+        // okşama: imleç kedinin üstünde sağa-sola gidince tıklamadan mırlar
         var pp = new Pet(Anims(), 15);
-        int pats = 0; pp.Patted = delegate { pats++; };
         pp.Call(900, w);
         Run(pp, w, 2);
         double[] sweep = { -10, 0, 10, 0, -10, 0, 10, 0 };
@@ -443,7 +442,7 @@ static class BrainTest
             pp.See(pp.X + sweep[i], pp.Y - 25, 1 / 30.0);
             pp.Update(1 / 30.0, w);
         }
-        Check(pp.State == PetState.Purr && pats == 1, "imleçle okşayınca mırlar");
+        Check(pp.State == PetState.Purr, "imleçle okşayınca mırlar");
 
         // akıllı kaçınma: kullanıcı etkinken imleç kedinin üstünde durursa kenara yürür; boşta, uyurken veya balonda kaçmaz
         var wd = new World(0, 0, 1920, 1032);

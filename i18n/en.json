@@ -28,8 +28,7 @@
     "remindOk": "OK",
     "remindLater": "In 10 min",
     "greetMorning": "Good morning!",
-    "greetNight": "Getting late — time for some rest?",
-    "greetDays": "{days} days together!"
+    "greetNight": "Getting late — time for some rest?"
   },
   "ui": {
     "lang": "Language",
@@ -135,9 +134,6 @@
     "remLeftHourMin": "{n}h {m}m left",
     "remDelete": "Delete",
     "everyMin": "every {n} min",
-    "everyHour": "every {n} h",
-    "bondDay1": "Day 1",
-    "bondDays": "{n} days together",
-    "bondPats": "Petted {n} times"
+    "everyHour": "every {n} h"
   }
 }

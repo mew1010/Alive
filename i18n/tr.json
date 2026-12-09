@@ -28,8 +28,7 @@
     "remindOk": "Tamam",
     "remindLater": "10 dk sonra",
     "greetMorning": "Günaydın!",
-    "greetNight": "Geç oldu, biraz dinlenelim mi?",
-    "greetDays": "Birlikte {days}. günümüz!"
+    "greetNight": "Geç oldu, biraz dinlenelim mi?"
   },
   "ui": {
     "lang": "Dil",
@@ -135,9 +134,6 @@
     "remLeftHourMin": "{n} sa {m} dk kaldı",
     "remDelete": "Sil",
     "everyMin": "her {n} dk",
-    "everyHour": "her {n} saat",
-    "bondDay1": "1. gün",
-    "bondDays": "{n} gündür birlikte",
-    "bondPats": "{n} kez sevildi"
+    "everyHour": "her {n} saat"
   }
 }

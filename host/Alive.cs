@@ -128,8 +128,6 @@ static class Settings
     public static bool Quiet = true;                    // yazarken çalışılan pencerenin önünden çekilme
     public static string Lang = "auto";
     public static string SeenVersion = "";              // yenilikleri gösterilmiş son sürüm (boşsa ilk kurulum)
-    public static string Since = "";                    // ilk tanışma günü (yyyy-MM-dd)
-    public static int Pats;                             // toplam sevilme sayısı
     public static string LastGreet = "";                // son selamlama (yyyy-MM-dd:m veya :n)
     public static bool FirstRun;                        // ayar dosyası yoktu
     public static readonly Reminders Reminders = new Reminders(DateTime.Now);
@@ -139,21 +137,12 @@ static class Settings
     public const int NameMax = 24;
 
     public static double ActivityFactor { get { return Activity == "calm" ? 1.56 : Activity == "playful" ? 3.84 : 2.4; } }
-    public static int DaysTogether
-    {
-        get
-        {
-            DateTime d;
-            return DateTime.TryParseExact(Since, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out d) && d <= DateTime.Today
-                ? (DateTime.Today - d).Days + 1 : 1;
-        }
-    }
 
     public static void Load()
     {
         try
         {
-            if (!File.Exists(FilePath)) { FirstRun = true; Since = DateTime.Today.ToString("yyyy-MM-dd"); return; }
+            if (!File.Exists(FilePath)) { FirstRun = true; return; }
             var root = Json.Parse(File.ReadAllText(FilePath, Encoding.UTF8)) as Dictionary<string, object>;
             if (root == null) return;
             object v;
@@ -172,11 +161,8 @@ static class Settings
             if (root.TryGetValue("quiet", out v) && v is bool) Quiet = (bool)v;
             if (root.TryGetValue("lang", out v) && v is string) Lang = (string)v;
             if (root.TryGetValue("seen", out v) && v is string) SeenVersion = (string)v;
-            if (root.TryGetValue("since", out v) && v is string) Since = (string)v;
-            if (root.TryGetValue("pats", out v) && v is int && (int)v >= 0) Pats = (int)v;
             if (root.TryGetValue("lastGreet", out v) && v is string) LastGreet = (string)v;
             if (root.TryGetValue("reminders", out v)) Reminders.Apply(v, DateTime.Now);
-            if (Since == "") Since = DateTime.Today.ToString("yyyy-MM-dd");
             Log.Write("Ayarlar okundu: " + Coat + ", " + Size + ", " + Activity);
         }
         catch (Exception ex) { Log.Write("Ayarlar okunamadı (varsayılanlar kullanılacak): " + ex.Message); }
@@ -190,7 +176,7 @@ static class Settings
             string tmp = FilePath + ".tmp";               // önce geçici dosya: yarıda kesilen yazma ayarları bozmasın
             File.WriteAllText(tmp, Json.Stringify(Json.Obj("version", 3, "pet", Pet, "name", Name, "coat", Coat, "kitten", Kitten,
                 "size", Size, "activity", Activity, "windows", Windows, "interact", Interact, "quiet", Quiet, "lang", Lang, "seen", SeenVersion,
-                "since", Since, "pats", Pats, "lastGreet", LastGreet, "reminders", Reminders.Data(true))), new UTF8Encoding(false));
+                "lastGreet", LastGreet, "reminders", Reminders.Data(true))), new UTF8Encoding(false));
             if (File.Exists(FilePath)) File.Replace(tmp, FilePath, null); else File.Move(tmp, FilePath);
         }
         catch (Exception ex) { Log.Write("Ayarlar kaydedilemedi: " + ex.Message); }
@@ -380,7 +366,6 @@ class HostContext : ApplicationContext
         petWin.Pet.CanUseWindows = Settings.Windows;
         petWin.Pet.CanInteract = Settings.Interact;
         petWin.Pet.Polite = Settings.Quiet;
-        petWin.Pet.Patted = delegate { Settings.Pats++; SaveSoon(); Post("t", "bond", "days", Settings.DaysTogether, "pats", Settings.Pats); };
         petWin.Configure(Settings.Coat, Settings.Kitten, Settings.Size);
         petWin.Show();
 
@@ -482,7 +467,6 @@ class HostContext : ApplicationContext
                     "size", Settings.Size, "activity", Settings.Activity, "windows", Settings.Windows, "interact", Settings.Interact, "quiet", Settings.Quiet,
                     "lang", Settings.Lang, "langEff", I18n.Code, "autostart", IsAutoStart(), "isolated", InstallProfile.Isolated,
                     "version", CurrentVersion(), "whatsNew", whatsNew, "welcome", Settings.FirstRun,
-                    "days", Settings.DaysTogether, "pats", Settings.Pats,
                     "reminders", Settings.Reminders.Data(false, DateTime.Now), "intervals", Reminders.Intervals);
                 if (updateStatus != "") PostUpdateState();
                 break;
@@ -900,12 +884,8 @@ class HostContext : ApplicationContext
         int hour = now.Hour;
         if (hour >= 6 && hour < 12 && Settings.LastGreet != today + ":m")
         {
-            int days = Settings.DaysTogether;
-            string msg = days >= 30 && (days % 30 == 0 || days == 365)
-                ? I18n.T("greetDays", "days", days.ToString())
-                : I18n.T("greetMorning");
             Settings.LastGreet = today + ":m"; SaveSoon();
-            petWin.Say(msg, 5.0);
+            petWin.Say(I18n.T("greetMorning"), 5.0);
         }
         else if ((hour >= 23 || hour < 4) && Native.IdleMs() < 60000)
         {
