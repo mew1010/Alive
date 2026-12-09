@@ -87,7 +87,7 @@ function capsule(ctx, a, ra, b, rb) {
 
 function solid(ctx, build, fill, c, outline = .9, except = null) {
   ctx.save();
-  if (except) { ctx.beginPath(); ctx.rect(-200, -200, 500, 500); except(); ctx.clip('evenodd'); }
+  if (except) { ctx.beginPath(); ctx.rect(-200, -200, 500, 500); except(ctx); ctx.clip('evenodd'); }
   if (outline > 0) { ctx.save(); ctx.filter = 'blur(1.2px)'; ctx.beginPath(); build(1.1); ctx.fillStyle = `rgba(${SHADOW},.45)`; ctx.fill(); ctx.restore(); }
   ctx.restore();
   ctx.beginPath(); build(0); ctx.fillStyle = fill; ctx.fill();
@@ -114,7 +114,25 @@ function hindLeg(hp, p) {
   return { pts: [hp, kn, hock, a], r: [7.6, 5.4, 3.1, 2.6], paw: p, hind: true };
 }
 
+// Yakın bacak gövdenin önünde çizilir; gövdenin içinde kalan kökü (omuz, uyluk) ayrı katmanda yumuşakça silinir: bacak
+// gövdenin altından çıkar, Husky/Corgi'nin beyaz bacak rengi gri/turuncu böğrün üstünde leke bırakmaz.
+let _layer = null;
+function rootFaded(ctx, root, r0, r1, inside, draw) {
+  const W = ctx.canvas.width, H = ctx.canvas.height;
+  if (!_layer || _layer.canvas.width !== W || _layer.canvas.height !== H) { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; _layer = cv.getContext('2d'); }
+  const L = _layer;
+  L.setTransform(1, 0, 0, 1, 0, 0); L.clearRect(0, 0, W, H); L.setTransform(ctx.getTransform());
+  draw(L);
+  L.save(); L.globalCompositeOperation = 'destination-out'; L.beginPath(); inside(L); L.clip();
+  const g = L.createRadialGradient(root.x, root.y, r0, root.x, root.y, r1); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  L.fillStyle = g; L.fillRect(root.x - r1, root.y - r1, 2 * r1, 2 * r1); L.restore();
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(L.canvas, 0, 0); ctx.restore();
+}
 function drawLeg(ctx, L, near, c, except = null) {
+  if (near && except) return rootFaded(ctx, L.pts[0], L.hind ? 8 : 6.5, L.hind ? 15 : 12.5, except, cx => drawLegRaw(cx, L, near, c, except));
+  drawLegRaw(ctx, L, near, c, except);
+}
+function drawLegRaw(ctx, L, near, c, except) {
   const s = .35 + .65 * BR.leg, R = L.r.map(v => v * s), p = L.paw, last = L.pts[L.pts.length - 1];
   const toe = add(p, rot(P(1.8, -1.7), p.up * .85));
   const build = o => {
@@ -127,8 +145,9 @@ function drawLeg(ctx, L, near, c, except = null) {
   ctx.save(); ctx.beginPath(); build(0); ctx.clip();
   // Corgi beyaz çoraplar, Golden açık krem patiler
   if (corgi) {
-    const g = ctx.createLinearGradient(L.pts[1].x, L.pts[1].y, toe.x, toe.y);
-    g.addColorStop(0, fade(c.cream)); g.addColorStop(.45, c.cream); g.addColorStop(1, c.cream);
+    // ön bacaklar göğüsteki beyaz önlüğün devamı olarak omuzdan beyazlaşır; arkada beyaz çorap
+    const top = L.hind ? L.pts[1] : L.pts[0], g = ctx.createLinearGradient(top.x, top.y, toe.x, toe.y);
+    g.addColorStop(0, fade(c.cream)); g.addColorStop(L.hind ? .45 : .3, c.cream); g.addColorStop(1, c.cream);
     ctx.fillStyle = g; ctx.fillRect(-50, -50, 200, 200);
   }
   ctx.restore();
@@ -156,6 +175,16 @@ function bodyShape(f) {
   return { pts: [rump, ...top, front, ...bot.reverse()], d, up, at, top, belly, back: spine[0][1], upright };
 }
 
+// Tüy saçağı (feathering) tutamı: tabanı siluetin içinde, ucu dışarı taşan alev biçimli tutam; siluetle aynı dönüş yönünde
+function tuft(ctx, p, dir, w, h, o = 0) {
+  const d = norm(dir), n = P(-d.y, d.x), a = add(p, mul(n, w / 2 + o)), b = add(p, mul(n, -w / 2 - o)), tip = add(add(p, mul(d, h + o)), mul(n, -w * .18));
+  const ca = add(add(p, mul(d, h * .45)), mul(n, w * .52 + o)), cb = add(add(p, mul(d, h * .35)), mul(n, -w * .5 - o));
+  const area = (a.x * tip.y - tip.x * a.y) + (tip.x * b.y - b.x * tip.y) + (b.x * a.y - a.x * b.y);
+  if (area > 0) { ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo(ca.x, ca.y, tip.x, tip.y); ctx.quadraticCurveTo(cb.x, cb.y, b.x, b.y); ctx.closePath(); }
+  else { ctx.moveTo(b.x, b.y); ctx.quadraticCurveTo(cb.x, cb.y, tip.x, tip.y); ctx.quadraticCurveTo(ca.x, ca.y, a.x, a.y); ctx.closePath(); }
+}
+const hash = (i, j = 0) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); };
+
 function drawBody(ctx, f, c) {
   const B = bodyShape(f), m = B.at(.5);
   const clumps = [], fl = BR.fluff || 0;
@@ -164,9 +193,17 @@ function drawBody(ctx, f, c) {
     for (let t = .98; t < 1.28; t += .10) clumps.push([B.at(t, -(B.belly(Math.min(t, 1.28)) - 1.3) + (t - .98) * 6), (1.9 + fl * .45) * upScale]);   // göğüs yelesi
   }
   for (const cl of clumps) cl[0] = P(cl[0].x, Math.min(cl[0].y, GROUND + 1.5 - cl[1]));
+  // Golden: karın ve göğüste aşağı sarkan tüy saçağı
+  const tufts = [];
+  if (fl >= .7) {
+    const upScale = 1 - B.upright * .35, down = mul(B.up, -1);
+    for (let i = 0, t = .15; t < 1.3; t += .12, i++) tufts.push([B.at(t, -(B.belly(Math.min(t, 1.28)) - .6) + (t > 1 ? (t - 1) * 5 : 0)), add(down, mul(B.d, t > 1 ? .5 : -.5)), 3.4, (2.2 + fl * 1.6) * upScale * (.7 + .6 * hash(i, 1))]);
+    for (const tf of tufts) tf[3] = Math.min(tf[3], (GROUND + 1 - tf[0].y) / Math.max(.2, norm(tf[1]).y));
+  }
   const build = o => {
     spline(ctx, o ? B.pts.map(p => add(p, mul(norm(sub(p, m)), o))) : B.pts, true);
     for (const [p, r] of clumps) { ctx.moveTo(p.x + r + o, p.y); ctx.arc(p.x, p.y, r + o, 0, 2 * Math.PI); }
+    for (const [p, d, w, h] of tufts) if (h > .6) tuft(ctx, p, d, w, h, o);
   };
   solid(ctx, build, c.fur, c);
   ctx.save(); ctx.beginPath(); build(0); ctx.clip();
@@ -204,7 +241,8 @@ function headBuild(ctx, o, h) {
 function dogEar(ctx, x, y, r, fill, c, inner, style) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(r);
   if (style === 'floppy') {
-    // Golden Retriever: yana sarkan yumuşak üçgen kulak
+    // Golden Retriever: kafatasının üst-arkasından yanağın yanına sarkan, çene hizasında biten yumuşak üçgen kulak
+    ctx.scale(.86, .9);
     const build = o => {
       ctx.beginPath();
       ctx.moveTo(-3.2 - o, -1.5 - o);
@@ -248,7 +286,7 @@ function dogEar(ctx, x, y, r, fill, c, inner, style) {
 
 function drawHead(ctx, h, c, neck = null) {
   ctx.save();
-  const seam = neck && (() => { ctx.save(); ctx.setTransform(base); neck(); ctx.restore(); }), base = ctx.getTransform();
+  const seam = neck && (cx => { cx.save(); cx.setTransform(base); neck(cx); cx.restore(); }), base = ctx.getTransform();
   ctx.translate(h.x, h.y); ctx.rotate(h.rot || 0); ctx.scale(1.12 * BR.headW, 1.12 * BR.headH);
   if (h.flip) ctx.scale(-1, 1);
   const sn = Math.max(1.8, BR.snout + (KITTEN ? KIT.snout : 0)), mo = h.mouth || 0, style = BR.earStyle;
@@ -280,7 +318,7 @@ function drawHead(ctx, h, c, neck = null) {
 
   // Yakın kulak: sarkık kulak (Golden) başın üstünde çizilir, dik kulaklar üst-arkada
   if (style === 'floppy') {
-    dogEar(ctx, -4.2, -5.8, .12 + flat * .25 + heldEar * .18 + tw * .5, mixHex(c.fur, c.stripe, .22), c, true, style);
+    dogEar(ctx, -6.4, -6.6, .28 + flat * .25 + heldEar * .18 + tw * .5, mixHex(c.fur, c.stripe, .22), c, true, style);
   } else {
     dogEar(ctx, 1.2 - flat * 2.2, -7.2 - flat * .4, .22 - flat * .9 - tw - heldEar * .35, c.fur, c, true, style);
   }
@@ -344,7 +382,16 @@ function drawTail(ctx, t, c, except = null) {
     const r = (lerp(5.0, 2.8, u) + (2.0 + fl * .9) * Math.sin(Math.PI * Math.min(1, u * 1.15))) * BR.tail;
     return Math.min(edge(sm[i]), r);
   };
-  const build = o => { for (let i = 0; i < m - 1; i++) capsule(ctx, sm[i], rad(i) + o, sm[i + 1], rad(i + 1) + o); };
+  // Golden: kuyruğun alt kenarında bayrak gibi tüy saçağı
+  const tt = [];
+  if (BR.fluff >= .7) for (let i = 4; i < m - 2; i += 3) {
+    const d = norm(sub(sm[i + 1], sm[i - 1])), nn = P(-d.y, d.x), sd = nn.x < 0 ? 1 : -1;
+    tt.push([add(sm[i], mul(nn, sd * rad(i) * .9)), add(mul(nn, sd), mul(d, 1.3)), 3.2, (1.6 + BR.fluff * 1.4) * (.6 + .7 * hash(i, 7))]);
+  }
+  const build = o => {
+    for (let i = 0; i < m - 1; i++) capsule(ctx, sm[i], rad(i) + o, sm[i + 1], rad(i + 1) + o);
+    for (const [p, d, w, h] of tt) tuft(ctx, p, d, w, Math.min(h, Math.max(0, edge(p) - .5)), o);
+  };
   solid(ctx, build, c.fur, c, .9, except);
   // Husky kuyruk ucu beyaz/açık krem
   if (BR.pattern === 'husky') {
@@ -437,7 +484,7 @@ function drawCat(ctx, f, c = DOG_COLORS) {
       drawLeg(ctx, L, near, c, near ? inBody : null);
       ctx.restore();
     };
-    const m = B.at(.5), neck = B.pts.map(p => add(p, mul(norm(sub(m, p)), 1.6))), inBody = () => spline(ctx, neck, true);
+    const m = B.at(.5), neck = B.pts.map(p => add(p, mul(norm(sub(m, p)), 1.6))), inBody = cx => spline(cx, neck, true);
     if (legs.hf) thigh(hindLeg(hpF, legs.hf), false);
     if (legs.ff) drawLeg(ctx, frontLeg(shF, legs.ff), false, c);
     const tail = f.tail && !f.tailFront ? Object.assign({}, f.tail, { base: B.at(-.22, B.back * .66) }) : f.tail;

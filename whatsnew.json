@@ -413,5 +413,21 @@
       "Repositioned Scottish Fold ears onto the sides of the round head with a natural forward-down fold",
       "Upgraded cat eye realism across all breeds with upper-lid shading, luminous lower iris, and natural proportions"
     ]
+  },
+  "0.17.0": {
+    "tr": [
+      "Eklemler düzeltildi: yakın bacakların gövde içindeki kökü artık göğüste ve böğürde çizgi, halka ya da renk lekesi bırakmıyor; oturan kedinin ön bacağı kalçadan ayrı görünüyor (köpeklerde de)",
+      "Oturan kedinin kuyruğu patilerin arkasından dolanıyor ve zeminin altına taşmıyor; kuyruk ucu yuvarlak top yerine doğal biçimde koyulaşıyor",
+      "Uzun tüylü cinslere (İran, Maine Coon, Ragdoll, Ankara, Van) karında, göğüs yelesinde, uyluk arkasında, yanakta ve kuyrukta tüy perçemleri; Golden'a tüy saçağı",
+      "Tekir çizgileri karına doğru incelerek uzadı, açık karın yumuşak bir bant oldu; Bengal'de yatay akan rozetler, benekli karın ve kuyruk; Habeş'te ticked, Rus mavisinde gümüş uçlu tüy dokusu",
+      "Cinsler gerçeğine yaklaştırıldı: Sfenks'in kulakları küçüldü, gövdesi dolgun ve göbekli oldu; İran'ın kuyruğu kısa ve gür, Maine Coon'unki uzun; Ragdoll çizmesi topuğa kadar; Golden kulağı başın arkasından sarkıyor; Corgi'nin ön bacakları beyaz"
+    ],
+    "en": [
+      "Fixed joints: the root of the near legs no longer leaves lines, rings or colour patches on the chest and flank; a sitting cat's front leg now reads apart from its haunch (dogs too)",
+      "A sitting cat's tail now wraps behind its paws and stays above the floor; the tail tip darkens naturally instead of a round ball",
+      "Fur tufts on long-haired breeds (Persian, Maine Coon, Ragdoll, Angora, Van) along the belly, chest ruff, britches, cheeks and tail; feathering on the Golden",
+      "Tabby stripes run longer and fade toward the belly, the light belly is now a soft band; Bengal rosettes flow horizontally with a spotted belly and tail; ticked texture on the Abyssinian, silver tipping on the Russian Blue",
+      "Breeds made truer to life: Sphynx ears are smaller with a fuller, rounder body; the Persian tail is short and bushy, the Maine Coon tail long; Ragdoll boots reach the hocks; the Golden's ears hang from the back of the head; Corgi front legs are white"
+    ]
   }
 }
