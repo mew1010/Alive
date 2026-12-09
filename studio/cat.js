@@ -207,7 +207,7 @@ function addCoat(id, base, colors, over) {
   BREED[id] = Object.assign({}, BREED[base], over);
 }
 const FLAT = { pattern: 'solid', solidBelly: true }, WHITEP = { cream: '#fbfaf6' }, NOSE_W = { nose: '#e49aa2', ear: '#e8a8a8' };
-const CAL = BREED.calico.mk, VAN = BREED.vanli.mk;
+const CAL = Object.assign({}, BREED.calico.mk, { hd: [['p', -2.6, -5, 3.6, 2.6, .4]].concat(BREED.calico.mk.hd.slice(1)) }), VAN = BREED.vanli.mk;   // calico: yüz yaması gözü kapatmaz (iri turuncu gözlerde)
 const calicoColors = eye => Object.assign({}, COATS.calico, eye);
 // British Shorthair
 addCoat('british_siyah', 'british', SOLID('#2e2c32', EYE.copper, { hi: COOL_HI }), {});
@@ -217,7 +217,7 @@ addCoat('british_gumus', 'british', TAB('#c2c8d0', '#2c313a', EYE.green, { hi: C
 addCoat('british_mavibeyaz', 'british', SOLID('#7d8896', EYE.copper, Object.assign({ hi: COOL_HI }, WHITEP, NOSE_W)), { mk: MK_ALACA });
 // Scottish Fold
 addCoat('scottish_mavi', 'scottish', SOLID('#7f8a98', EYE.copper, { hi: COOL_HI }), FLAT);
-addCoat('scottish_sarman', 'scottish', TAB('#d98c3f', '#9c501a', EYE.copper, { cream: '#f6e3c0' }), {});
+addCoat('scottish_sarman', 'scottish', TAB('#d98c3f', '#9c501a', EYE.copper, { cream: '#f6e3c0', eyeEdge: '#6e3208' }), {});
 addCoat('scottish_kara', 'scottish', SOLID('#2e2c32', EYE.copper, { hi: COOL_HI }), FLAT);
 addCoat('scottish_mavibeyaz', 'scottish', SOLID('#7f8a98', EYE.copper, Object.assign({ hi: COOL_HI }, WHITEP, NOSE_W)), Object.assign({ mk: MK_ALACA }, FLAT));
 addCoat('scottish_calico', 'scottish', calicoColors(EYE.copper), Object.assign({ mk: CAL }, FLAT));
@@ -225,15 +225,15 @@ addCoat('scottish_calico', 'scottish', calicoColors(EYE.copper), Object.assign({
 addCoat('persian_beyaz', 'persian', Object.assign({}, COATS.angora, EYE.copper), {});
 addCoat('persian_mavi', 'persian', SOLID('#8792a2', EYE.copper, { hi: COOL_HI }), {});
 addCoat('persian_siyah', 'persian', SOLID('#2f2d33', EYE.copper, { hi: COOL_HI }), {});
-addCoat('persian_kizil', 'persian', SOLID('#d98a45', EYE.copper, { cream: '#f0c690' }), {});
-addCoat('persian_chinchilla', 'persian', { fur: '#eceef0', far: '#cfd4da', stripe: '#8d97a4', cream: '#f8f9fa', line: '#6a727c', ink: '#363c44', shadow: '80,90,100', eye: '#58b894', eyeLight: '#b8ecd4', eyeEdge: '#2a7a5c', nose: '#c8706a', ear: '#e6b8b4', hi: COOL_HI }, { pattern: 'ticked' });
+addCoat('persian_kizil', 'persian', SOLID('#d98a45', EYE.copper, { cream: '#f0c690', eyeEdge: '#6e3208' }), {});
+addCoat('persian_chinchilla', 'persian', { fur: '#eceef0', far: '#cfd4da', stripe: '#7a8492', cream: '#f8f9fa', line: '#6a727c', ink: '#363c44', shadow: '80,90,100', eye: '#58b894', eyeLight: '#b8ecd4', eyeEdge: '#2a7a5c', nose: '#c8706a', ear: '#e6b8b4', hi: COOL_HI }, { pattern: 'solid', solidBelly: true, silverTip: true, eyeliner: true });
 addCoat('persian_calico', 'persian', calicoColors(EYE.copper), { mk: CAL });
 // Maine Coon
 addCoat('mainecoon_kizil', 'mainecoon', TAB('#d6823a', '#9a4a18', EYE.gold, { cream: '#f4dcae' }), {});
 addCoat('mainecoon_siyah', 'mainecoon', SOLID('#2e2c32', EYE.gold, { hi: COOL_HI }), FLAT);
 addCoat('mainecoon_gumus', 'mainecoon', TAB('#bfc5cd', '#23272e', EYE.green, { hi: COOL_HI }), {});
 addCoat('mainecoon_mavi', 'mainecoon', SOLID('#7d8896', EYE.gold, { hi: COOL_HI }), FLAT);
-addCoat('mainecoon_beyazli', 'mainecoon', Object.assign({}, COATS.mainecoon, { cream: '#fbfaf6', nose: '#d98f86', ear: '#dca79b' }), { mk: MK_SOCKS });
+addCoat('mainecoon_beyazli', 'mainecoon', Object.assign({}, COATS.mainecoon, { cream: '#fbfaf6', nose: '#d98f86', ear: '#dca79b' }), { mk: Object.assign({}, MK_SOCKS, { ico: [['w', 16, 25, 9, 6.5, 0], ['w', 16, 15, 2.2, 6, 0]] }) });
 addCoat('mainecoon_calico', 'mainecoon', calicoColors(EYE.gold), Object.assign({ mk: CAL }, FLAT));
 // Ragdoll ve Siyam: uçlu renkler
 const BLUE_P = '#6f7a8c', CHOC_P = '#8a6250', LILAC_P = '#a79ba6', RED_P = '#d98a4a';
@@ -241,8 +241,8 @@ addCoat('ragdoll_blue', 'ragdoll', POINT('#ecedee', BLUE_P, EYE.blue, { hi: COOL
 addCoat('ragdoll_chocolate', 'ragdoll', POINT('#f4ece2', CHOC_P, EYE.blue, { shadow: '100,75,55' }), {});
 addCoat('ragdoll_lilac', 'ragdoll', POINT('#f3eeee', LILAC_P, EYE.blue, { shadow: '110,100,110' }), {});
 addCoat('ragdoll_red', 'ragdoll', POINT('#f7ede0', RED_P, EYE.blue, { shadow: '110,75,45' }), {});
-addCoat('ragdoll_bicolor', 'ragdoll', Object.assign({}, COATS.ragdoll, { patch: '#4c3528' }), { mk: { under: [[-.2, 11], [.2, 13], [.6, 14], [1.0, 15], [1.3, 17]], fore: [0, .05, .12], hind: [0, .05, .12], hw: true,
-  hd: [['w', 9.4, 3.6, 4.4, 4, .3], ['w', 7.8, -1.8, 1.5, 5.6, .1]], bl: [[.5, 10, 15, 5.5, 0, 'p']], ico: [['w', 16, 25.6, 8, 5.6, 0], ['w', 16, 14, 2.8, 7.5, 0]] } });
+addCoat('ragdoll_bicolor', 'ragdoll', Object.assign({}, COATS.ragdoll, { patch: '#8f7564', nose: '#d9969a', ear: '#e0aaa6' }), { mk: { under: [[-.2, 11], [.2, 13], [.6, 14], [1.0, 15], [1.3, 17]], fore: [0, .05, .12], hind: [0, .05, .12], hw: true,
+  hd: [['w', 9.4, 3.6, 4.4, 4, .3], ['w', 7.8, -1.8, 1.5, 5.6, .1]], bl: [[.5, 9, 15, 5, 0, 'p']], ico: [['w', 16, 25.6, 8, 5.6, 0], ['w', 16, 14, 2.8, 7.5, 0]] } });
 addCoat('siamese_blue', 'siamese', POINT('#f1f1ef', BLUE_P, EYE.blue, { hi: COOL_HI, shadow: '70,80,95' }), {});
 addCoat('siamese_chocolate', 'siamese', POINT('#f6efe4', CHOC_P, EYE.blue, { shadow: '100,75,55' }), {});
 addCoat('siamese_lilac', 'siamese', POINT('#f6f2f0', LILAC_P, EYE.blue, { shadow: '110,100,110' }), {});
@@ -256,19 +256,20 @@ addCoat('angora_tekir', 'angora', TAB('#8f7d63', '#272017', EYE.green), { patter
 addCoat('angora_calico', 'angora', calicoColors(EYE.amber), { mk: CAL });
 addCoat('angora_siyahbeyaz', 'angora', Object.assign({}, COATS.alacasiyah, EYE.amber), { mk: MK_ALACA });
 // Van: beyaz gövde, renk yalnız baş ve kuyrukta
-addCoat('van_kizil', 'van', SOLID('#c4602a', EYE.amber, { cream: '#fbfaf6', nose: '#ec9ea4', ear: '#f2b5af' }), { mk: VAN });
-addCoat('van_krem', 'van', SOLID('#e3c08c', EYE.amber, { cream: '#fbfaf6', nose: '#ec9ea4', ear: '#f2b5af' }), { mk: VAN });
-addCoat('van_siyah', 'van', SOLID('#2e2c32', EYE.amber, { hi: COOL_HI, cream: '#fbfaf6', nose: '#e49aa2', ear: '#e8a8a8' }), { mk: VAN });
+const VAN_W = { line: '#6a5446', shadow: '95,80,65' };
+addCoat('van_kizil', 'van', SOLID('#c4602a', EYE.amber, Object.assign({ cream: '#fbfaf6', nose: '#ec9ea4', ear: '#f2b5af', eyeEdge: '#6e3208' }, VAN_W)), { mk: VAN });
+addCoat('van_krem', 'van', SOLID('#e3c08c', EYE.amber, Object.assign({ cream: '#fbfaf6', nose: '#ec9ea4', ear: '#f2b5af' }, VAN_W)), { mk: VAN });
+addCoat('van_siyah', 'van', SOLID('#2e2c32', EYE.amber, Object.assign({ hi: COOL_HI, cream: '#fbfaf6', nose: '#e49aa2', ear: '#e8a8a8' }, VAN_W, { line: '#3a3438' })), { mk: VAN });
 addCoat('van_tekir', 'van', Object.assign({}, COATS.vanli), { mk: VAN, pattern: 'tabby', solidBelly: false });
 // Bengal
-addCoat('bengal_snow', 'bengal', { fur: '#f0e4cf', far: '#d8c8ae', stripe: '#9b7a54', cream: '#fbf4e6', patch: '#c8a574', line: '#6a4c30', ink: '#3a281a', shadow: '120,95,65',
+addCoat('bengal_snow', 'bengal', { fur: '#f0e4cf', far: '#d8c8ae', stripe: '#7e6048', cream: '#fbf4e6', patch: '#bfa07a', line: '#6a4c30', ink: '#3a281a', shadow: '120,95,65',
   eye: '#4da3e6', eyeLight: '#c0e2fa', eyeEdge: '#2766a8', nose: '#c98a7c', ear: '#e6b0a0' }, {});
 addCoat('bengal_silver', 'bengal', { fur: '#e2e5e9', far: '#c3c8ce', stripe: '#26272c', cream: '#f6f7f8', patch: '#8e939b', line: '#3a3d44', ink: '#1a1b1f', shadow: '60,65,75',
   eye: '#8ec23e', eyeLight: '#d5eb90', eyeEdge: '#4d7a18', nose: '#b87878', ear: '#d6a8a6', hi: COOL_HI }, {});
 addCoat('bengal_charcoal', 'bengal', { fur: '#5c4c3e', far: '#483a2f', stripe: '#16100b', cream: '#b9a88e', patch: '#3a2c22', line: '#201510', ink: '#0d0806', shadow: '25,18,12',
   eye: '#8ec23e', eyeLight: '#d5eb90', eyeEdge: '#4d7a18', nose: '#6a4038', ear: '#7a5a50' }, {});
 // Habeş
-addCoat('abyssinian_sorrel', 'abyssinian', { fur: '#d77a46', far: '#b8602f', stripe: '#8a4524', cream: '#f0c8a0', line: '#58301a', ink: '#2c160a', shadow: '100,50,25',
+addCoat('abyssinian_sorrel', 'abyssinian', { fur: '#d08a66', far: '#b46e4e', stripe: '#7a3e26', cream: '#f2cfb0', line: '#58301a', ink: '#2c160a', shadow: '100,50,25',
   eye: '#c9b43a', eyeLight: '#eee38c', eyeEdge: '#7a6c18', nose: '#c97a62', ear: '#e0a088' }, {});
 addCoat('abyssinian_mavi', 'abyssinian', { fur: '#8e98ab', far: '#747e92', stripe: '#4a5568', cream: '#c9bfb4', line: '#34404f', ink: '#1c2430', shadow: '40,48,62',
   eye: '#c9b43a', eyeLight: '#eee38c', eyeEdge: '#7a6c18', nose: '#8a7a84', ear: '#a8a0ab', hi: COOL_HI }, {});
@@ -281,7 +282,7 @@ addCoat('sphynx_beyaz', 'sphynx', { fur: '#f4dcd2', far: '#e0bfb2', stripe: '#d6
   eye: '#5ea8eb', eyeLight: '#c8e5fc', eyeEdge: '#2d68a8', nose: '#e8908e', ear: '#f0a8a0' }, {});
 addCoat('sphynx_gri', 'sphynx', { fur: '#a4a8b2', far: '#8a8e99', stripe: '#6c7280', cream: '#c6c9d0', line: '#44485a', ink: '#24262e', shadow: '40,42,55',
   eye: '#c9b43a', eyeLight: '#eee38c', eyeEdge: '#7a6c18', nose: '#a8808a', ear: '#b8a0aa', hi: COOL_HI }, {});
-addCoat('sphynx_lekeli', 'sphynx', { fur: '#b7bac3', far: '#9ea2ad', stripe: '#7c8290', cream: '#f6dcd0', line: '#54586a', ink: '#2c2e38', shadow: '60,60,70',
+addCoat('sphynx_lekeli', 'sphynx', { fur: '#b7bac3', far: '#9ea2ad', stripe: '#a8a2a8', cream: '#f6dcd0', line: '#54586a', ink: '#2c2e38', shadow: '60,60,70',
   eye: '#9ed075', eyeLight: '#daf2c0', eyeEdge: '#4b8636', nose: '#e0908e', ear: '#eca8a0' }, { mk: MK_ALACA });
 addCoat('sphynx_kizil', 'sphynx', { fur: '#e8a272', far: '#cc8456', stripe: '#b86c40', cream: '#f4c8a4', line: '#7c4a30', ink: '#4a281a', shadow: '130,70,40',
   eye: '#c9b43a', eyeLight: '#eee38c', eyeEdge: '#7a6c18', nose: '#d8806a', ear: '#eca08a' }, {});
