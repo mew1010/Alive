@@ -535,8 +535,9 @@ function drawHead(ctx, h, c, neck = null) {
     ctx.stroke();
   } else {
     // doğal kedi gözü: üst kapak gölgeli, alt iris aydınlık ve derinlikli; orantılı yuvarlak-badem biçim
-    const slit = h.eye === 'slit';
-    const open = (h.eye === 'wide' || slit ? 1.18 : 1) * (BR.roundEye ? 1.14 : 1) * (BR.kitten ? 1.14 : 1.05), sz = BR.kitten ? 1.12 : 1.05;
+    // dilated: korku (tıslama) ve av (pusu) anında göz bebeği büyüyüp yuvarlaklaşır; yarık göz bebeği yalnız parlak ışıkta olur
+    const big = h.eye === 'dilated';
+    const open = (h.eye === 'wide' || big ? 1.18 : 1) * (BR.roundEye ? 1.14 : 1) * (BR.kitten ? 1.14 : 1.05), sz = BR.kitten ? 1.12 : 1.05;
     ctx.save(); ctx.translate(ex, ey); ctx.scale(sz, sz); ctx.translate(-ex, -ey);
     const almond = () => { ctx.beginPath(); ctx.moveTo(ex - 3.3, ey + .3); ctx.quadraticCurveTo(ex - .3, ey - 3.7 * open, ex + 3.2, ey - .4); ctx.quadraticCurveTo(ex + .3, ey + 2.9 * open, ex - 3.3, ey + .3); ctx.closePath(); };
     almond();
@@ -546,8 +547,8 @@ function drawHead(ctx, h, c, neck = null) {
     ctx.beginPath(); ctx.ellipse(ex + .2, ey + 1.4 * open, 2.7, 1.8 * open, 0, 0, 2 * Math.PI); ctx.fillStyle = c.eyeLight; ctx.fill();
     ctx.beginPath(); ctx.ellipse(ex, ey - 2.6 * open, 3.6, 1.9 * open, 0, 0, 2 * Math.PI); ctx.fillStyle = c.eyeEdge; ctx.fill();
     ctx.restore();
-    const prx = slit ? (BR.kitten ? .6 : .5) : (BR.kitten ? 1.45 : 1.2);
-    const pry = slit ? (BR.kitten ? 2.3 : 2.2) : (BR.kitten ? 2.25 : 2.1);
+    const prx = big ? (BR.kitten ? 2.2 : 2.05) : (BR.kitten ? 1.45 : 1.2);
+    const pry = big ? (BR.kitten ? 2.5 : 2.4) : (BR.kitten ? 2.25 : 2.1);
     ctx.beginPath(); ctx.ellipse(ex + .55, ey - .15, prx, pry, 0, 0, 2 * Math.PI); ctx.fillStyle = c.pupil; ctx.fill();
     // ince üst kirpik / göz kapağı hattı (tüm gözü kalın siyah çerçeveye almaz)
     ctx.beginPath(); ctx.moveTo(ex - 3.2, ey + .2); ctx.quadraticCurveTo(ex - .3, ey - 3.7 * open, ex + 3.1, ey - .4);
@@ -797,11 +798,11 @@ const POSES = {
     const K = [
       [P(30, 59), P(62, 58), -2.2, [13, 80, .2, .9], [17, 82, .3, .8], [84, 77, .2, -.9], [80, 79, .3, -.8]],
       [P(31, 61), P(62, 61), -1, [18, 81, .5, .5], [22, 83, .6, .4], [79, 88, 0, 0], [75, 84, .4, -.4]],
-      [P(33, 62), P(61, 62), 1.2, [29, 78, 1, 0], [33, 80, 1, 0], [67, 88, 0, 0], [72, 88, 0, 0]],
-      [P(36, 61), P(59, 62), 3.0, [44, 82, .5, -.3], [40, 80, .6, -.2], [55, 86, .4, .4], [60, 88, 0, 0]],
+      [P(33, 62), P(61, 62), 1.2, [29, 78, 1, 0], [33, 80, 1, 0], [69.6, 88, 0, 0], [72, 88, 0, 0]],
+      [P(36, 61), P(59, 62), 3.0, [44, 82, .5, -.3], [40, 80, .6, -.2], [58, 86, .4, .4], [62.6, 88, 0, 0]],
       [P(37, 59), P(59, 60), 3.0, [46, 88, 0, 0], [42, 85, .4, 0], [55, 80, .75, .5], [59, 82, .75, .4]],
-      [P(35, 61), P(60, 59), 1.2, [41, 88, 0, 0], [46, 88, 0, 0], [68, 79, .7, -.4], [64, 81, .8, -.3]],
-      [P(32, 62), P(61, 58), -1.2, [28, 88, 0, 0], [33, 87, .2, .2], [79, 77, .4, -.8], [75, 80, .5, -.7]],
+      [P(35, 61), P(60, 59), 1.2, [36.6, 88, 0, 0], [46, 88, 0, 0], [68, 79, .7, -.4], [64, 81, .8, -.3]],
+      [P(32, 62), P(61, 58), -1.2, [27.2, 88, 0, 0], [36.6, 88, 0, 0], [79, 77, .4, -.8], [75, 80, .5, -.7]],
       [P(30, 60), P(62, 57), -2.2, [18, 84, .3, .7], [22, 86, .3, .6], [84, 76, .2, -.9], [80, 78, .3, -.8]],
     ];
     const k = K[Math.round(t * 8) % 8], hip = add(k[0], P(1.5, 0)), sho = add(k[1], P(1.5, 0)), arch = k[2];
@@ -836,12 +837,13 @@ const POSES = {
     return f;
   },
   stretch(t) {
-    // ayakta → öne gerinme → bekle → ayakta (tek sefer)
+    // ayakta → öne gerinme → bekle → ayakta (tek sefer). Gerçek kedi gibi: ön kollar dirseğe kadar yerde ileri uzanır,
+    // göğüs alçalır, kalça ve kuyruk yukarıda kalır; baş patilerin üstünde, burun hafif yukarı, gözler kısık
     const k = t < .3 ? ease(t / .3) : t < .75 ? 1 : 1 - ease((t - .75) / .25);
     return standBase({
-      hip: P(34, lerp(63, 58, k)), sho: P(lerp(58, 63, k), lerp(62, 75, k)), arch: lerp(0, -4, k),
-      head: { x: lerp(70, 75, k), y: lerp(49, 68, k), rot: lerp(0, .12, k), eye: k > .5 ? 'closed' : 'open' },
-      paws: { hn: fp(37, GROUND), hf: fp(31, GROUND), fn: fp(lerp(61, 80, k), GROUND, 0, lerp(0, -.4, k)), ff: fp(lerp(56, 76, k), GROUND, 0, lerp(0, -.4, k)) },
+      hip: P(34, lerp(63, 58, k)), sho: P(lerp(58, 62, k), lerp(62, 76, k)), arch: lerp(0, -4, k),
+      head: { x: lerp(70, 80, k), y: lerp(49, 63, k), rot: lerp(0, -.1, k), eye: k > .5 ? 'closed' : 'open' },
+      paws: { hn: fp(37, GROUND), hf: fp(31, GROUND), fn: fp(lerp(61, 83, k), GROUND), ff: fp(lerp(56, 79.5, k), GROUND) },
       tail: { base: P(23, lerp(60, 55, k)), seg: 6.5, angles: TAIL.map(a => a + k * .5) },
     });
   },
@@ -859,7 +861,7 @@ const POSES = {
     return f;
   },
   held(t) {
-    // ensesinden tutulmuş: gövde doğal sarkar; omuz eklemi gövdeye oturur, ön bacaklar yumuşak kavisle aşağı-öne sarkar
+    // ensesinden tutulmuş: gövde doğal sarkar; omuz eklemi gövdeye oturur, ön bacaklar gevşekçe aşağı (hafif öne) sarkar
     // ve iki pati de her karede net görünür; arka bacaklar ve kuyruk gevşek sallanır.
     const d = (Math.round(t * 9) - 4) / 4, a = d * (d > 0 ? .22 : .34),
       sho = P(47.5, 45), hip = P(45.5, 63.5);
@@ -869,7 +871,7 @@ const POSES = {
       hip: P(43, 63), sho: P(46, 39), arch: 3.6, bodyScale: .88,
       shoJoint: sho, hipJoint: hip,
       head: { x: 54, y: 26.5, rot: .22 - a * .06, eye: 'wide', ears: 'held' },
-      paws: { ff: sw(P(65, 64), sho, af, .35, .15), fn: sw(P(60, 68.5), sho, af * 1.1, .4, .22), hf: sw(P(49, 83.5), hip, a * .85, .4, -.3), hn: sw(P(54, 85.5), hip, a * 1.05, .28, -.18) },
+      paws: { ff: sw(P(59, 67), sho, af, .3, .1), fn: sw(P(55, 70), sho, af * 1.1, .3, .15), hf: sw(P(49, 83.5), hip, a * .85, .4, -.3), hn: sw(P(54, 85.5), hip, a * 1.05, .28, -.18) },
       tail: { base: P(35, 68), seg: 4.3, angles: [2.15, 2.0, 1.85, 1.65, 1.45, 1.25].map((v, i) => v + a * [.25, .45, .7, .95, 1.15, 1.35][i]) },
     };
   },
@@ -917,7 +919,7 @@ const POSES = {
     const tw = Math.sin(t * 40) * down;   // kuyruk ucu seğirir
     return {
       hip: P(33 + X + wig * .9, hy - Math.abs(wig) * 1.2), sho: P(lerp(58, 59, down) + X, sy), arch: lerp(0, -1.2, down),
-      head: { x: lerp(70, 73, down) + X, y: lerp(49, 63, down) - coil, rot: lerp(0, -.08, down), eye: 'wide' },
+      head: { x: lerp(70, 73, down) + X, y: lerp(49, 63, down) - coil, rot: lerp(0, -.08, down), eye: down > .4 ? 'dilated' : 'wide' },
       paws: { hn: fp(37 + X, GROUND - Math.max(0, wig) * 2.5, Math.max(0, wig) * .5), hf: fp(31 + X, GROUND - Math.max(0, -wig) * 2.5, Math.max(0, -wig) * .5), fn: fp(lerp(61, 66, down) + X, GROUND), ff: fp(lerp(56, 62, down) + X, GROUND) },
       // kuyruk alçakta geriye uzanır
       tail: { base: P(23 + X + wig * .9, lerp(60, 67, down)), seg: lerp(6.5, 2.9, Math.min(1, down * 1.6)), angles: [2.5, 2.6, 2.75, 2.95, 3.1 + tw * .3, 3.3 + tw * .6, 3.5 + tw * .8].map((a, i) => lerp(TAIL[i] + (TAIL[i] < 0 ? 2 * Math.PI : 0), a, down)) },
@@ -978,7 +980,7 @@ const POSES = {
     const k = ease(Math.min(1, t / .2)), sh = Math.sin(t * 60) * .35 * k, hs = t > .2 ? Math.min(1, (t - .2) / .1) : 0;
     return {
       hip: P(lerp(33, 36, k) + sh, lerp(63, 57, k)), sho: P(lerp(58, 56, k) + sh, lerp(62, 59, k)), arch: lerp(0, 9.5, k), puff: k > .3,
-      head: { x: lerp(70, 66, k) + sh, y: lerp(49, 55, k), rot: lerp(0, .18, k), eye: k > .25 ? 'slit' : 'wide', ears: k > .3 ? 'flat' : undefined, mouth: hs * (.75 + Math.sin(t * 30) * .08), fangs: hs > .2 },
+      head: { x: lerp(70, 66, k) + sh, y: lerp(49, 55, k), rot: lerp(0, .18, k), eye: k > .25 ? 'dilated' : 'wide', ears: k > .3 ? 'flat' : undefined, mouth: hs * (.75 + Math.sin(t * 30) * .08), fangs: hs > .2 },
       paws: { hn: fp(lerp(37, 41, k), GROUND), hf: fp(lerp(31, 36, k), GROUND), fn: fp(lerp(61, 55, k), GROUND), ff: fp(lerp(56, 51, k), GROUND) },
       tail: { base: P(lerp(23, 27, k), lerp(60, 53, k)), seg: lerp(6.5, 5.3, k), angles: [-1.9, -1.75, -1.62, -1.55, -1.5, -1.45, -1.4].map((a, i) => lerp(TAIL[i], a, k) + sh * .05) },
     };

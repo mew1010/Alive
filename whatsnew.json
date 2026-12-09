@@ -429,5 +429,19 @@
       "Tabby stripes run longer and fade toward the belly, the light belly is now a soft band; Bengal rosettes flow horizontally with a spotted belly and tail; ticked texture on the Abyssinian, silver tipping on the Russian Blue",
       "Breeds made truer to life: Sphynx ears are smaller with a fuller, rounder body; the Persian tail is short and bushy, the Maine Coon tail long; Ragdoll boots reach the hocks; the Golden's ears hang from the back of the head; Corgi front legs are white"
     ]
+  },
+  "0.17.1": {
+    "tr": [
+      "Koşarken yerdeki patiler artık zeminde kaymıyor: her basışta gövdeyle aynı hızda geri gidiyor (kedi ve köpek)",
+      "Gerinme gerçeğine uygun: ön kollar dirseğe kadar yerde ileri uzanıyor, göğüs alçalıyor, baş kalkık; köpekte oyun daveti eğilmesi",
+      "Ensesinden tutulunca ön bacaklar öne kalkık durmak yerine gevşekçe aşağı sarkıyor",
+      "Korkup tıslarken ve pusuda göz bebekleri büyüyor (yarık göz bebeği yalnız parlak ışıkta olur)"
+    ],
+    "en": [
+      "Paws on the ground no longer slide while running: each planted paw moves back at exactly the body's speed (cat and dog)",
+      "Lifelike stretch: forearms lie flat along the floor, chest low, head up; the dog does a play bow",
+      "When held by the scruff, the front legs hang loosely down instead of sticking forward",
+      "Pupils dilate when hissing in fear and while stalking (slit pupils only happen in bright light)"
+    ]
   }
 }
