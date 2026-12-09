@@ -842,8 +842,8 @@ const POSES = {
     const k = t < .3 ? ease(t / .3) : t < .75 ? 1 : 1 - ease((t - .75) / .25);
     return standBase({
       hip: P(34, lerp(63, 58, k)), sho: P(lerp(58, 62, k), lerp(62, 76, k)), arch: lerp(0, -4, k),
-      head: { x: lerp(70, 80, k), y: lerp(49, 63, k), rot: lerp(0, -.1, k), eye: k > .5 ? 'closed' : 'open' },
-      paws: { hn: fp(37, GROUND), hf: fp(31, GROUND), fn: fp(lerp(61, 83, k), GROUND), ff: fp(lerp(56, 79.5, k), GROUND) },
+      head: { x: lerp(70, 77, k), y: lerp(49, 63, k), rot: lerp(0, -.1, k), eye: k > .5 ? 'closed' : 'open' },
+      paws: { hn: fp(37, GROUND), hf: fp(31, GROUND), fn: fp(lerp(61, 81, k), GROUND), ff: fp(lerp(56, 77.5, k), GROUND) },
       tail: { base: P(23, lerp(60, 55, k)), seg: 6.5, angles: TAIL.map(a => a + k * .5) },
     });
   },
@@ -872,7 +872,7 @@ const POSES = {
       shoJoint: sho, hipJoint: hip,
       head: { x: 54, y: 26.5, rot: .22 - a * .06, eye: 'wide', ears: 'held' },
       paws: { ff: sw(P(59, 67), sho, af, .3, .1), fn: sw(P(55, 70), sho, af * 1.1, .3, .15), hf: sw(P(49, 83.5), hip, a * .85, .4, -.3), hn: sw(P(54, 85.5), hip, a * 1.05, .28, -.18) },
-      tail: { base: P(35, 68), seg: 4.3, angles: [2.15, 2.0, 1.85, 1.65, 1.45, 1.25].map((v, i) => v + a * [.25, .45, .7, .95, 1.15, 1.35][i]) },
+      tail: { base: P(35, 68), seg: 3.9, angles: [2.15, 2.0, 1.85, 1.65, 1.45, 1.25].map((v, i) => v + a * [.25, .45, .7, .95, 1.15, 1.35][i]) },
     };
   },
   fall(t) {
