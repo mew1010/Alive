@@ -162,6 +162,7 @@
   .coat.group .thumb::after { content: ''; position: absolute; top: 9px; right: 10px; width: 6px; height: 6px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 
   /* Kürk baloncuğu: gruplu karta (Tekir) basınca kartın üstünde açılır, tüm kürk renkleri küçük resimle sıralanır */
+  .strip.fur-open h2 { visibility: hidden; }
   .fur-pop { position: fixed; z-index: 30; width: 560px; padding: 12px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line);
     box-shadow: 0 18px 44px rgba(3, 10, 20, .55); animation: furIn .14s ease-out; }
   .fur-pop[hidden] { display: none; }
@@ -170,7 +171,7 @@
   .fur-pop.below::after { bottom: auto; top: -7px; border-width: 1px 0 0 1px; }
   .fur-pop h3 { margin: 0 2px 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
   .fur-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-  .fur { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0 0 4px; border-radius: 12px; border: 1px solid transparent; background: var(--panel-2); cursor: pointer; transition: transform .15s; }
+  .fur { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0 0 4px; border-radius: 12px; border: 1px solid transparent; background: #263c58; cursor: pointer; transition: transform .15s; }
   .fur:hover { transform: translateY(-2px); background: color-mix(in srgb, var(--panel-2) 88%, #fff); }
   .fur canvas { width: 90px; height: 54px; }
   .fur span { padding: 0 5px; font-size: 11.5px; font-weight: 600; line-height: 1.2; text-align: center; min-height: 2.4em; }
@@ -499,7 +500,7 @@ function drawThumbs() {
 // Kürk baloncuğu: kartın üstünde (yer yoksa altında) açılır; seçince, dışına basınca, Esc ile ya da kayınca kapanır
 const furPop = $('furPop');
 const pickCoat = c => { state.coat = c; send({ t: 'pref', key: 'coat', v: c }); closeFur(); render(); };
-function closeFur() { furPop.hidden = true; }
+function closeFur() { furPop.hidden = true; $('coats').closest('.strip').classList.remove('fur-open'); }
 function refreshFur() {
   if (furPop.hidden) return;
   const def = defs[state.pet];
@@ -520,7 +521,7 @@ function toggleFur(card, list) {
     b.onclick = () => pickCoat(c);
     return b;
   }));
-  furPop.hidden = false;
+  furPop.hidden = false; card.closest('.strip').classList.add('fur-open');   // baloncuk "Cins" başlığını örter: başlık gizlenir
   refreshFur();
   const r = card.getBoundingClientRect(), w = furPop.offsetWidth, h = furPop.offsetHeight;
   const left = Math.min(Math.max(12, r.left + r.width / 2 - w / 2), innerWidth - w - 12), above = r.top - h - 12 >= 8;

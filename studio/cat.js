@@ -26,7 +26,7 @@ const COATS = {
   komur: Object.assign({ fur: '#4a423a', far: '#352f29', stripe: '#1a1612', cream: '#9a8d7e', line: '#15110d', ink: '#0d0a07', shadow: '20,15,10',
     eye: '#d3b72a', eyeLight: '#f2e07a', eyeEdge: '#80700f', nose: '#8a5a52', ear: '#7a5a55' }, SHARED),
   // Kara kedi: baştan kuyruğa simsiyah, çizgisiz; sarı göz
-  kara: Object.assign({ fur: '#2c2a30', far: '#1e1c21', stripe: '#26242a', cream: '#4a464e', line: '#111014', ink: '#09080a', shadow: '0,0,0',
+  kara: Object.assign({ fur: '#2c2a30', far: '#1e1c21', stripe: '#26242a', cream: '#5a5662', line: '#111014', ink: '#09080a', shadow: '0,0,0',
     eye: '#d9b52a', eyeLight: '#f4e47e', eyeEdge: '#86700e', nose: '#6a4a4c', ear: '#6a5558', hi: COOL_HI }, SHARED),
   // Beyazlı tekir: tekir zemin; beyaz çorap, göğüs, karın ve burun-ağız
   beyazli: Object.assign({ fur: '#8f7d63', far: '#74644d', stripe: '#272017', cream: '#fbfaf6', line: '#352b1f', ink: '#1c160f', shadow: '45,36,22',
@@ -100,7 +100,7 @@ const BREED_BASE = { body: 1, leg: 1, belly: 1, ear: 1, earWide: 0, tail: 1, tai
   fur: 'short', fluff: 0, pattern: 'tabby', solidBelly: false, roundEye: false, tufts: false, earTip: false, fold: false, straight: false, flat: false,
   squareMuzzle: false, whipTail: false, mitted: false, eyeliner: false, silverTip: false };
 // Tekir kürklerinin beyaz ve renk yamaları (açıklama: bodyMarks üstünde)
-const MK_SOCKS = { under: [[-.05, 2.5], [.3, 4], [.6, 5], [.9, 7], [1.2, 11], [1.4, 11]], fore: [1, .5, .6], hind: [2, .3, .4], hd: [['w', 9.6, 3.8, 3.8, 3.2, .3]], ico: [['w', 16, 25.6, 8, 5.6, 0]] };
+const MK_SOCKS = { under: [[-.05, 2.5], [.3, 4], [.6, 5], [.9, 5.5], [1.1, 6.5], [1.3, 5]], fore: [1, .5, .6], hind: [2, .3, .4], hd: [['w', 9.6, 3.8, 3.8, 3.2, .3]], ico: [['w', 16, 25.6, 8, 5.6, 0]] };
 const MK_ALACA = { under: [[-.15, 9], [.2, 12], [.55, 13], [.9, 14], [1.2, 18], [1.45, 20]], fore: [0, .1, .2], hind: [1, .1, .2], hw: true, tail: [.78, 'w'],
   hd: [['w', 9.5, 4, 4.6, 3.8, .3], ['w', 7.8, -1.6, 1.3, 5.2, .1]], bl: [[.45, 3, 6, 3.4, .2, 'w']], ico: [['w', 16, 25.6, 8, 5.6, 0], ['w', 16, 14, 2.6, 7.5, 0]] };
 const BREED = {
@@ -109,9 +109,9 @@ const BREED = {
   beyazli: { mk: MK_SOCKS }, beyazsarman: { mk: MK_SOCKS }, beyazgri: { mk: MK_SOCKS },
   alacasiyah: { pattern: 'solid', solidBelly: true, mk: MK_ALACA },
   alacasari: { mk: MK_ALACA },
-  calico: { pattern: 'solid', solidBelly: true, mk: Object.assign({}, MK_ALACA, { bl: [[.0, 8, 7, 5.5, .3, 'p'], [.62, 9, 9, 6, -.1, 'p'], [1.12, 6, 5.5, 5, 0, 'p']], hd: [['p', -1, -3.5, 4, 3, .4], ['w', 9.5, 4, 4.6, 3.8, .3], ['w', 7.8, -1.6, 1.3, 5.2, .1]], ear: ['p', null], tail: [.72, 'p'], ico: [['p', 8.5, 10, 6.5, 5.5, .3], ['w', 16, 25.6, 8, 5.6, 0], ['w', 16, 14, 2.6, 7.5, 0]] }) },
-  karey: { pattern: 'solid', solidBelly: true, mk: { bl: [[-.1, 9, 5, 4, .3, 'p'], [.12, 1, 4, 3.4, -.3, 'p'], [.3, 10, 6, 4, .1, 'p'], [.5, -2, 5, 3, .4, 'p'], [.62, 8, 5, 4, -.2, 'p'], [.85, 3, 4.5, 4, .3, 'p'], [1.0, 10, 4, 3.5, 0, 'p'], [1.15, -4, 4, 3, .2, 'p'], [1.25, 6, 3.5, 4, 0, 'p']], hd: [['p', 8.4, -2.4, 1.6, 5, .1], ['p', -4, 2, 3.2, 2.4, .3]], ear: ['p', null], ico: [['p', 8, 11, 6.5, 5.5, .3], ['p', 17.5, 17, 2, 7, 0]] } },
-  vanli: { mk: { bl: [[.5, 0, 34, 20, 0, 'w']], fore: [0, .05, .12], hind: [1, .05, .12], hw: 2, hd: [['w', 6, 4.5, 8, 5.2, 0]], ico: [['w', 16, 24.5, 12, 8, 0], ['w', 16, 14, 2.4, 7, 0]] } },
+  calico: { pattern: 'solid', solidBelly: true, mk: Object.assign({}, MK_ALACA, { bl: [[.0, 8, 7, 5.5, .3, 'p'], [.62, 9, 9, 6, -.1, 'p'], [1.12, 6, 5.5, 5, 0, 'p']], hd: [['p', -1, -3.5, 4, 3, .4], ['w', 9.5, 4, 4.6, 3.8, .3], ['w', 7.8, -1.6, 1.3, 5.2, .1]], ear: ['p', null], tail: [.72, 'p'], ico: [['p', 9, 11, 8, 6.5, .3], ['p', 22, 19, 3.5, 3, 0], ['w', 16, 25.6, 8, 5.6, 0], ['w', 16, 14, 2.6, 7.5, 0]] }) },
+  karey: { pattern: 'solid', solidBelly: true, mk: { bl: [[-.1, 9, 5, 4, .3, 'p'], [.12, 1, 4, 3.4, -.3, 'p'], [.3, 10, 6, 4, .1, 'p'], [.5, -2, 5, 3, .4, 'p'], [.62, 8, 5, 4, -.2, 'p'], [.85, 3, 4.5, 4, .3, 'p'], [1.0, 10, 4, 3.5, 0, 'p'], [1.15, -4, 4, 3, .2, 'p'], [1.25, 6, 3.5, 4, 0, 'p'], [.4, -6, 3, 2.5, 0, 'p'], [.95, -5, 3, 2.5, .3, 'p']], hd: [['p', 8.4, -2.4, 1.6, 5, .1], ['p', -4, 2, 3.2, 2.4, .3], ['p', 9, 2, 1.6, 1.4, 0]], ear: ['p', null], ico: [['p', 8, 11, 6.5, 5.5, .3], ['p', 17.5, 17, 2, 7, 0]] } },
+  vanli: { mk: { bl: [[.5, 0, 34, 20, 0, 'w']], fore: [0, .05, .12], hind: [0, .05, .12], hw: 2, hd: [['w', 6, 3.5, 8.5, 6.5, 0], ['w', 7.8, -1.6, 1.4, 5.5, .1]], ico: [['w', 16, 24.5, 12, 8, 0], ['w', 16, 14, 2.4, 7, 0]] } },
   sphynx: { body: .93, leg: .9, belly: 1.14, ear: 1.1, earWide: .2, tail: .56, tailLen: 1.0, whipTail: true, headW: .94, headH: .96, cheek: .88, muzzle: .45, fur: 'none', pattern: 'skin', roundEye: true },
   angora: { body: .88, leg: .84, belly: .94, ear: 1.22, tail: 1.04, tailLen: 1.05, headW: .95, cheek: .88, muzzle: .25, fur: 'long', fluff: .65, pattern: 'solid', solidBelly: true },
   van: { body: 1.04, leg: 1.02, ear: 1.0, tail: 1.06, headW: 1.02, cheek: 1.03, fur: 'long', fluff: .85, pattern: 'solid', solidBelly: true },
@@ -335,7 +335,7 @@ function drawLegRaw(ctx, L, near, c, except) {
   if (BR.pattern === 'point') fromTo(L.pts[0], toe, c.point, .15, .6);
   if (BR.pattern === 'tuxedo') fromTo(L.pts[1], toe, c.cream, .45, .62);
   const sock = BR.mk && (L.hind ? BR.mk.hind : BR.mk.fore);
-  if (sock) fromTo(L.pts[sock[0]], toe, near ? c.cream : mixHex(c.cream, c.far, .18), sock[1], sock[2]);
+  if (sock) fromTo(L.pts[sock[0]], toe, near ? c.cream : mixHex(c.cream, c.far, .07), sock[1], sock[2]);
   if (BR.mitted) fromTo(L.pts[1], toe, c.cream, L.hind ? .44 : .6, L.hind ? .54 : .72);   // Ragdoll: önde eldiven, arkada topuğa kadar çizme
   ctx.restore();
 }
@@ -1347,10 +1347,11 @@ function pixelate(f, c, shadow = false) {
   const pink0 = PINK[0], pink1 = PINK[1];
   idx.fill(-1);
   let nearD = 0;
-  const near = (r, g, b, skipPink) => {
+  const near = (r, g, b, skipPink, furOnly) => {
     let best = 0, bd = 1e9;
     for (let k = 0; k < plen; k++) {
-      if (skipPink && (k === pink0 || k === pink1)) continue;
+      if (skipPink && (k === pink0 || k === pink1 || k === 20 || k === 21)) continue;   // 20, 21: ağız içi ve dil, yalnız ağız açıkken
+      if (furOnly && (k >= KEEP || k === 20 || k === 21)) continue;   // dış çizgi: göz, burun ya da ağız rengine kaymasın
       const dr = r - palR[k], dg = g - palG[k], db = b - palB[k];
       const dd = dr * dr * 2 + dg * dg * 4 + db * db * 3;
       if (dd < bd) { bd = dd; best = k; }
@@ -1371,7 +1372,7 @@ function pixelate(f, c, shadow = false) {
       idx[y * W + x] = raw; continue;   // göz ve efektler gölgelenmez (yalnız gerçekten o renkse)
     }
     const dz = (bayer[(y & 1) * 2 + (x & 1)] - 1.5) * DITHER;
-    idx[y * W + x] = near(r / n + dz, g / n + dz, b / n + dz, !(raw === pink0 || raw === pink1));   // pembe yalnız burun ve kulak içinde
+    idx[y * W + x] = near(r / n + dz, g / n + dz, b / n + dz, !(raw === pink0 || raw === pink1 || raw === 20 || raw === 21));   // pembe yalnız burun ve kulak içinde
   }
   // yalnız kalan pikseller: dört komşusundan çoğunun rengine döner
   cl.set(idx);
@@ -1400,7 +1401,7 @@ function pixelate(f, c, shadow = false) {
     if (r * 0.299 + g * 0.587 + b * 0.114 < 58) {
       d[p4] = 68; d[p4 + 1] = 74; d[p4 + 2] = 84; d[p4 + 3] = 255;
     } else {
-      const k = near(r * .42, g * .42, b * .42, false);
+      const k = near(r * .42, g * .42, b * .42, false, true);
       d[p4] = palR[k]; d[p4 + 1] = palG[k]; d[p4 + 2] = palB[k]; d[p4 + 3] = 255;
     }
   }
