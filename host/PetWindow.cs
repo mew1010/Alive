@@ -209,7 +209,9 @@ class PetWindow : Form
     double last;
     bool pressed, dragging, away;
     Point downAt;
-    int topmostTick, ledgeTick;
+    int topmostTick, ledgeTick, keyTick;
+    bool leftDown;
+    double avoidX1 = double.NaN, avoidX2;
     List<Ledge> ledges = new List<Ledge>();
     public Func<bool> Hidden;                           // program kediyi gizlemek istiyor (elle, kilit, tam ekran)
     public ContextMenuStrip PopupMenu;
@@ -339,6 +341,14 @@ class PetWindow : Form
         if (idle > 10 * 60000) away = true;
         else if (away && idle < 3000) { away = false; pet.Welcome(); }   // uzun aradan dönen kullanıcıyı karşılar
         Point c = Cursor.Position;
+        if (pet.Polite)
+        {
+            // yazıyor (hangi tuş olduğuna bakılmaz) ya da kedinin yakınına tıkladı: çalıştığı pencereden uzak durur
+            if (++keyTick >= 3) { keyTick = 0; if (Native.AnyKeyDown()) pet.Hush(); }
+            bool lb = (Native.GetAsyncKeyState(0x01) & 0x8000) != 0, onPet = Math.Abs(c.X - pet.X) < 32 * pet.Scale && c.Y >= pet.Y - 68 * pet.Scale;
+            if (lb && !leftDown && !pressed && !onPet && Math.Abs(c.X - pet.X) < 150 * pet.Scale && c.Y >= pet.Y - 150 * pet.Scale && c.Y <= pet.Y + 4 * pet.Scale) pet.Hush();
+            leftDown = lb;
+        }
         if (pressed && !dragging && (Math.Abs(c.X - downAt.X) > 4 || Math.Abs(c.Y - downAt.Y) > 4))
         {
             dragging = true;
@@ -350,8 +360,14 @@ class PetWindow : Form
         if (timer.Interval != interval) timer.Interval = interval;
         World w = CurrentWorld();
         // pencere kenarları tutulmuyorken 150 ms'de bir okunur
-        if (!dragging && ++ledgeTick >= 5) { ledgeTick = 0; ledges = pet.CanUseWindows ? Desktop.Ledges(Screen.PrimaryScreen.WorkingArea, 120 * pet.Scale, 110 * pet.Scale) : new List<Ledge>(); }
+        if (!dragging && ++ledgeTick >= 5)
+        {
+            ledgeTick = 0;
+            if (!pet.Hushed || !Desktop.FrontSpan(Screen.PrimaryScreen.WorkingArea, 90 * pet.Scale, out avoidX1, out avoidX2)) avoidX1 = double.NaN;
+            ledges = pet.CanUseWindows ? Desktop.Ledges(Screen.PrimaryScreen.WorkingArea, 120 * pet.Scale, 110 * pet.Scale) : new List<Ledge>();
+        }
         w.Ledges = ledges;
+        w.AvoidX1 = avoidX1; w.AvoidX2 = avoidX2;
         pet.Update(dt, w);
         Render();
         if (bubble != null) bubble.Place(pet.X + pet.Dir * 12 * pet.Scale, pet.Y - 66 * pet.Scale, Screen.PrimaryScreen.WorkingArea);

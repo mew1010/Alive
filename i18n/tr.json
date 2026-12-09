@@ -96,6 +96,8 @@
     "size_158": "Büyük",
     "interact": "Ekranla oynasın",
     "interactNote": "Ekranı tırmalar, cama vurur, burnuyla buğu bırakır; izler kendiliğinden silinir",
+    "quiet": "Yazarken engel olmasın",
+    "quietNote": "Yazarken ya da yanına tıklayınca çalıştığın pencerenin önünden çekilir: en yakın boş yere ya da köşeye gider, pencerenin içinden geçmez. Yalnızca bir tuşa basıldığına bakılır, hangi tuş olduğu okunmaz",
     "whatsNewTitle": "Alive güncellendi",
     "whatsNewVersion": "Sürüm {version}: yenilikler",
     "gotIt": "Anladım",

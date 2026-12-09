@@ -37,6 +37,21 @@ static class Desktop
         return ledges;
     }
 
+    // Öndeki (kullanıcının çalıştığı) pencere, kedinin boyuna kadar inen alanı kaplıyorsa yatay aralığı; yoksa false
+    public static bool FrontSpan(Rectangle area, double reach, out double x1, out double x2)
+    {
+        x1 = double.NaN; x2 = 0;
+        IntPtr h = Native.GetForegroundWindow();
+        if (h == IntPtr.Zero || !Native.IsWindowVisible(h) || Native.IsIconic(h) || Native.IsCloaked(h) || Native.IsDesktopOrTaskbar(Native.ClassOf(h))) return false;
+        uint pid;
+        Native.GetWindowThreadProcessId(h, out pid);
+        Native.RECT r;
+        if (pid == OwnPid || Native.DwmGetWindowAttribute(h, 9, out r, 16) != 0) return false;
+        if (r.Bottom <= area.Bottom - reach || r.Top >= area.Bottom || r.Right <= area.Left || r.Left >= area.Right) return false;
+        x1 = r.Left; x2 = r.Right;
+        return true;
+    }
+
     // [x1, x2] aralığından, y çizgisini örten dikdörtgenlerin kapladığı kısımlar çıkarılır
     public static List<double[]> Visible(double x1, double x2, double y, List<Rectangle> covers)
     {

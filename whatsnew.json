@@ -490,5 +490,15 @@
       "Keep the cursor still nearby and it slow-blinks at you (dogs wag and tilt their head)",
       "Greets you when you come back from a long break; drinks from a bowl on the water reminder"
     ]
+  },
+  "0.20.0": {
+    "tr": [
+      "Yazarken ya da yanına tıklayınca çalıştığın pencerenin önünden çekiliyor: en yakın boş yere ya da köşeye gidiyor, pencerenin içinden geçmiyor; yazman bitince yeniden dolaşıyor",
+      "Ayarlar > Davranış bölümünden kapatılabilir; yalnızca bir tuşa basıldığına bakılır, hangi tuş olduğu okunmaz"
+    ],
+    "en": [
+      "While you type or click near it, it moves out of the window you are working in: to the nearest free spot or corner, without walking through the window; it roams again when you stop",
+      "Can be turned off under Settings > Behavior; only whether a key is pressed is checked, never which key"
+    ]
   }
 }

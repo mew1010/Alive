@@ -545,6 +545,29 @@ static class BrainTest
         dr.Wait(true); Run(dr, w, 2);
         Check(dr.State == PetState.Sit, "diğer hatırlatmada oturur");
 
+        // yazarken çalışılan pencerenin önünden çekilir: en yakın boş yere gider, pencereye girmez; yazma bitince yine dolaşır
+        var pw = new World(0, 0, 1920, 1032) { AvoidX1 = 600, AvoidX2 = 1400 };
+        var pl = new Pet(Anims(), 9);
+        pl.Call(900, pw); Run(pl, pw, 2);
+        pl.X = 900;
+        bool pIn = false; double pHw = 34 * pl.Scale;
+        for (int i = 0; i < 30 * 40; i++) { pl.Hush(); pl.Update(1 / 30.0, pw); if (i > 30 * 12) pIn |= pl.X + pHw > 601 && pl.X - pHw < 1399; }
+        Check(pl.X < 600 && !pIn, "yazarken pencerenin yanına çekilir, içine girmez " + pl.X);
+        var pf = new World(0, 0, 1920, 1032) { AvoidX1 = 0, AvoidX2 = 1920 };
+        var pc = new Pet(Anims(), 10);
+        pc.Call(1300, pf); Run(pc, pf, 2);
+        pc.X = 1300;
+        for (int i = 0; i < 30 * 20; i++) { pc.Hush(); pc.Update(1 / 30.0, pf); }
+        Check(pc.X > 1920 - 34 * 1.5 - 20 && pc.State == PetState.Sit, "boş yer yoksa en yakın köşede oturur " + pc.X + " " + pc.State);
+        double cMin = 1e9, cMax = -1e9;
+        for (int i = 0; i < 30 * 600; i++) { pc.Update(1 / 30.0, pf); cMin = Math.Min(cMin, pc.X); cMax = Math.Max(cMax, pc.X); }
+        Check(cMax - cMin > 100, "yazma bitince yine dolaşır " + (cMax - cMin));
+        var pn = new Pet(Anims(), 9) { Polite = false };
+        pn.Call(900, pw); Run(pn, pw, 2);
+        bool pnIn = false;
+        for (int i = 0; i < 30 * 60; i++) { pn.Hush(); pn.Update(1 / 30.0, pw); pnIn |= pn.X + pHw > 601 && pn.X - pHw < 1399; }
+        Check(pnIn, "kapalıyken çekilmez");
+
         Reminders();
         Console.WriteLine(fails == 0 ? "Tüm testler geçti" : fails + " test başarısız");
         return fails == 0 ? 0 : 1;

@@ -9,9 +9,9 @@
   - Ana program (host/bin/Alive.exe) WebView2 içinde https://app.local/ui/settings.html olarak açar; app.local depo köküdür
   - Tarayıcıda tek başına açılınca sahte veriyle çalışır (npx http-server . → /ui/settings.html)
   - Ana programla iletiler (JSON metni):
-      gönderilen: hello / pref {key,v} (pet, name, coat, kitten, size, activity, windows, interact, lang, autostart)
+      gönderilen: hello / pref {key,v} (pet, name, coat, kitten, size, activity, windows, interact, quiet, lang, autostart)
                   / reminders {list} (bütün liste, her değişiklikte) / whatsNewSeen / updateCheck / updateProgram
-      alınan: init {pet,pets,name,coat,coats,kitten,size,activity,windows,interact,lang,langEff,autostart,isolated,version,whatsNew,welcome,days,pats,reminders,intervals}
+      alınan: init {pet,pets,name,coat,coats,kitten,size,activity,windows,interact,quiet,lang,langEff,autostart,isolated,version,whatsNew,welcome,days,pats,reminders,intervals}
               / bond {days,pats} / reminders {list} (balondaki cevaptan sonra; bir kezlik olan kapanmış olabilir)
               / remLeft {map} (aralıklı hatırlatmalarda id: kalan dk, -1 = kapalı)
               / lang {eff} / autostart {v} / updateState {version,status,error,percent} (checking / available / installing / latest / error; percent: installing iken 0-100)
@@ -261,6 +261,7 @@
       <h2 data-t="behavior"></h2>
       <label class="switch-row"><span data-t="windows"></span><input type="checkbox" id="windows"><span class="switch"></span></label>
       <label class="switch-row" id="interactRow"><span data-t="interact"></span><input type="checkbox" id="interact"><span class="switch"></span></label>
+      <label class="switch-row" id="quietRow"><span data-t="quiet"></span><input type="checkbox" id="quiet"><span class="switch"></span></label>
     </div>
     <div class="sec">
       <h2 data-t="general"></h2>
@@ -312,7 +313,7 @@
 const $ = id => document.getElementById(id);
 const host = window.chrome && window.chrome.webview;
 const send = m => { if (host) host.postMessage(JSON.stringify(m)); };
-const state = { pet: 'cat', pets: [], name: '', coat: 'mainecoon', coats: [], kitten: false, size: 158, activity: 'playful', windows: true, interact: true,
+const state = { pet: 'cat', pets: [], name: '', coat: 'mainecoon', coats: [], kitten: false, size: 158, activity: 'playful', windows: true, interact: true, quiet: true,
   lang: 'auto', autostart: false, days: 1, pats: 0, version: '', updateStatus: '', updateVersion: '', updateError: '', reminders: [], intervals: [20, 30, 45, 60, 90, 120, 180, 240] };
 
 /* ---------- Dil: i18n/<dil>.json "ui" bölümü ---------- */
@@ -580,8 +581,8 @@ function render() {
   fadeCoats();
   seg('size', [94, 125, 158], 'size');
   seg('activity', ['calm', 'normal', 'playful'], 'activity');
-  $('interactRow').title = t('interactNote');
-  $('windows').checked = state.windows; $('interact').checked = state.interact;
+  $('interactRow').title = t('interactNote'); $('quietRow').title = t('quietNote');
+  $('windows').checked = state.windows; $('interact').checked = state.interact; $('quiet').checked = state.quiet;
   $('autostart').checked = state.autostart;
   $('autostartRow').classList.toggle('off', !!state.isolated);
   $('autostart').disabled = !!state.isolated;
@@ -591,7 +592,7 @@ function render() {
   showStats();
   showReminders();
 }
-for (const k of ['windows', 'interact']) $(k).onchange = e => { state[k] = e.target.checked; send({ t: 'pref', key: k, v: state[k] ? 1 : 0 }); };
+for (const k of ['windows', 'interact', 'quiet']) $(k).onchange = e => { state[k] = e.target.checked; send({ t: 'pref', key: k, v: state[k] ? 1 : 0 }); };
 $('autostart').onchange = e => send({ t: 'pref', key: 'autostart', v: e.target.checked ? 1 : 0 });
 // ad yazıldıkça kaydedilir (yarım saniye bekleyip; odak/pencere kapanışında hemen gönderilir)
 let nameTimer, nameDirty = false;
@@ -833,7 +834,7 @@ function onHost(m) {
 
 if (host) { host.addEventListener('message', e => onHost(JSON.parse(e.data))); send({ t: 'hello' }); }
 else onHost({ t: 'init', pet: 'cat', pets: [{ id: 'cat', name: 'Kedi' }, { id: 'dog', name: 'Köpek' }], name: '', coat: 'mainecoon', kitten: false, size: 158, activity: 'playful',
-  windows: true, interact: true, lang: 'auto', langEff: navigator.language.startsWith('tr') ? 'tr' : 'en', autostart: true, days: 14, pats: 28, version: '0.0.0',
+  windows: true, interact: true, quiet: true, lang: 'auto', langEff: navigator.language.startsWith('tr') ? 'tr' : 'en', autostart: true, days: 14, pats: 28, version: '0.0.0',
   reminders: [{ id: 'water', kind: 'water', on: true, every: 60, left: 60 }, { id: 'stand', kind: 'stand', on: true, every: 30, left: 30 }],
   whatsNew: new URLSearchParams(location.search).has('news') ? { tr: ['Örnek yenilik'], en: ['Sample news'] } : null });   // tarayıcıda sahte veri
 if (!host) setInterval(() => onHost({ t: 'stats', cpu: .3 + Math.random(), ram: 90 + Math.random() * 10, gpu: Math.random() }), 2000);   // ana program yok: sahte veri

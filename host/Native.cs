@@ -35,6 +35,18 @@ static class Native
         return GetLastInputInfo(ref i) ? unchecked((uint)Environment.TickCount - i.dwTime) : 0;
     }
 
+    [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int vk);
+    // Klavyede (fare düğmeleri ve Shift/Ctrl/Alt/Win gibi değiştiriciler dışında) bir tuşa basılıyor mu; hangi tuş olduğu okunmaz
+    public static bool AnyKeyDown()
+    {
+        for (int vk = 8; vk < 255; vk++)
+        {
+            if (vk == 0x10 || vk == 0x11 || vk == 0x12 || vk == 0x14 || vk == 0x5B || vk == 0x5C || vk == 0x90 || vk == 0x91 || (vk >= 0xA0 && vk <= 0xA5)) continue;
+            if ((GetAsyncKeyState(vk) & 0x8000) != 0) return true;
+        }
+        return false;
+    }
+
     [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr value);
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
     [DllImport("user32.dll")] public static extern uint GetDpiForSystem();

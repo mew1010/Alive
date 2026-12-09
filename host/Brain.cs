@@ -28,6 +28,7 @@ class World
 {
     public double Left, Right, Top, Floor;
     public double Clock = double.NaN;                   // görev çubuğundaki saatin x'i (bilinmiyorsa NaN)
+    public double AvoidX1 = double.NaN, AvoidX2;        // kullanıcının çalıştığı pencerenin kedinin boyuna değen yatay aralığı (yoksa NaN)
     public List<Ledge> Ledges = new List<Ledge>();
     public World(double left, double top, double right, double floor) { Left = left; Top = top; Right = right; Floor = floor; }
 }
@@ -50,6 +51,7 @@ class Pet
     public bool Drowsy;                                 // gece ya da kullanıcı uzun süredir boşta: daha çok uyur
     public bool CanUseWindows = true;
     public bool CanInteract = true;                     // ekranla oynar: cama çizik atar, cama vurur, camı buğular
+    public bool Polite = true;                          // yazarken çalışılan pencerenin önünden çekilir
     public bool UserActive = true;                      // son 3 sn içinde kullanıcı klavye/fare kullanmış mı
     public Action<string, double, double> Mark;         // ekrana iz: "scratch", "paw" ya da "fog", konum (fiziksel px)
     public Action Patted;                               // tıkla ya da okşamayla sevildiğinde
@@ -78,6 +80,8 @@ class Pet
     bool sideSleep;                                     // bu uyku yan yatarak
     bool greet;                                         // uyandıktan sonra kullanıcıyı karşılar
     bool drinkWait;                                     // hatırlatma beklerken su içer
+    double hush;                                        // kullanıcı yazıyor ya da yanına tıkladı: kalan sessizlik süresi (sn)
+    bool retreating, holding, narrowed;                 // pencerenin önünden koşuyor, köşede bekliyor, yürüyeceği aralık daraltıldı
     double curX, curY, curDx, curSpeed, lastCurX = double.NaN, lastCurY, cursorCool;   // imleç ve tepki bekleme süresi
     double petCool, petSince, hoverTime, dodgeCool;
     int petDir, petSwipes;
@@ -307,7 +311,10 @@ class Pet
         }
         if (Y < y - 2 && On == 0) { Drop(); return; }   // görev çubuğu alçaldı
         Y = y;
+        hush = Math.Max(0, hush - dt);
+        bool still = On == 0 && Retreat(w, ref x1, ref x2);
         if (On == 0) X = Math.Max(x1, Math.Min(x2, X));
+        if (still) return;
         if (waiting)
         {
             PetState wait = drinkWait ? PetState.Drink : PetState.Sit;
@@ -322,6 +329,7 @@ class Pet
             if (!double.IsNaN(goal))
             {
                 if (chase) goal = Math.Max(x1, Math.Min(x2, curX));
+                else if (narrowed) goal = Math.Max(x1, Math.Min(x2, goal));
                 if (Math.Abs(goal - X) > 1) Dir = goal > X ? 1 : -1;
             }
             X += Dir * Anims[Anim].Speed * S * dt;
@@ -334,9 +342,9 @@ class Pet
                 else if (r < 0.75) Dir = -Dir;          // döner
                 else { Drop(); return; }                // ya da aşağı atlar
             }
-            else if (X <= w.Left + hw || X >= w.Right - hw)
+            else if (X <= x1 || X >= x2)
             {
-                X = Math.Max(w.Left + hw, Math.Min(w.Right - hw, X));
+                X = Math.Max(x1, Math.Min(x2, X));
                 Dir = -Dir;
             }
         }
@@ -376,6 +384,42 @@ class Pet
             else if (State == PetState.Land) Start(PetState.Stand);
             else Next();
         }
+    }
+
+    // Yazarken çalışılan pencerenin önünden çekilir: önünde değilse o pencerenin içine girmez; önündeyse en yakın boş yere
+    // (boş yer yoksa en yakın köşeye) koşar. Köşede pencerenin önünde kalıyorsa yazma bitene dek hareketsiz oturur. true: oturup bekliyor
+    bool Retreat(World w, ref double x1, ref double x2)
+    {
+        narrowed = false;
+        if (retreating && State != PetState.Run) retreating = false;
+        double hw = HalfWidth;
+        if (!Polite || hush <= 0 || double.IsNaN(w.AvoidX1) || waiting || forcedSleep)
+        {
+            if (holding) { holding = false; if (State == PetState.Sit && Dur == double.MaxValue) Dur = T + Range(1, 3); }
+            return false;
+        }
+        if (!(X + hw > w.AvoidX1 + 1 && X - hw < w.AvoidX2 - 1))
+        {
+            if (X < w.AvoidX1) x2 = Math.Min(x2, w.AvoidX1 - hw); else x1 = Math.Max(x1, w.AvoidX2 + hw);
+            narrowed = true;
+            if (holding) { holding = false; if (State == PetState.Sit && Dur == double.MaxValue) Dur = T + Range(1, 3); }
+            return false;
+        }
+        double l = w.AvoidX1 - hw - 2 * S, r = w.AvoidX2 + hw + 2 * S, spot;
+        bool lok = l >= w.Left + hw, rok = r <= w.Right - hw;
+        if (lok && (!rok || X - l <= r - X)) spot = l;
+        else if (rok) spot = r;
+        else spot = X - w.Left < w.Right - X ? w.Left + hw + 4 * S : w.Right - hw - 4 * S;
+        if (Math.Abs(spot - X) > 3 * S)
+        {
+            holding = false;
+            if (!retreating || Math.Abs(goal - spot) > 3 * S) { GoTo(spot, true, PetState.Sit); Dur = 30; retreating = true; }
+            return false;
+        }
+        if (State == PetState.Sit) { holding = true; return true; }
+        if (State == PetState.Purr || State == PetState.Roll || State == PetState.Hiss || State == PetState.Land || retreating) return false;
+        holding = true; Enter(PetState.Sit, double.MaxValue);
+        return true;
     }
 
     // Ekrana dokunan hareketler: animasyonun belli anlarında ekrana iz bırakır (pençe ya da burun hit noktasında)
@@ -421,7 +465,7 @@ class Pet
     void React(double dt)
     {
         cursorCool -= dt;
-        if (double.IsNaN(lastCurX) || (cursorCool > 0 && State != PetState.Watch) || chase || forcedSleep) return;   // bakarken izlemeyi sürdürür
+        if (double.IsNaN(lastCurX) || (cursorCool > 0 && State != PetState.Watch) || chase || forcedSleep || retreating) return;   // bakarken izlemeyi sürdürür
         if (State == PetState.Sleep || State == PetState.Stretch || State == PetState.Purr || State == PetState.Land || State == PetState.Peek
             || State == PetState.Pounce || State == PetState.Yawn || State == PetState.TailChase || State == PetState.Scratch
             || State == PetState.Tap || State == PetState.Sniff || State == PetState.Hiss || State == PetState.Itch || State == PetState.Shake || State == PetState.Roll
@@ -656,6 +700,10 @@ class Pet
         }
         lastCurX = curX = x; lastCurY = curY = y;
     }
+
+    // Kullanıcı yazıyor ya da kedinin yanına tıkladı: 10 sn boyunca çalıştığı pencereden uzak durur
+    public void Hush() { if (Polite) hush = 10; }
+    public bool Hushed { get { return Polite && hush > 0; } }
 
     public bool Sleeping { get { return State == PetState.Sleep; } }
 

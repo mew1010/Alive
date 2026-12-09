@@ -125,6 +125,7 @@ static class Settings
     public static string Activity = "playful";          // calm, normal, playful
     public static bool Windows = true;                  // pencerelerin üstüne çıkma
     public static bool Interact = true;                 // ekranla oynama: çizik, pati izi
+    public static bool Quiet = true;                    // yazarken çalışılan pencerenin önünden çekilme
     public static string Lang = "auto";
     public static string SeenVersion = "";              // yenilikleri gösterilmiş son sürüm (boşsa ilk kurulum)
     public static string Since = "";                    // ilk tanışma günü (yyyy-MM-dd)
@@ -168,6 +169,7 @@ static class Settings
             if (root.TryGetValue("activity", out v) && Array.IndexOf(Activities, v as string) >= 0) Activity = (string)v;
             if (root.TryGetValue("windows", out v) && v is bool) Windows = (bool)v;
             if (root.TryGetValue("interact", out v) && v is bool) Interact = (bool)v;
+            if (root.TryGetValue("quiet", out v) && v is bool) Quiet = (bool)v;
             if (root.TryGetValue("lang", out v) && v is string) Lang = (string)v;
             if (root.TryGetValue("seen", out v) && v is string) SeenVersion = (string)v;
             if (root.TryGetValue("since", out v) && v is string) Since = (string)v;
@@ -187,7 +189,7 @@ static class Settings
             Directory.CreateDirectory(Log.DataDir);
             string tmp = FilePath + ".tmp";               // önce geçici dosya: yarıda kesilen yazma ayarları bozmasın
             File.WriteAllText(tmp, Json.Stringify(Json.Obj("version", 3, "pet", Pet, "name", Name, "coat", Coat, "kitten", Kitten,
-                "size", Size, "activity", Activity, "windows", Windows, "interact", Interact, "lang", Lang, "seen", SeenVersion,
+                "size", Size, "activity", Activity, "windows", Windows, "interact", Interact, "quiet", Quiet, "lang", Lang, "seen", SeenVersion,
                 "since", Since, "pats", Pats, "lastGreet", LastGreet, "reminders", Reminders.Data(true))), new UTF8Encoding(false));
             if (File.Exists(FilePath)) File.Replace(tmp, FilePath, null); else File.Move(tmp, FilePath);
         }
@@ -377,6 +379,7 @@ class HostContext : ApplicationContext
         petWin.Hidden = delegate { return manualHide || session.Locked || session.DisplayOff || FullscreenFront(); };
         petWin.Pet.CanUseWindows = Settings.Windows;
         petWin.Pet.CanInteract = Settings.Interact;
+        petWin.Pet.Polite = Settings.Quiet;
         petWin.Pet.Patted = delegate { Settings.Pats++; SaveSoon(); Post("t", "bond", "days", Settings.DaysTogether, "pats", Settings.Pats); };
         petWin.Configure(Settings.Coat, Settings.Kitten, Settings.Size);
         petWin.Show();
@@ -476,7 +479,7 @@ class HostContext : ApplicationContext
                 foreach (PetDef p in pets) petList.Add(Json.Obj("id", p.Id, "name", p.Name));
                 Post("t", "init", "pet", def.Id, "pets", petList, "name", Settings.Name,
                     "coat", def.Coats.Contains(Settings.Coat) ? Settings.Coat : def.Coats[0], "coats", def.Coats, "kitten", Settings.Kitten,
-                    "size", Settings.Size, "activity", Settings.Activity, "windows", Settings.Windows, "interact", Settings.Interact,
+                    "size", Settings.Size, "activity", Settings.Activity, "windows", Settings.Windows, "interact", Settings.Interact, "quiet", Settings.Quiet,
                     "lang", Settings.Lang, "langEff", I18n.Code, "autostart", IsAutoStart(), "isolated", InstallProfile.Isolated,
                     "version", CurrentVersion(), "whatsNew", whatsNew, "welcome", Settings.FirstRun,
                     "days", Settings.DaysTogether, "pats", Settings.Pats,
@@ -523,6 +526,7 @@ class HostContext : ApplicationContext
         else if (key == "name" && v is string) { Settings.Name = Settings.CleanName((string)v); ApplyTexts(); }
         else if (key == "kitten" && v is int) Settings.Kitten = (int)v == 1;
         else if (key == "interact" && v is int) petWin.Pet.CanInteract = Settings.Interact = (int)v == 1;
+        else if (key == "quiet" && v is int) petWin.Pet.Polite = Settings.Quiet = (int)v == 1;
         else if (key == "size" && v is int && Array.IndexOf(Settings.Sizes, (int)v) >= 0) Settings.Size = (int)v;
         else if (key == "activity" && Array.IndexOf(Settings.Activities, v as string) >= 0) { Settings.Activity = (string)v; petWin.Pet.Activity = Settings.ActivityFactor; }
         else if (key == "windows" && v is int) petWin.Pet.CanUseWindows = Settings.Windows = (int)v == 1;
