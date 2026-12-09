@@ -207,7 +207,7 @@ class PetWindow : Form
     readonly Timer timer = new Timer();
     readonly Stopwatch clock = Stopwatch.StartNew();
     double last;
-    bool pressed, dragging;
+    bool pressed, dragging, away;
     Point downAt;
     int topmostTick, ledgeTick;
     List<Ledge> ledges = new List<Ledge>();
@@ -283,13 +283,13 @@ class PetWindow : Form
 
     // Hatırlatma: kedi oturur, başının üstünde balon çıkar; düğmeye basılınca balon kapanır ve cevap bildirilir
     public bool Asking { get { return bubble != null && !passiveBubble; } }
-    public void Ask(string text, string ok, string later, Action<bool> answer)
+    public void Ask(string text, string ok, string later, Action<bool> answer, bool drink = false)
     {
         CloseBubble();
         passiveBubble = false;
         bubble = new BubbleWindow(text, ok, later);
         bubble.Answer = delegate(bool yes) { CloseBubble(); answer(yes); };
-        pet.Wait(true);
+        pet.Wait(true, drink);
     }
 
     // Kısa selamlama / özel an balonu: kediyi oturtmaz, kendiliğinden ya da tıklanınca kapanır
@@ -336,6 +336,8 @@ class PetWindow : Form
         uint idle = Native.IdleMs();
         pet.Drowsy = hour >= 23 || hour < 7 || idle > 3 * 60000;
         pet.UserActive = idle < 3000;
+        if (idle > 10 * 60000) away = true;
+        else if (away && idle < 3000) { away = false; pet.Welcome(); }   // uzun aradan dönen kullanıcıyı karşılar
         Point c = Cursor.Position;
         if (pressed && !dragging && (Math.Abs(c.X - downAt.X) > 4 || Math.Abs(c.Y - downAt.Y) > 4))
         {

@@ -48,6 +48,7 @@ function kittenPose(f, cx, cy, held) {
   if (g.tail) g.tail.seg *= KIT.tailLen;
   if (g.haunch) { g.haunch.rx *= KIT.sx; g.haunch.ry *= KIT.sy; }
   if (g.arch) g.arch *= KIT.sy;
+  if (g.flipY) g.flipY.cy = cy + (g.flipY.cy - cy) * KIT.sy;
   if (held && g.paws) { g.paws.fn.x += 2; g.paws.ff.x += 2.5; }
   return g;
 }
@@ -346,11 +347,16 @@ function drawHead(ctx, h, c, neck = null) {
     else { ctx.moveTo(ex - 2.6, ey + .9); ctx.quadraticCurveTo(ex, ey - 2.0, ex + 2.6, ey + .7); }
     ctx.stroke();
   } else {
-    const r = h.eye === 'wide' ? 3.5 : 3.2;
+    const half = h.eye === 'half', r = h.eye === 'wide' ? 3.5 : 3.2;   // half: uykulu, yarı kapalı göz
+    if (half) { ctx.save(); ctx.beginPath(); ctx.rect(ex - 5, ey - .3, 10, 8); ctx.clip(); }
     ctx.beginPath(); ctx.ellipse(ex, ey, r * .88, r, 0, 0, 2 * Math.PI); ctx.fillStyle = c.eyeEdge; ctx.fill();
     ctx.beginPath(); ctx.ellipse(ex, ey, r * .8, r * .92, 0, 0, 2 * Math.PI); ctx.fillStyle = c.eye; ctx.fill();
     ctx.beginPath(); ctx.ellipse(ex + .3, ey + .1, r * .52, r * .68, 0, 0, 2 * Math.PI); ctx.fillStyle = c.pupil; ctx.fill();
-    const m = ctx.getTransform(); GLINTS.push([m.a * (ex + .8) + m.c * (ey - 1.1) + m.e, m.b * (ex + .8) + m.d * (ey - 1.1) + m.f]);
+    if (half) {
+      ctx.restore();
+      ctx.strokeStyle = c.ink; ctx.lineWidth = 1.3; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(ex - 3, ey - .2); ctx.quadraticCurveTo(ex, ey + .8, ex + 3, ey - .2); ctx.stroke();
+    } else { const m = ctx.getTransform(); GLINTS.push([m.a * (ex + .8) + m.c * (ey - 1.1) + m.e, m.b * (ex + .8) + m.d * (ey - 1.1) + m.f]); }
   }
 
   // Büyük köpek burnu (burun ucunda)
@@ -463,6 +469,17 @@ function drawCurl(ctx, f, c) {
   drawHead(ctx, f.head, c);
 }
 
+// Su kabı: krem seramik kase, içinde su ve halka dalgalar; b = {x, y (taban), ripple 0..1}
+function bowl(ctx, b) {
+  ctx.save(); ctx.translate(b.x, b.y);
+  ctx.beginPath(); ctx.moveTo(-9.5, -5.5); ctx.quadraticCurveTo(-8.6, 1.2, -5, 1.6); ctx.lineTo(5, 1.6); ctx.quadraticCurveTo(8.6, 1.2, 9.5, -5.5); ctx.closePath();
+  ctx.fillStyle = '#ece4d6'; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, -5.5, 9.5, 2.4, 0, 0, 2 * Math.PI); ctx.fillStyle = '#d9cfbd'; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, -5.2, 7.6, 1.7, 0, 0, 2 * Math.PI); ctx.fillStyle = '#8fa3bb'; ctx.fill();
+  if (b.ripple) { ctx.beginPath(); ctx.ellipse(b.rx || 0, -5.2, 1.2 + b.ripple * 3.2, .5 + b.ripple * .8, 0, 0, 2 * Math.PI); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = .7; ctx.stroke(); }
+  ctx.restore();
+}
+
 function drawCat(ctx, f, c = DOG_COLORS) {
   SHADOW = c.shadow;
   BR = Object.assign({}, BREED_BASE, BREED[Object.keys(COATS).find(k => COATS[k] === c)] || {});
@@ -475,7 +492,7 @@ function drawCat(ctx, f, c = DOG_COLORS) {
     c = kitColors(c);
   }
   // Corgi kısa bacaklı olduğu için ayakta/yürürken gövde ve baş yere daha yakın
-  if (BR.shortLeg && !f.curl && !f.haunch && !f.shoJoint) {
+  if (BR.shortLeg && !f.curl && !f.haunch && !f.shoJoint && !f.onGround) {
     const drop = KITTEN ? 3.5 : 5.5;
     f = Object.assign({}, f, {
       hip: add(f.hip, P(0, drop)), sho: add(f.sho, P(0, drop)),
@@ -484,6 +501,8 @@ function drawCat(ctx, f, c = DOG_COLORS) {
     });
   }
   ctx.save();
+  if (f.bowl) bowl(ctx, f.bowl);
+  if (f.flipY) { ctx.translate(0, f.flipY.cy); ctx.scale(1, f.flipY.s); ctx.translate(0, -f.flipY.cy); }   // sırtüstü yuvarlanma: gövde uzunlamasına döner (s: 1 → -1)
   if (f.curl) drawCurl(ctx, f, c);
   else {
     const B = bodyShape(f);
@@ -508,17 +527,21 @@ function drawCat(ctx, f, c = DOG_COLORS) {
     else if (legs.hn) thigh(hindLeg(hp, legs.hn), true);
     if (legs.fn && !f.frontOverHead) drawLeg(ctx, frontLeg(sh, legs.fn), true, c, inBody);
     drawHead(ctx, f.head, c, inBody);
+    if (f.itchLeg) drawLeg(ctx, Object.assign(hindLeg(f.itchLeg.root, f.itchLeg.paw), { sitting: true }), true, c);   // kulak arkasını kaşıyan yakın arka bacak (başın önünde)
     if (legs.fn && f.frontOverHead) drawLeg(ctx, frontLeg(sh, legs.fn), true, c);
     if (f.tail && f.tailFront) drawTail(ctx, f.tail, c);
   }
   ctx.restore();
+  if (f.dirt) f.dirt.forEach(d => { ctx.globalAlpha = d.a; ctx.beginPath(); ctx.ellipse(d.x, d.y, d.r * 1.2, d.r, 0, 0, 2 * Math.PI); ctx.fillStyle = c.far; ctx.fill(); });
+  ctx.globalAlpha = 1;
   if (f.heart) heart(ctx, f.heart.x, f.heart.y, f.heart.s, f.heart.a, c);
   if (f.zees) f.zees.forEach(z => zee(ctx, z.x, z.y, z.s, z.a, c));
 }
 
 // ---- 22 Animasyon Pozları (mutlu sallanan kuyruk ve köpek ifadeleriyle) ----
 const fp = (x, y, f = 0, up = 0) => ({ x, y, f, up });
-const WALK_STRIDE = 14, DUTY = .68;
+const WALK_STRIDE = 14, DUTY = .68, TRAIL_STRIDE = 8;
+const mixP = (a, b, k) => fp(lerp(a.x, b.x, k), lerp(a.y, b.y, k), lerp(a.f, b.f, k), lerp(a.up, b.up, k));
 function stepPaw(cx, ph, stride = WALK_STRIDE, lift = 5.5) {
   ph = ((ph % 1) + 1) % 1;
   if (ph < DUTY) return fp(cx + stride * (.5 - ph / DUTY), GROUND, 0, 0);
@@ -730,6 +753,116 @@ const POSES = {
       tail: { base: P(25, 59), seg: 4.6, angles: [2.9, 3.3, 3.7, 4.0, 4.3] },
     };
   },
+
+  // ---- Yeni davranışlar ----
+  // Sfenks yatışı: karın yerde, arka bacaklar yana katlı, ön patiler öne uzanmış, çene patilerin üstünde; gözler yarı kapalı
+  loaf(t) {
+    const br = Math.sin(t * 2 * Math.PI), tw = t > .5 && t < .62 ? Math.sin((t - .5) / .12 * Math.PI) * .22 : 0, blink = t > .78 && t < .86;
+    return {
+      hip: P(35, 77 - br * .15), sho: P(55, 74 - br * .3), shoJoint: P(56, 78 - br * .2), hipJoint: P(38, 81),
+      head: { x: 68, y: 70 + br * .2, rot: .08, eye: blink ? 'closed' : 'half', earTwitch: tw },
+      paws: { ff: fp(76, GROUND), fn: fp(71, GROUND) },
+      haunch: { x: 39, y: 78.5, rx: 14, ry: 9.4, rot: -.1, foot: P(52, 86.5) },
+      tail: { base: P(27, 80), seg: 5.5, angles: [-2.9, -2.8, -2.7, -2.6, -2.5].map((a, i) => a + Math.sin(t * 2 * Math.PI - i * .5) * .04) },
+    };
+  },
+  // Kulak arkası kaşıma: otururken arka bacak kalkıp boynu hızlı hızlı kaşır, baş yana yatar, gözler kapanır
+  itch(t) {
+    const a = t < .14 ? ease(t / .14) : t > .86 ? 1 - ease((t - .86) / .14) : 1, sc = a > .95 ? Math.sin(t * 2 * Math.PI * 6) : 0, f = POSES.sit(0);
+    f.haunch.foot = P(42, 84);
+    const rest = fp(53, 85, 0, 0), up = fp(55 + sc * 1.6 * a, 50 + sc * 1.4 * a, 0, -2.3);
+    f.itchLeg = { root: P(46, 72), paw: mixP(rest, up, a) };
+    f.head = { x: 58.5, y: 41 + a * 2, rot: a * .2, eye: a > .3 ? 'happy' : 'open', earTwitch: a * (.15 + sc * .18) };
+    f.tail.angles = tailWave(t, .15, f.tail.angles);
+    return f;
+  },
+  // Silkinme: baştan kuyruğa dalga gibi ilerleyen sallanma; kulaklar çırpınır, kuyruk savrulur; sonunda yatışır
+  shake(t) {
+    const e = t < .08 ? ease(t / .08) : t > .8 ? 1 - ease((t - .8) / .2) : 1, ph = t * 2 * Math.PI * 4, w = Math.sin(ph + .6) * e, wb = Math.sin(ph) * e, wt = Math.sin(ph - .7) * e, v = Math.abs(w);
+    return standBase({
+      hip: P(33 - wt * 2.6, 63), sho: P(58 + wb * 1.8, 62 + v * .5), arch: v * 1.2,
+      head: { x: 69 + w * 3.4, y: 49.5 + v * .8, rot: w * .16, eye: e > .3 ? 'closed' : 'open', earTwitch: w * .45 },
+      tail: { base: P(23 - wt * 1.2, 60), seg: 6.2, angles: tailWave(t * 3, .5 * e) },
+    });
+  },
+  // Sırtüstü yuvarlanma: çömelir, gövde uzunlamasına dönerek sırtına yatar, patiler havada sallanır, geri döner
+  roll(t) {
+    const over = t < .1 ? 0 : t < .28 ? ease((t - .1) / .18) : t < .72 ? 1 : t < .9 ? 1 - ease((t - .72) / .18) : 0, down = t < .1 ? ease(t / .1) : t > .9 ? 1 - ease((t - .9) / .1) : 1;
+    const s = Math.cos(over * Math.PI), sg = s < 0 ? -1 : 1, mid = Math.sin(over * Math.PI), dx = 8 * over, wig = over > .98 ? Math.sin(t * 2 * Math.PI * 4.5) : 0, wg2 = over > .98 ? Math.sin(t * 2 * Math.PI * 4.5 + 1.6) : 0;
+    const paw = (x, y, b, up) => fp(lerp(x, x + dx, over), lerp(GROUND, y, over), over * b, over * up);
+    return standBase({
+      flipY: { cy: 70, s: sg * Math.max(.12, Math.abs(s)) },
+      hip: P(33 + dx, 63 + down * 2.5 - mid * 2), sho: P(58 + dx, 62 + down * 3 - mid * 2), arch: over * 1.5,
+      head: { x: lerp(67.5, 71, over), y: lerp(49 + down * 5, 72, over), rot: lerp(0, -.1, over), eye: over > .5 ? 'happy' : 'open', tongue: over > .5, ears: over > .5 ? 'flat' : undefined },
+      paws: { hn: paw(37 + wig * 2.5, 83 + wig * 2.5, .5, .15), hf: paw(31 + wg2 * 2.5, 82 + wg2 * 2.5, .5, .15), fn: paw(61 + wg2 * 2.5, 83 + wig * 2.4, .6, .3), ff: paw(56 + wig * 2.6, 82 + wg2 * 2.4, .6, .3) },
+      tail: { base: P(23 + dx, 60), seg: lerp(5.8, 4.6, over), angles: TAIL.map((a, i) => lerp(a, -3.05 - i * .14, over)) },
+    });
+  },
+  // Yan yatarak uyuma: gövde yerde uzanmış, bacaklar yana uzamış, baş yerde; nefes alır, ara sıra bir pati seğirir (rüya)
+  sleepside(t) {
+    const br = Math.sin(t * 2 * Math.PI), tw = t > .55 && t < .72 ? Math.sin((t - .55) / .17 * Math.PI * 3) : 0;
+    const zees = [0, 1, 2].map(i => { const u = (t + i / 3) % 1; return { x: 76 + u * 10, y: 66 - u * 28, s: .55 + u * .6, a: Math.min(1, (1 - u) * 2.2) }; });
+    return {
+      hip: P(30, 79 - br * .15), sho: P(57, 78.5 - br * .2), arch: 1.2 + br * .5,
+      head: { x: 71, y: 79, rot: .1, eye: 'closed' },
+      paws: { hn: fp(16, 83, 0, -1.3), hf: fp(23, 86, 0, -1.4), fn: fp(77 + tw * 1.5, 83 + tw * 1.2, 0, -1.4), ff: fp(74, 86, 0, -1.3) },
+      tail: { base: P(24, 82), seg: 5, angles: [.2, .1, .05, 0, -.05, -.1].map((a, i) => a + Math.sin(t * 2 * Math.PI - i * .5) * .04), ground: true }, tailFront: true, onGround: true,   // yerde yatıyor: Corgi için ek alçalma yok
+      zees,
+    };
+  },
+  // Yavaş göz kırpma / sevgi: otururken bakar, gözler yarı kapanır, baş yana yatar, kuyruk yavaşça sallanır
+  slowblink(t) {
+    const f = POSES.sit(t * .5), tilt = Math.sin(t * Math.PI);
+    f.head = { x: 58, y: 41, rot: -.04 - tilt * .12, eye: t < .12 ? 'open' : t < .3 ? 'half' : t < .62 ? 'closed' : t < .78 ? 'half' : 'open', tongue: t > .3 && t < .75, earTwitch: tilt * .12 };
+    return f;
+  },
+  // Karşılama: bütün gövdeyle sallanır; kalça ve kuyruk karşı yönde, ayaklar yerinde sekerek ritim tutar, baş yukarıda, dil dışarıda; sonunda kalp
+  welcome(t) {
+    const hop = Math.abs(Math.sin(t * 2 * Math.PI * 3)), sw = Math.sin(t * 2 * Math.PI * 6), e = t < .15 ? ease(t / .15) : t > .85 ? 1 - ease((t - .85) / .15) : 1;
+    const f = standBase({
+      hip: P(33 - sw * 1.6 * e, 63 - hop * 1.6 * e), sho: P(58 + sw * .8 * e, 62 - hop * 1.3 * e),
+      head: { x: 69 + sw * 1.4 * e, y: 48.5 - hop * 1.2 * e, rot: -.1 * e, eye: e > .3 ? 'happy' : 'open', tongue: true },
+      paws: { hn: stepPaw(37, t * 3 + 0, 0, 3), fn: stepPaw(61, t * 3 + .75, 0, 3), hf: stepPaw(31, t * 3 + .5, 0, 3), ff: stepPaw(56, t * 3 + .25, 0, 3) },
+      tail: { base: P(23, 60 - hop * 1.4 * e), seg: 6, angles: tailWave(t * 3, .6 * e, TAIL.map(a => lerp(a, -1.9, e)), 1.5) },
+    });
+    const hs = t < .4 ? 0 : t < .75 ? (t - .4) / .35 * 1.2 : Math.max(0, 1.2 * (1 - (t - .75) / .25));
+    if (hs > .22) f.heart = { x: 72 + Math.sin(t * 6) * 2, y: 26 - t * 10, s: hs, a: 1 };
+    return f;
+  },
+  // Su içme: ön gövde alçalır, baş kaseye iner, dil suyu yalar (kase dalgalanır); kalça yukarıda, kuyruk rahat
+  drink(t) {
+    const w = t * 2 * Math.PI * 2, lap = Math.sin(w) > .1, k = Math.abs(Math.sin(w));
+    return standBase({
+      hip: P(29, 62), sho: P(52, 69), arch: -1.5,
+      head: { x: 66, y: 72 + k * .8, rot: .6, eye: 'happy', tongue: lap },
+      paws: { hn: fp(33, GROUND), hf: fp(27, GROUND), fn: fp(55, GROUND), ff: fp(50, GROUND) },
+      tail: { base: P(19, 59), seg: 5.8, angles: tailWave(t, .2) },
+      bowl: { x: 82, y: 88, ripple: lap ? k : 0, rx: -4 },
+    });
+  },
+  // Koku takibi: baş yere inik, burun yerde zikzak çizer, yavaş ve dikkatli adımlar, kuyruk dik
+  trail(t) {
+    const w = t * 2 * Math.PI, bob = Math.sin(w * 2) * .5;
+    return standBase({
+      hip: P(33, 63 + bob * .3), sho: P(58, 65 + bob * .3), arch: -.5,
+      head: { x: 69 + Math.sin(w) * 2.6, y: 72 + Math.sin(w * 2) * 1.1, rot: .7 + Math.sin(w) * .07, eye: 'open' },
+      paws: { hn: stepPaw(37, t, TRAIL_STRIDE, 3), fn: stepPaw(61, t + .75, TRAIL_STRIDE, 3), hf: stepPaw(31, t + .5, TRAIL_STRIDE, 3), ff: stepPaw(56, t + .25, TRAIL_STRIDE, 3) },
+      tail: { base: P(23, 60), seg: 5.8, angles: tailWave(t, .2, TAIL.map(a => a + .3)) },
+    });
+  },
+  // Kazma: baş yere inik, ön patiler sırayla yeri geriye kazır, toprak geriye savrulur; kalça yukarıda, kuyruk sallanır
+  dig(t) {
+    const w = t * 2 * Math.PI * 3.5, a = Math.sin(w), b = Math.sin(w + Math.PI), e = t < .1 ? ease(t / .1) : t > .88 ? 1 - ease((t - .88) / .12) : 1;
+    const pull = (v, x0) => { const k = (v + 1) / 2; return fp(x0 + 6 - k * 14, GROUND - Math.sin(k * Math.PI) * 8 * e, .5, -.4); };
+    const dirt = [0, 1, 2, 3, 4].map(i => { const u = (t * 3.5 + i / 5) % 1; return { x: 53 - u * 24, y: 86 - Math.sin(u * Math.PI) * 11, r: .9 + (i % 2) * .5, a: e * Math.min(1, (1 - u) * 2) }; });
+    return standBase({
+      hip: P(33, 61 - Math.abs(a) * .3), sho: P(58, 66 + Math.abs(a) * .5), arch: -1.2,
+      head: { x: 70, y: 73 + a * .8, rot: .6, eye: 'closed' },
+      paws: { hn: fp(37, GROUND), hf: fp(31, GROUND), fn: pull(a, 56), ff: pull(b, 52) },
+      tail: { base: P(23, 58), seg: 5.8, angles: tailWave(t * 2, .3, TAIL.map(a => a + .2)) },
+      dirt,
+    });
+  },
 };
 
 const ANIMS = {
@@ -755,6 +888,16 @@ const ANIMS = {
   tap: { frames: 18, fps: 12, loop: false, hit: [78, 56] },
   sniff: { frames: 20, fps: 10, loop: false, hit: [81, 45] },
   hiss: { frames: 14, fps: 10, loop: false },
+  loaf: { frames: 12, fps: 4, loop: true },
+  itch: { frames: 16, fps: 12, loop: false },
+  shake: { frames: 12, fps: 16, loop: false },
+  roll: { frames: 24, fps: 12, loop: false },
+  sleepside: { frames: 12, fps: 4, loop: true },
+  slowblink: { frames: 12, fps: 6, loop: false },
+  welcome: { frames: 16, fps: 12, loop: false },
+  drink: { frames: 12, fps: 8, loop: true },
+  trail: { frames: 12, fps: 12, loop: true, speed: Math.round(TRAIL_STRIDE / (DUTY * 12 / 12)) },
+  dig: { frames: 16, fps: 12, loop: false },
 };
 
 // ---- 128 px Piksel Sanatı Boru Hattı (cat.js ile birebir uyumlu) ----

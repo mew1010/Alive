@@ -177,6 +177,67 @@
       "frames": 14,
       "fps": 10,
       "loop": false
+    },
+    "loaf": {
+      "row": 22,
+      "frames": 12,
+      "fps": 4,
+      "loop": true
+    },
+    "itch": {
+      "row": 23,
+      "frames": 16,
+      "fps": 12,
+      "loop": false
+    },
+    "shake": {
+      "row": 24,
+      "frames": 12,
+      "fps": 16,
+      "loop": false
+    },
+    "roll": {
+      "row": 25,
+      "frames": 24,
+      "fps": 12,
+      "loop": false
+    },
+    "sleepside": {
+      "row": 26,
+      "frames": 12,
+      "fps": 4,
+      "loop": true
+    },
+    "slowblink": {
+      "row": 27,
+      "frames": 12,
+      "fps": 6,
+      "loop": false
+    },
+    "welcome": {
+      "row": 28,
+      "frames": 16,
+      "fps": 12,
+      "loop": false
+    },
+    "drink": {
+      "row": 29,
+      "frames": 12,
+      "fps": 8,
+      "loop": true
+    },
+    "trail": {
+      "row": 30,
+      "frames": 12,
+      "fps": 12,
+      "loop": true,
+      "speed": 19
+    },
+    "dig": {
+      "row": 31,
+      "frames": 16,
+      "fps": 12,
+      "loop": false
     }
   }
 }

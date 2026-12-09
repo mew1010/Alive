@@ -884,7 +884,7 @@ class HostContext : ApplicationContext
             lastRemLeft = "";
             SaveSoon();
             Post("t", "reminders", "list", Settings.Reminders.Data(false, doneAt));   // bir kezlik olan kapanmış olabilir
-        });
+        }, r.Kind == "water");   // su hatırlatmasında kabın başında su içer
     }
 
     // Sabah günaydın / yıl dönümü, gece geç saatte dinlenme önerisi (tıklamadan kendiliğinden kapanır)

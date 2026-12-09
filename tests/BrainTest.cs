@@ -20,6 +20,8 @@ static class BrainTest
         a("watch", 8, 6, true, 0); a("peek", 8, 6, true, 0);
         a("pounce", 18, 12, false, 0); a("knead", 8, 6, true, 0); a("yawn", 14, 8, false, 0); a("tailchase", 8, 12, true, 0);
         a("scratch", 12, 12, false, 0); a("tap", 18, 12, false, 0); a("sniff", 20, 10, false, 0); a("hiss", 14, 10, false, 0);
+        a("loaf", 12, 4, true, 0); a("itch", 16, 12, false, 0); a("shake", 12, 16, false, 0); a("roll", 24, 12, false, 0); a("sleepside", 12, 4, true, 0);
+        a("slowblink", 12, 6, false, 0); a("welcome", 16, 12, false, 0); a("drink", 12, 8, true, 0); a("trail", 12, 12, true, 12); a("dig", 16, 12, false, 0);
         d["held"].AnchorX = 41; d["held"].AnchorY = 30;
         d["scratch"].HitX = 74; d["scratch"].HitY = 62;
         d["tap"].HitX = 78; d["tap"].HitY = 56;
@@ -189,7 +191,7 @@ static class BrainTest
         // sevme
         Run(p, w, 1);
         p.Pat();
-        Check(p.State == PetState.Purr, "sevilince mırlar");
+        Check(p.State == PetState.Purr || p.State == PetState.Roll, "sevilince mırlar ya da yuvarlanır");
         Run(p, w, 2);
         Check(p.State != PetState.Purr, "mırlama biter");
 
@@ -275,17 +277,34 @@ static class BrainTest
         for (int i = 0; i < 30 * 1800; i++) { nc.Update(1 / 30.0, w); any |= nc.State == PetState.Scratch; }
         Check(!any, "ekranla oynama kapalıyken çizmez");
 
-        // sarsılınca inince tıslar, sonra kaçar; yalnızca kaldırılınca tıslamaz
-        var h = new Pet(Anims(), 23);
-        h.Call(900, w); Run(h, w, 2);
-        h.Grab(900, 600);
-        for (int i = 0; i < 30; i++) { h.Drag(900 + (i / 3 % 2 == 0 ? 60 : -60), 600, 1 / 30.0); h.Update(1 / 30.0, w); }
-        h.Release();
-        bool hissed = false;
-        for (int i = 0; i < 30 * 4 && !hissed; i++) { h.Update(1 / 30.0, w); hissed = h.State == PetState.Hiss; }
-        Check(hissed, "sarsılınca tıslar");
+        // tutulup bırakılınca inince silkinir; sarsılmışsa çoğunlukla tıslar, sonra kaçar
+        Pet h = null; int hisses = 0, shakesN = 0;
+        for (int seed = 23; seed < 63; seed++)
+        {
+            var hq = new Pet(Anims(), seed);
+            hq.Call(900, w); Run(hq, w, 2);
+            hq.Grab(900, 600);
+            for (int i = 0; i < 30; i++) { hq.Drag(900 + (i / 3 % 2 == 0 ? 60 : -60), 600, 1 / 30.0); hq.Update(1 / 30.0, w); }
+            hq.Release();
+            bool hs = false, sk = false;
+            for (int i = 0; i < 30 * 4 && !hs && !sk; i++) { hq.Update(1 / 30.0, w); hs = hq.State == PetState.Hiss; sk = hq.State == PetState.Shake; }
+            if (hs) { hisses++; if (h == null) h = hq; }
+            if (sk) shakesN++;
+        }
+        Check(hisses > 12 && shakesN > 3, "sarsılınca çoğunlukla tıslar, bazen silkinir " + hisses + "/" + shakesN);
         Run(h, w, 1.5);
         Check(h.State == PetState.Run, "tıslayınca kaçar");
+        int shook = 0;
+        for (int seed = 1; seed < 41; seed++)
+        {
+            var hq = new Pet(Anims(), seed);
+            hq.Call(900, w); Run(hq, w, 2);
+            hq.Grab(900, 600);
+            for (int i = 0; i < 30; i++) { hq.Drag(900 + i * 3, 600, 1 / 30.0); hq.Update(1 / 30.0, w); }
+            hq.Release();
+            for (int i = 0; i < 30 * 3; i++) { hq.Update(1 / 30.0, w); if (hq.State == PetState.Shake) { shook++; break; } }
+        }
+        Check(shook > 15 && shook < 40, "bırakılınca çoğunlukla silkinir " + shook);
         h.Grab(900, 600);
         for (int i = 0; i < 30; i++) { h.Drag(900 + i * 3, 600, 1 / 30.0); h.Update(1 / 30.0, w); }
         h.Release();
@@ -463,6 +482,68 @@ static class BrainTest
         lp.Wait(false);
         for (int i = 0; i < 45 && lp.State != PetState.Fall; i++) { lp.See(lp.X, lp.Y - 25, 1 / 30.0); lp.Update(1 / 30.0, wNarrow); }
         Check(lp.On == -1 && lp.State == PetState.Fall, "dar kenarda yan yer yoksa aşağı iner");
+
+        // yeni davranışlar: somun, kaşınma, iz sürüp eşelenme, yan uyku; her durumun animasyonu var
+        var nb = new Pet(Anims(), 5);
+        nb.Call(900, w);
+        var nSeen = new HashSet<string>(); var seenAnims = new HashSet<string>(); bool trailMoved = false, digAfterTrail = false; PetState prev = PetState.Fall; double tx0 = 0;
+        for (int i = 0; i < 30 * 3600 * 3; i++)
+        {
+            nb.Drowsy = i / (30 * 3600) == 1;
+            nb.Update(1 / 30.0, w);
+            nSeen.Add(nb.State.ToString()); seenAnims.Add(nb.Anim); int fr = nb.Frame;
+            if (nb.State == PetState.Trail) { if (prev != PetState.Trail) tx0 = nb.X; else if (Math.Abs(nb.X - tx0) > 10) trailMoved = true; }
+            if (prev == PetState.Trail && nb.State == PetState.Dig) digAfterTrail = true;
+            prev = nb.State;
+        }
+        foreach (string n in new[] { "Loaf", "Itch", "Trail", "Dig" }) Check(nSeen.Contains(n), "kendiliğinden başlar: " + n);
+        Check(seenAnims.Contains("sleepside") && seenAnims.Contains("sleep"), "bazen yan yatarak uyur");
+        Check(trailMoved && digAfterTrail, "iz sürerek ilerler, sonra eşelenir");
+
+        // okşanınca çoğunlukla mırlar, ara sıra yuvarlanır; yuvarlanma bitince oturur
+        int purrs = 0, rolls = 0; bool rollEnded = true;
+        for (int seed = 1; seed < 61; seed++)
+        {
+            var nq = new Pet(Anims(), seed);
+            nq.Call(900, w); Run(nq, w, 2);
+            nq.Pat();
+            if (nq.State == PetState.Purr) purrs++;
+            else if (nq.State == PetState.Roll) { rolls++; Run(nq, w, 0.1 + Anims()["roll"].Length); rollEnded &= nq.State != PetState.Roll; }
+        }
+        Check(purrs > rolls && rolls > 5, "okşanınca mırlar ya da yuvarlanır " + purrs + "/" + rolls);
+        Check(rollEnded, "yuvarlanma biter");
+
+        // imleç yakında hiç kıpırdamazsa yavaşça göz kırpar
+        var sb = new Pet(Anims(), 8);
+        sb.Call(900, w); Run(sb, w, 2);
+        bool blinked = false;
+        for (int i = 0; i < 30 * 300 && !blinked; i++) { sb.See(sb.X + 120, sb.Y - 30, 1 / 30.0); sb.Update(1 / 30.0, w); blinked = sb.State == PetState.SlowBlink; }
+        Check(blinked, "imleç durunca göz kırpar");
+        Run(sb, w, Anims()["slowblink"].Length + 0.1);
+        Check(sb.State != PetState.SlowBlink, "göz kırpma biter");
+
+        // uzun aradan dönünce karşılar; uyuyorsa önce gerinir
+        var nw = new Pet(Anims(), 3);
+        nw.Call(900, w); Run(nw, w, 2);
+        nw.Welcome();
+        Check(nw.State == PetState.Welcome, "karşılar");
+        Run(nw, w, Anims()["welcome"].Length + 0.1);
+        Check(nw.State != PetState.Welcome, "karşılama biter");
+        nw.SetSleep(true);
+        nw.Welcome();
+        Check(nw.State == PetState.Stretch, "uyuyorsa önce gerinir");
+        for (int i = 0; i < 30 * 3 && nw.State != PetState.Welcome; i++) nw.Update(1 / 30.0, w);
+        Check(nw.State == PetState.Welcome, "gerinince karşılar");
+
+        // su hatırlatması: kabın başında su içer; balon kapanınca oturur
+        var dr = new Pet(Anims(), 4);
+        dr.Call(900, w); Run(dr, w, 2);
+        dr.Wait(true, true); Run(dr, w, 20);
+        Check(dr.State == PetState.Drink && dr.Anim == "drink", "su içer");
+        dr.Wait(false); Run(dr, w, 4);
+        Check(dr.State != PetState.Drink, "balon kapanınca su içmeyi bırakır");
+        dr.Wait(true); Run(dr, w, 2);
+        Check(dr.State == PetState.Sit, "diğer hatırlatmada oturur");
 
         Reminders();
         Console.WriteLine(fails == 0 ? "Tüm testler geçti" : fails + " test başarısız");

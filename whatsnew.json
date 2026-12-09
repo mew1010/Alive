@@ -475,5 +475,20 @@
       "While falling, the legs spread forward and back ready to land, and the head looks down at the landing spot",
       "On landing the front legs absorb the impact first: the chest dips deeper and the eyes squint for a moment"
     ]
+  },
+  "0.19.0": {
+    "major": true,
+    "tr": [
+      "Yeni hareketler: ekmek somunu / sfenks yatışı, kulak arkası kaşıma, yan yatarak uyuma, sırtüstü yuvarlanma, koku takibi ve eşelenme",
+      "Tutulup bırakılınca silkiniyor; okşayınca bazen mırlamak yerine yuvarlanıyor",
+      "İmleci yakında hiç oynatmazsan yavaşça göz kırpıyor (köpekte kuyruk sallayıp başını yatırıyor)",
+      "Uzun bir aradan dönünce seni karşılıyor; su hatırlatmasında kabın başında su içiyor"
+    ],
+    "en": [
+      "New moves: loaf / sphinx lie, scratching behind the ear, side sleeping, rolling on its back, trailing a scent and digging",
+      "Shakes itself off after being picked up and let go; being petted sometimes makes it roll over instead of purr",
+      "Keep the cursor still nearby and it slow-blinks at you (dogs wag and tilt their head)",
+      "Greets you when you come back from a long break; drinks from a bowl on the water reminder"
+    ]
   }
 }

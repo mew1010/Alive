@@ -32,7 +32,7 @@ class World
     public World(double left, double top, double right, double floor) { Left = left; Top = top; Right = right; Floor = floor; }
 }
 
-enum PetState { Stand, Walk, Run, Sit, Groom, Stretch, Sleep, Purr, Watch, Peek, Pounce, Knead, Yawn, TailChase, Scratch, Tap, Sniff, Hiss, Held, Fall, Jump, Land }
+enum PetState { Stand, Walk, Run, Sit, Groom, Stretch, Sleep, Purr, Watch, Peek, Pounce, Knead, Yawn, TailChase, Scratch, Tap, Sniff, Hiss, Loaf, Itch, Shake, Roll, SlowBlink, Welcome, Drink, Trail, Dig, Held, Fall, Jump, Land }
 
 class Pet
 {
@@ -73,7 +73,11 @@ class Pet
     int marked;                                         // bu harekette bırakılan iz sayısı
     int shakeSign, shakes;                              // tutulurken sarsılma: elin yön değiştirme sayısı
     double sinceShake;
-    bool shaken;                                        // sarsıldı: inince tıslar
+    bool shaken;                                        // sarsıldı: inince tıslar ya da silkinir
+    bool wasHeld;                                       // tutulup bırakıldı: inince silkinir
+    bool sideSleep;                                     // bu uyku yan yatarak
+    bool greet;                                         // uyandıktan sonra kullanıcıyı karşılar
+    bool drinkWait;                                     // hatırlatma beklerken su içer
     double curX, curY, curDx, curSpeed, lastCurX = double.NaN, lastCurY, cursorCool;   // imleç ve tepki bekleme süresi
     double petCool, petSince, hoverTime, dodgeCool;
     int petDir, petSwipes;
@@ -84,7 +88,7 @@ class Pet
         rnd = new Random(seed);
     }
 
-    public string Anim { get { return State == PetState.Fall && Vy < 0 ? "jump" : State.ToString().ToLowerInvariant(); } }
+    public string Anim { get { return State == PetState.Fall && Vy < 0 ? "jump" : State == PetState.Sleep && sideSleep ? "sleepside" : State.ToString().ToLowerInvariant(); } }
 
     public int Frame
     {
@@ -105,7 +109,11 @@ class Pet
     double HalfWidth { get { return 34 * S; } }        // kabaca gövdenin yarı eni
     public bool OnGround { get { return State < PetState.Held || State == PetState.Land; } }
 
-    void Enter(PetState s, double dur) { State = s; T = 0; Dur = dur; goal = double.NaN; chase = false; }
+    void Enter(PetState s, double dur)
+    {
+        if (s == PetState.Sleep && State != PetState.Sleep) sideSleep = rnd.NextDouble() < 0.4;
+        State = s; T = 0; Dur = dur; goal = double.NaN; chase = false;
+    }
     double Range(double a, double b) { return a + rnd.NextDouble() * (b - a); }
 
     // Konumu bir animasyonun anchor noktasından ötekine taşır (ör. enseden ayaklara)
@@ -142,7 +150,11 @@ class Pet
                 add(PetState.Groom, 18); add(PetState.Sleep, 14 * sleepW); add(PetState.Stand, 25); add(PetState.Walk, 30 * act);
                 if (State != PetState.Knead) add(PetState.Knead, Drowsy ? 16 : 8);
                 if (State != PetState.Yawn) add(PetState.Yawn, Drowsy ? 14 : 5);
+                add(PetState.Loaf, Drowsy ? 10 : 4); add(PetState.Itch, 2 * act);
                 if (CanInteract) { add(PetState.Scratch, 1.5 * act); add(PetState.Tap, 1.2 * act); add(PetState.Sniff, 1.2); }
+                break;
+            case PetState.Loaf:
+                add(PetState.Sleep, 25 * sleepW); add(PetState.Sit, 30); add(PetState.Stand, 20); add(PetState.Yawn, 12); add(PetState.Groom, 6);
                 break;
             case PetState.Sleep:
                 add(PetState.Stretch, 50); add(PetState.Yawn, 35); add(PetState.Sit, 15);
@@ -161,6 +173,7 @@ class Pet
                 add(PetState.Walk, 40 * act); add(PetState.Sit, 25); add(PetState.Groom, 8); add(PetState.Stretch, 6);
                 add(PetState.Run, 5 * act * act); add(PetState.Stand, 10); add(PetState.Jump, jumpW);
                 add(PetState.Pounce, 3 * act); add(PetState.TailChase, 2 * (act - 1) * (act - 1));   // hayali avına pusu, yaramazsa kuyruk kovalama
+                if (On == 0) add(PetState.Trail, 1.5 * act);   // iz sürer, sonra eşelenir
                 if (CanInteract) { add(PetState.Scratch, act); add(PetState.Tap, 0.8 * act); add(PetState.Sniff, 0.6); }
                 break;
         }
@@ -228,6 +241,15 @@ class Pet
                 Enter(s, Anims["hiss"].Length);
                 break;
             case PetState.Knead: Enter(s, Range(3, 7)); break;
+            case PetState.Loaf: Enter(s, Range(15, 40) / Math.Sqrt(Activity)); break;
+            case PetState.Trail: Dir = rnd.NextDouble() < 0.5 ? 1 : -1; Enter(s, Range(3, 6)); break;
+            case PetState.Itch:
+            case PetState.Shake:
+            case PetState.Roll:
+            case PetState.SlowBlink:
+            case PetState.Welcome:
+            case PetState.Dig:
+                Enter(s, Anims[s.ToString().ToLowerInvariant()].Length); break;
             case PetState.Jump:
                 Ledge l = JumpTarget();
                 if (l == null) { Enter(PetState.Stand, 1); break; }
@@ -288,13 +310,14 @@ class Pet
         if (On == 0) X = Math.Max(x1, Math.Min(x2, X));
         if (waiting)
         {
-            if (State != PetState.Sit && State != PetState.Land) Enter(PetState.Sit, double.MaxValue);
-            if (State == PetState.Sit) return;
+            PetState wait = drinkWait ? PetState.Drink : PetState.Sit;
+            if (State != wait && State != PetState.Land) Enter(wait, double.MaxValue);
+            if (State == wait) return;
         }
 
         InteractCursor(dt, w, x1, x2);
         React(dt);
-        if (State == PetState.Walk || State == PetState.Run)
+        if (State == PetState.Walk || State == PetState.Run || State == PetState.Trail)
         {
             if (!double.IsNaN(goal))
             {
@@ -322,7 +345,8 @@ class Pet
         if (State == PetState.TailChase) Dir = ((int)(T / 0.33)) % 2 == 0 ? spinDir : -spinDir;
         TouchScreen();
         bool oneShot = State == PetState.Stretch || State == PetState.Purr || State == PetState.Land || State == PetState.Yawn || State == PetState.Pounce
-            || State == PetState.Scratch || State == PetState.Tap || State == PetState.Sniff || State == PetState.Hiss;
+            || State == PetState.Scratch || State == PetState.Tap || State == PetState.Sniff || State == PetState.Hiss
+            || State == PetState.Itch || State == PetState.Shake || State == PetState.Roll || State == PetState.SlowBlink || State == PetState.Welcome || State == PetState.Dig;
         if (oneShot ? T >= Anims[Anim].Length : T >= Dur)
         {
             if (State == PetState.Peek && On == 0) Enter(PetState.Sit, Range(10, 25) / Math.Sqrt(Activity));   // saatin üstünde oturur
@@ -337,9 +361,18 @@ class Pet
                 if (Math.Abs(tx - X) < 20 * S) Start(PetState.Stand); else Leap(tx, Y);
             }
             else if (State == PetState.TailChase) { Dir = spinDir; Start(PetState.Sit); }   // başı dönmüş, oturur
-            else if (State == PetState.Purr || State == PetState.Scratch || State == PetState.Tap || State == PetState.Sniff) Start(PetState.Sit);
+            else if (State == PetState.Purr || State == PetState.Scratch || State == PetState.Tap || State == PetState.Sniff || State == PetState.Itch
+                || State == PetState.Roll || State == PetState.SlowBlink || State == PetState.Welcome || State == PetState.Drink) Start(PetState.Sit);
+            else if (State == PetState.Stretch && greet) { greet = false; Start(PetState.Welcome); }   // uyanıp karşılamaya gelir
+            else if (State == PetState.Trail) Start(PetState.Dig);   // izin sonunda eşelenir
+            else if (State == PetState.Shake || State == PetState.Dig) Start(PetState.Stand);
             else if (State == PetState.Hiss) { Dir = -Dir; Enter(PetState.Run, Range(1, 2)); }   // sonra kaçar
-            else if (State == PetState.Land && shaken) { shaken = false; Start(PetState.Hiss); }
+            else if (State == PetState.Land && wasHeld)   // tutulup bırakıldı: sarsıldıysa çoğunlukla tıslar, yoksa silkinir
+            {
+                bool hiss = shaken && rnd.NextDouble() < 0.6;
+                wasHeld = shaken = false;
+                if (hiss) Start(PetState.Hiss); else if (rnd.NextDouble() < 0.7) Start(PetState.Shake); else Start(PetState.Stand);
+            }
             else if (State == PetState.Land) Start(PetState.Stand);
             else Next();
         }
@@ -391,7 +424,8 @@ class Pet
         if (double.IsNaN(lastCurX) || (cursorCool > 0 && State != PetState.Watch) || chase || forcedSleep) return;   // bakarken izlemeyi sürdürür
         if (State == PetState.Sleep || State == PetState.Stretch || State == PetState.Purr || State == PetState.Land || State == PetState.Peek
             || State == PetState.Pounce || State == PetState.Yawn || State == PetState.TailChase || State == PetState.Scratch
-            || State == PetState.Tap || State == PetState.Sniff || State == PetState.Hiss) return;
+            || State == PetState.Tap || State == PetState.Sniff || State == PetState.Hiss || State == PetState.Itch || State == PetState.Shake || State == PetState.Roll
+            || State == PetState.SlowBlink || State == PetState.Welcome || State == PetState.Drink || State == PetState.Trail || State == PetState.Dig) return;
         double dx = curX - X, dy = curY - (Y - 50 * S), dist = Math.Sqrt(dx * dx + dy * dy);
         bool level = curY > Y - 300 * S && curY < Y + 40 * S;
         if (cursorCool <= 0 && curSpeed > 1500 * S && level && Math.Abs(dx) > 60 * S && Math.Abs(dx) < 700 * S && rnd.NextDouble() < 0.12 * (Activity - 1))
@@ -412,6 +446,12 @@ class Pet
                 Start(PetState.Pounce);
                 pounceUp = true;
                 cursorCool = Range(4, 9);
+            }
+            // imleç yakında ve hiç kıpırdamıyorsa yavaşça göz kırpar (sevgi)
+            else if (dist < 200 * S && curSpeed < 40 * S && rnd.NextDouble() < dt * 0.4)
+            {
+                Start(PetState.SlowBlink);
+                cursorCool = Range(10, 25);
             }
             // imleç zemin hizasında, yakında ve yavaşsa ona pusu kurar
             else if (level && Math.Abs(dx) > 70 * S && Math.Abs(dx) < 260 * S && curSpeed < 300 * S && rnd.NextDouble() < dt * 0.35 * (Activity - 1))
@@ -511,7 +551,7 @@ class Pet
             if (petSince > 0.8) { petSwipes = 0; petDir = 0; }
             return;
         }
-        if (State != PetState.Purr && State != PetState.Hiss && State != PetState.Held && petCool <= 0)
+        if (State != PetState.Purr && State != PetState.Hiss && State != PetState.Roll && State != PetState.Held && petCool <= 0)
         {
             if (Math.Abs(curDx) > 1.5 * S && curSpeed > 40 * S && curSpeed < 950 * S)
             {
@@ -523,7 +563,7 @@ class Pet
                 if (petSwipes >= 2) { petSwipes = 0; petDir = 0; petCool = 3; hoverTime = 0; Pat(); return; }
             }
         }
-        if (UserActive && !forcedSleep && dodgeCool <= 0 && State != PetState.Purr && State != PetState.Hiss && State != PetState.Walk && State != PetState.Run)
+        if (UserActive && !forcedSleep && dodgeCool <= 0 && State != PetState.Purr && State != PetState.Hiss && State != PetState.Walk && State != PetState.Run && State < PetState.Itch)
         {
             if (curSpeed < 160 * S && petSwipes == 0)
             {
@@ -549,7 +589,7 @@ class Pet
         Enter(PetState.Held, 0);
         X = lastHx = handX = x; Y = lastHy = handY = y;
         holdVx = holdVy = 0; Angle = 0; AngVel = 0; Limb = limbW = limbV = 0;
-        shakeSign = shakes = 0; sinceShake = 0; shaken = false;
+        shakeSign = shakes = 0; sinceShake = 0; shaken = false; wasHeld = true; greet = false;
         comX = comPx = x; comY = comPy = y + SwingL * S;
     }
 
@@ -592,7 +632,7 @@ class Pet
         forcedSleep = false;
         hoverTime = 0;
         dodgeCool = Math.Max(dodgeCool, 2);
-        Enter(PetState.Purr, 0);
+        Enter(rnd.NextDouble() < 0.3 ? PetState.Roll : PetState.Purr, 0);   // çoğunlukla mırlar, ara sıra sırtüstü yuvarlanır
         if (Patted != null) Patted();
     }
 
@@ -620,11 +660,19 @@ class Pet
     public bool Sleeping { get { return State == PetState.Sleep; } }
 
     // Hatırlatma balonu açılınca olduğu yerde oturur (uyuyorsa uyanır), kapanınca az sonra kendi işine döner
-    public void Wait(bool on)
+    public void Wait(bool on, bool drink = false)
     {
-        waiting = on;
+        waiting = on; drinkWait = on && drink;
         if (on) forcedSleep = false;
-        else if (State == PetState.Sit && Dur == double.MaxValue) Dur = T + Range(1, 3);
+        else if ((State == PetState.Sit || State == PetState.Drink) && Dur == double.MaxValue) Dur = T + Range(1, 3);
+    }
+
+    // Kullanıcı uzun aradan dönünce karşılar (uyuyorsa önce gerinip uyanır)
+    public void Welcome()
+    {
+        if (!OnGround || waiting || State == PetState.Welcome) return;
+        if (State == PetState.Sleep) { forcedSleep = false; greet = true; Start(PetState.Stretch); }
+        else Start(PetState.Welcome);
     }
 
     public void SetSleep(bool on)
