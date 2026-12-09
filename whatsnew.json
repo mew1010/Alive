@@ -532,5 +532,16 @@
       "54 new coats in all: blue, black, cream, lilac, silver tabby, pointed colors (blue, chocolate, lilac, flame), calico, white and bicolor, snow and silver Bengal, sorrel Abyssinian, red Van and more",
       "Stray pink and maroon pixels along outlines are fixed too"
     ]
+  },
+  "0.22.1": {
+    "major": false,
+    "tr": [
+      "Koşarken kuyruk artık yukarı kıvrılıyor, kenarda kesilmiyor (kedi ve köpek, yavrular dahil)",
+      "Ensesinden tutulma daha doğal: gövde sarkaç gibi salınıyor, arka patiler ve kuyruk gecikmeyle takip ediyor; döngüdeki sıçrama da kalktı"
+    ],
+    "en": [
+      "The tail now curls upward while running instead of being cut off at the edge (cats and dogs, kittens included)",
+      "Being held by the scruff looks more natural: the body swings like a pendulum, the hind paws and tail follow with a delay, and the jump at the loop point is gone"
+    ]
   }
 }
