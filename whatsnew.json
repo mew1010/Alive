@@ -465,5 +465,15 @@
       "Shading on light coats uses smooth gradients instead of blotchy bands",
       "In settings, the name and the Adult/Kitten choice now sit right next to the mascot cards"
     ]
+  },
+  "0.18.1": {
+    "tr": [
+      "Düşerken bacaklar inişe hazırlanır gibi öne ve arkaya açılıyor, baş inilecek yere bakıyor",
+      "Yere inişte darbeyi önce ön bacaklar emiyor: göğüs derin çöküyor, gözler bir an kısılıyor"
+    ],
+    "en": [
+      "While falling, the legs spread forward and back ready to land, and the head looks down at the landing spot",
+      "On landing the front legs absorb the impact first: the chest dips deeper and the eyes squint for a moment"
+    ]
   }
 }

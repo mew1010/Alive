@@ -630,17 +630,18 @@ const POSES = {
   fall(t) {
     const k = Math.sin(t * 2 * Math.PI);
     return {
-      hip: P(34, 54), sho: P(59, 54), arch: 1.5,
-      head: { x: 67.5, y: 42, rot: .05, eye: 'wide' },
-      paws: { hn: fp(33 + k * .5, 82, .15, .15), hf: fp(28 + k * .5, 80, .2, .2), fn: fp(64 - k * .5, 82, .15, -.1), ff: fp(69 - k * .5, 80, .2, -.2) },
+      // inişe hazırlık: ön bacaklar öne-aşağı, arka bacaklar geriye-aşağı uzanıp açılır, patiler yere dönük; baş inilecek yere bakar
+      hip: P(34, 55), sho: P(59, 54), arch: 2.5,
+      head: { x: 67.5, y: 43.5, rot: .2, eye: 'wide' },
+      paws: { hn: fp(31 + k * .4, 82, .05, .3), hf: fp(25.5 + k * .4, 80, .1, .4), fn: fp(67 - k * .4, 81.5, .05, -.3), ff: fp(71.5 - k * .4, 79.5, .1, -.4) },
       tail: { base: P(23, 49), seg: 5.8, angles: [-2.7, -2.4, -2.1, -1.8, -1.5, -1.2].map(a => a + k * .1) },
     };
   },
   land(t) {
     const k = 1 - ease(t);
     return standBase({
-      hip: P(33, 63 + 7 * k), sho: P(58, 62 + 6 * k),
-      head: { x: 67.5, y: 49 + 6 * k, rot: 0, eye: 'open' },
+      hip: P(33, 63 + 8 * k), sho: P(58, 62 + 10 * k), arch: -1.5 * k,   // darbeyi önce ön bacaklar emer: göğüs daha derin çöker
+      head: { x: 67.5, y: 49 + 9.5 * k, rot: .12 * k, eye: k > .6 ? 'closed' : 'open' },
       paws: { hn: fp(39, GROUND), hf: fp(33, GROUND), fn: fp(62, GROUND), ff: fp(57, GROUND) },
     });
   },
