@@ -508,5 +508,16 @@
     "en": [
       "Days together and the petting count are no longer kept; the morning greeting no longer marks anniversaries"
     ]
+  },
+  "0.21.0": {
+    "major": true,
+    "tr": [
+      "Tekir'in yeni kürkleri: Tekir kartına basınca küçük resimlerle bir baloncuk açılır; sarman, gri, krem, kömür, kara, beyazlı tekir (sarman ve gri de), alaca siyah-beyaz ve sarı-beyaz, calico, karey ve van desenli",
+      "Aynı tekir gövdesi, yalnız kürk değişir; yetişkin ve yavru için tüm hareketlerde, tepsi simgesinde de görünür"
+    ],
+    "en": [
+      "New tabby coats: click the Tabby card to open a bubble with small pictures of ginger, grey, cream, charcoal, black, tabby-and-white (also ginger and grey), black-and-white, orange-and-white, calico, tortoiseshell and Van-pattern cats",
+      "Same tabby body, only the fur changes; it shows in every move, for adults and kittens, and in the tray icon"
+    ]
   }
 }

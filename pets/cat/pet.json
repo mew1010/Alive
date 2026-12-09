@@ -12,6 +12,19 @@
   "cell": 128,
   "coats": [
     "tekir",
+    "sarman",
+    "gri",
+    "krem",
+    "komur",
+    "kara",
+    "beyazli",
+    "beyazsarman",
+    "beyazgri",
+    "alacasiyah",
+    "alacasari",
+    "calico",
+    "karey",
+    "vanli",
     "british",
     "scottish",
     "persian",
@@ -27,6 +40,24 @@
     "abyssinian"
   ],
   "kitten": 0.7,
+  "groups": {
+    "tekir": [
+      "tekir",
+      "sarman",
+      "gri",
+      "krem",
+      "komur",
+      "kara",
+      "beyazli",
+      "beyazsarman",
+      "beyazgri",
+      "alacasiyah",
+      "alacasari",
+      "calico",
+      "karey",
+      "vanli"
+    ]
+  },
   "anims": {
     "stand": {
       "row": 0,
