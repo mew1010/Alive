@@ -185,6 +185,120 @@ const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
 
 // ---- Yol yardımcıları ----
 
+// ---- Cins kürkleri: her cinsin ayar sayfasında baloncukta açılan renkleri. Aynı cins gövdesi, yalnız kürk ----
+// Tekir kürkleri gibi: addCoat(kimlik, cins, renkler, BREED üstüne yazılanlar). Düz renkte far, çizgi, mürekkep ve gölge ana renkten türer.
+const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const dark = (h, k) => mixHex(h, '#000000', k), lite = (h, k) => mixHex(h, '#ffffff', k);
+const EYE = {
+  copper: { eye: '#e07b1a', eyeLight: '#f6bd68', eyeEdge: '#9e4c0e' }, amber: { eye: '#d9a33a', eyeLight: '#f4dc90', eyeEdge: '#8a6112' },
+  gold: { eye: '#d4b02e', eyeLight: '#f2e07c', eyeEdge: '#80650f' }, green: { eye: '#66b858', eyeLight: '#bce6a8', eyeEdge: '#32762c' },
+  blue: { eye: '#3f8ae0', eyeLight: '#b8dbfc', eyeEdge: '#22529a' }, sky: { eye: '#5ea8eb', eyeLight: '#c8e5fc', eyeEdge: '#2d68a8' },
+};
+function skinTones(fur) {   // burun ve kulak içi: koyu kürkte koyu, açıkta pembe
+  const [r, g, b] = hex(fur), lum = r * .299 + g * .587 + b * .114;
+  return lum < 100 ? { nose: '#6a4a4c', ear: '#6a5558' } : lum < 190 ? { nose: '#b88a86', ear: '#d0a09c' } : { nose: '#e0a095', ear: '#efb7a8' };
+}
+const shadowOf = fur => hex(fur).map(v => Math.round(v * .35)).join(',');
+const SOLID = (fur, eye, o) => Object.assign({ fur, far: dark(fur, .2), stripe: dark(fur, .3), cream: lite(fur, .2), line: dark(fur, .55), ink: dark(fur, .75), shadow: shadowOf(fur) }, skinTones(fur), eye, o);
+const TAB = (fur, stripe, eye, o) => Object.assign({ fur, far: dark(fur, .2), stripe, cream: lite(fur, .5), line: dark(fur, .6), ink: dark(fur, .8), shadow: shadowOf(fur) }, skinTones(fur), eye, o);
+const POINT = (fur, point, eye, o) => Object.assign({ fur, far: dark(fur, .12), stripe: point, cream: '#ffffff', point, line: dark(point, .2), ink: dark(point, .55), shadow: shadowOf(point) }, { nose: dark(point, .05), ear: lite(point, .12) }, eye, o);
+function addCoat(id, base, colors, over) {
+  COATS[id] = Object.assign({}, SHARED, colors);
+  BREED[id] = Object.assign({}, BREED[base], over);
+}
+const FLAT = { pattern: 'solid', solidBelly: true }, WHITEP = { cream: '#fbfaf6' }, NOSE_W = { nose: '#e49aa2', ear: '#e8a8a8' };
+const CAL = BREED.calico.mk, VAN = BREED.vanli.mk;
+const calicoColors = eye => Object.assign({}, COATS.calico, eye);
+// British Shorthair
+addCoat('british_siyah', 'british', SOLID('#2e2c32', EYE.copper, { hi: COOL_HI }), {});
+addCoat('british_krem', 'british', SOLID('#ecd5ae', EYE.copper), {});
+addCoat('british_leylak', 'british', SOLID('#a99fa8', EYE.copper), {});
+addCoat('british_gumus', 'british', TAB('#c2c8d0', '#2c313a', EYE.green, { hi: COOL_HI }), { pattern: 'tabby', solidBelly: false });
+addCoat('british_mavibeyaz', 'british', SOLID('#7d8896', EYE.copper, Object.assign({ hi: COOL_HI }, WHITEP, NOSE_W)), { mk: MK_ALACA });
+// Scottish Fold
+addCoat('scottish_mavi', 'scottish', SOLID('#7f8a98', EYE.copper, { hi: COOL_HI }), FLAT);
+addCoat('scottish_sarman', 'scottish', TAB('#d98c3f', '#9c501a', EYE.copper, { cream: '#f6e3c0' }), {});
+addCoat('scottish_kara', 'scottish', SOLID('#2e2c32', EYE.copper, { hi: COOL_HI }), FLAT);
+addCoat('scottish_mavibeyaz', 'scottish', SOLID('#7f8a98', EYE.copper, Object.assign({ hi: COOL_HI }, WHITEP, NOSE_W)), Object.assign({ mk: MK_ALACA }, FLAT));
+addCoat('scottish_calico', 'scottish', calicoColors(EYE.copper), Object.assign({ mk: CAL }, FLAT));
+// İran
+addCoat('persian_beyaz', 'persian', Object.assign({}, COATS.angora, EYE.copper), {});
+addCoat('persian_mavi', 'persian', SOLID('#8792a2', EYE.copper, { hi: COOL_HI }), {});
+addCoat('persian_siyah', 'persian', SOLID('#2f2d33', EYE.copper, { hi: COOL_HI }), {});
+addCoat('persian_kizil', 'persian', SOLID('#d98a45', EYE.copper, { cream: '#f0c690' }), {});
+addCoat('persian_chinchilla', 'persian', { fur: '#eceef0', far: '#cfd4da', stripe: '#8d97a4', cream: '#f8f9fa', line: '#6a727c', ink: '#363c44', shadow: '80,90,100', eye: '#58b894', eyeLight: '#b8ecd4', eyeEdge: '#2a7a5c', nose: '#c8706a', ear: '#e6b8b4', hi: COOL_HI }, { pattern: 'ticked' });
+addCoat('persian_calico', 'persian', calicoColors(EYE.copper), { mk: CAL });
+// Maine Coon
+addCoat('mainecoon_kizil', 'mainecoon', TAB('#d6823a', '#9a4a18', EYE.gold, { cream: '#f4dcae' }), {});
+addCoat('mainecoon_siyah', 'mainecoon', SOLID('#2e2c32', EYE.gold, { hi: COOL_HI }), FLAT);
+addCoat('mainecoon_gumus', 'mainecoon', TAB('#bfc5cd', '#23272e', EYE.green, { hi: COOL_HI }), {});
+addCoat('mainecoon_mavi', 'mainecoon', SOLID('#7d8896', EYE.gold, { hi: COOL_HI }), FLAT);
+addCoat('mainecoon_beyazli', 'mainecoon', Object.assign({}, COATS.mainecoon, { cream: '#fbfaf6', nose: '#d98f86', ear: '#dca79b' }), { mk: MK_SOCKS });
+addCoat('mainecoon_calico', 'mainecoon', calicoColors(EYE.gold), Object.assign({ mk: CAL }, FLAT));
+// Ragdoll ve Siyam: uçlu renkler
+const BLUE_P = '#6f7a8c', CHOC_P = '#8a6250', LILAC_P = '#a79ba6', RED_P = '#d98a4a';
+addCoat('ragdoll_blue', 'ragdoll', POINT('#ecedee', BLUE_P, EYE.blue, { hi: COOL_HI, shadow: '70,80,95' }), {});
+addCoat('ragdoll_chocolate', 'ragdoll', POINT('#f4ece2', CHOC_P, EYE.blue, { shadow: '100,75,55' }), {});
+addCoat('ragdoll_lilac', 'ragdoll', POINT('#f3eeee', LILAC_P, EYE.blue, { shadow: '110,100,110' }), {});
+addCoat('ragdoll_red', 'ragdoll', POINT('#f7ede0', RED_P, EYE.blue, { shadow: '110,75,45' }), {});
+addCoat('ragdoll_bicolor', 'ragdoll', Object.assign({}, COATS.ragdoll, { patch: '#4c3528' }), { mk: { under: [[-.2, 11], [.2, 13], [.6, 14], [1.0, 15], [1.3, 17]], fore: [0, .05, .12], hind: [0, .05, .12], hw: true,
+  hd: [['w', 9.4, 3.6, 4.4, 4, .3], ['w', 7.8, -1.8, 1.5, 5.6, .1]], bl: [[.5, 10, 15, 5.5, 0, 'p']], ico: [['w', 16, 25.6, 8, 5.6, 0], ['w', 16, 14, 2.8, 7.5, 0]] } });
+addCoat('siamese_blue', 'siamese', POINT('#f1f1ef', BLUE_P, EYE.blue, { hi: COOL_HI, shadow: '70,80,95' }), {});
+addCoat('siamese_chocolate', 'siamese', POINT('#f6efe4', CHOC_P, EYE.blue, { shadow: '100,75,55' }), {});
+addCoat('siamese_lilac', 'siamese', POINT('#f6f2f0', LILAC_P, EYE.blue, { shadow: '110,100,110' }), {});
+addCoat('siamese_red', 'siamese', POINT('#f7ede0', RED_P, EYE.blue, { shadow: '110,75,45' }), {});
+// Ankara
+addCoat('angora_siyah', 'angora', SOLID('#2e2c32', EYE.amber, { hi: COOL_HI }), {});
+addCoat('angora_gri', 'angora', SOLID('#8d96a3', EYE.amber, { hi: COOL_HI }), {});
+addCoat('angora_krem', 'angora', SOLID('#ead2a4', EYE.amber), {});
+addCoat('angora_kizil', 'angora', TAB('#d98c3f', '#9c501a', EYE.amber, { cream: '#f6e3c0' }), { pattern: 'tabby', solidBelly: false });
+addCoat('angora_tekir', 'angora', TAB('#8f7d63', '#272017', EYE.green), { pattern: 'tabby', solidBelly: false });
+addCoat('angora_calico', 'angora', calicoColors(EYE.amber), { mk: CAL });
+addCoat('angora_siyahbeyaz', 'angora', Object.assign({}, COATS.alacasiyah, EYE.amber), { mk: MK_ALACA });
+// Van: beyaz gövde, renk yalnız baş ve kuyrukta
+addCoat('van_kizil', 'van', SOLID('#c4602a', EYE.amber, { cream: '#fbfaf6', nose: '#ec9ea4', ear: '#f2b5af' }), { mk: VAN });
+addCoat('van_krem', 'van', SOLID('#e3c08c', EYE.amber, { cream: '#fbfaf6', nose: '#ec9ea4', ear: '#f2b5af' }), { mk: VAN });
+addCoat('van_siyah', 'van', SOLID('#2e2c32', EYE.amber, { hi: COOL_HI, cream: '#fbfaf6', nose: '#e49aa2', ear: '#e8a8a8' }), { mk: VAN });
+addCoat('van_tekir', 'van', Object.assign({}, COATS.vanli), { mk: VAN, pattern: 'tabby', solidBelly: false });
+// Bengal
+addCoat('bengal_snow', 'bengal', { fur: '#f0e4cf', far: '#d8c8ae', stripe: '#9b7a54', cream: '#fbf4e6', patch: '#c8a574', line: '#6a4c30', ink: '#3a281a', shadow: '120,95,65',
+  eye: '#4da3e6', eyeLight: '#c0e2fa', eyeEdge: '#2766a8', nose: '#c98a7c', ear: '#e6b0a0' }, {});
+addCoat('bengal_silver', 'bengal', { fur: '#e2e5e9', far: '#c3c8ce', stripe: '#26272c', cream: '#f6f7f8', patch: '#8e939b', line: '#3a3d44', ink: '#1a1b1f', shadow: '60,65,75',
+  eye: '#8ec23e', eyeLight: '#d5eb90', eyeEdge: '#4d7a18', nose: '#b87878', ear: '#d6a8a6', hi: COOL_HI }, {});
+addCoat('bengal_charcoal', 'bengal', { fur: '#5c4c3e', far: '#483a2f', stripe: '#16100b', cream: '#b9a88e', patch: '#3a2c22', line: '#201510', ink: '#0d0806', shadow: '25,18,12',
+  eye: '#8ec23e', eyeLight: '#d5eb90', eyeEdge: '#4d7a18', nose: '#6a4038', ear: '#7a5a50' }, {});
+// Habeş
+addCoat('abyssinian_sorrel', 'abyssinian', { fur: '#d77a46', far: '#b8602f', stripe: '#8a4524', cream: '#f0c8a0', line: '#58301a', ink: '#2c160a', shadow: '100,50,25',
+  eye: '#c9b43a', eyeLight: '#eee38c', eyeEdge: '#7a6c18', nose: '#c97a62', ear: '#e0a088' }, {});
+addCoat('abyssinian_mavi', 'abyssinian', { fur: '#8e98ab', far: '#747e92', stripe: '#4a5568', cream: '#c9bfb4', line: '#34404f', ink: '#1c2430', shadow: '40,48,62',
+  eye: '#c9b43a', eyeLight: '#eee38c', eyeEdge: '#7a6c18', nose: '#8a7a84', ear: '#a8a0ab', hi: COOL_HI }, {});
+addCoat('abyssinian_fawn', 'abyssinian', { fur: '#cfae8e', far: '#b08e70', stripe: '#7a5a42', cream: '#efdcc4', line: '#5a4030', ink: '#2e2018', shadow: '90,70,50',
+  eye: '#d4b02e', eyeLight: '#f2e07c', eyeEdge: '#80650f', nose: '#b8806c', ear: '#d8a898' }, {});
+// Sfenks
+addCoat('sphynx_siyah', 'sphynx', { fur: '#4a4750', far: '#38353d', stripe: '#2c2a32', cream: '#6a6670', line: '#1e1c22', ink: '#0e0d10', shadow: '10,10,15',
+  eye: '#d9b52a', eyeLight: '#f4e47e', eyeEdge: '#86700e', nose: '#6a4a4c', ear: '#6a5a60', hi: COOL_HI }, {});
+addCoat('sphynx_beyaz', 'sphynx', { fur: '#f4dcd2', far: '#e0bfb2', stripe: '#d6a89a', cream: '#faeae2', line: '#9a6a58', ink: '#5a382c', shadow: '130,80,65',
+  eye: '#5ea8eb', eyeLight: '#c8e5fc', eyeEdge: '#2d68a8', nose: '#e8908e', ear: '#f0a8a0' }, {});
+addCoat('sphynx_gri', 'sphynx', { fur: '#a4a8b2', far: '#8a8e99', stripe: '#6c7280', cream: '#c6c9d0', line: '#44485a', ink: '#24262e', shadow: '40,42,55',
+  eye: '#c9b43a', eyeLight: '#eee38c', eyeEdge: '#7a6c18', nose: '#a8808a', ear: '#b8a0aa', hi: COOL_HI }, {});
+addCoat('sphynx_lekeli', 'sphynx', { fur: '#b7bac3', far: '#9ea2ad', stripe: '#7c8290', cream: '#f6dcd0', line: '#54586a', ink: '#2c2e38', shadow: '60,60,70',
+  eye: '#9ed075', eyeLight: '#daf2c0', eyeEdge: '#4b8636', nose: '#e0908e', ear: '#eca8a0' }, { mk: MK_ALACA });
+addCoat('sphynx_kizil', 'sphynx', { fur: '#e8a272', far: '#cc8456', stripe: '#b86c40', cream: '#f4c8a4', line: '#7c4a30', ink: '#4a281a', shadow: '130,70,40',
+  eye: '#c9b43a', eyeLight: '#eee38c', eyeEdge: '#7a6c18', nose: '#d8806a', ear: '#eca08a' }, {});
+// Tuxedo
+addCoat('tuxedo_gri', 'tuxedo', { fur: '#6e7480', far: '#555b67', stripe: '#4e5460', cream: '#f7f6f4', line: '#2e323a', ink: '#16181c', shadow: '20,24,34',
+  eye: '#aed03a', eyeLight: '#e4f29a', eyeEdge: '#5e821c', nose: '#e49aa2', ear: '#8a8e96', hi: COOL_HI }, {});
+// Ayar sayfasında bir kart olan gruplar: kartta ilk kürk (cinsin kendisi) görünür, basınca hepsi baloncukta açılır
+const COAT_GROUPS = (() => {
+  const g = {};
+  for (const id of Object.keys(COATS)) {
+    const base = id.includes('_') ? id.split('_')[0] : null;
+    if (base) (g[base] = g[base] || [base]).push(id);
+  }
+  g.tekir = ['tekir', 'sarman', 'gri', 'krem', 'komur', 'kara', 'beyazli', 'beyazsarman', 'beyazgri', 'alacasiyah', 'alacasari', 'calico', 'karey', 'vanli'];
+  return g;
+})();
+
 // Catmull-Rom eğrisi: noktalardan geçen yumuşak yol
 function spline(ctx, pts, closed) {
   const n = pts.length, get = i => closed ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))];
@@ -1267,7 +1381,6 @@ const ANIMS = {
 // 128 px hücre (pixelate). Bıyık, ağız çizgisi gibi ince ayrıntılar bu boyda okunmadığı için çizilmez.
 
 const CELL = 128;
-const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 // Piksel paleti: tüy için açıktan (sıcak) koyuya rampa, uzak bacak tonları, krem rampası, cinsin uç/leke rengi rampası,
 // ağız içi; sonra temizlikte korunan özel renkler: göz, burun, kulak içi, beyaz ve efektler.
@@ -1474,7 +1587,7 @@ function petJson() {
     id: 'cat', name: { tr: 'Kedi', en: 'Cat' }, logical: 96, feet: [48, GROUND],
     cell: CELL, coats: Object.keys(COATS), kitten: KITTEN_SCALE,
     // ayar sayfasında tek kart: Tekir kartına basınca bu kürkler baloncukta açılır (kartta grubun başı görünür)
-    groups: { tekir: ['tekir', 'sarman', 'gri', 'krem', 'komur', 'kara', 'beyazli', 'beyazsarman', 'beyazgri', 'alacasiyah', 'alacasari', 'calico', 'karey', 'vanli'] },
+    groups: COAT_GROUPS,
     anims,
   };
 }

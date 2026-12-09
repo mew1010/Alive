@@ -507,7 +507,7 @@ function refreshFur() {
   $('furTitle').textContent = t('furTitle');
   furPop.querySelectorAll('.fur').forEach(b => {
     b.setAttribute('aria-pressed', b.dataset.coat === state.coat);
-    b.title = b.querySelector('span').textContent = t('coat_' + b.dataset.coat);
+    b.title = b.querySelector('span').textContent = texts['fur_' + b.dataset.coat] ?? t('coat_' + b.dataset.coat);   // kısa ad (yalnız renk), yoksa tam ad
     thumb(def, b.dataset.coat, state.kitten, 90, 54, b.querySelector('canvas'));
   });
 }

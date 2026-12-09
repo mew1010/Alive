@@ -519,5 +519,18 @@
       "New tabby coats: click the Tabby card to open a bubble with small pictures of ginger, grey, cream, charcoal, black, tabby-and-white (also ginger and grey), black-and-white, orange-and-white, calico, tortoiseshell and Van-pattern cats",
       "Same tabby body, only the fur changes; it shows in every move, for adults and kittens, and in the tray icon"
     ]
+  },
+  "0.22.0": {
+    "major": true,
+    "tr": [
+      "Her cinsin kürk renkleri: British, Scottish Fold, İran, Maine Coon, Ragdoll, Siyam, Ankara, Van, Bengal, Habeş, Sfenks ve smokin kartına basınca küçük resimlerle bir baloncuk açılır",
+      "Toplam 54 yeni kürk: mavi, siyah, krem, leylak, gümüş tekir, uçlu renkler (blue, chocolate, lilac, flame), calico, beyazlı ve bicolor, snow ve silver Bengal, sorrel Habeş, kızıl Van gibi",
+      "Dış çizgilerde kalan pembe ve bordo piksel hataları da düzeltildi"
+    ],
+    "en": [
+      "Coat colors for every breed: click the British, Scottish Fold, Persian, Maine Coon, Ragdoll, Siamese, Angora, Van, Bengal, Abyssinian, Sphynx or Tuxedo card to open a bubble with small pictures",
+      "54 new coats in all: blue, black, cream, lilac, silver tabby, pointed colors (blue, chocolate, lilac, flame), calico, white and bicolor, snow and silver Bengal, sorrel Abyssinian, red Van and more",
+      "Stray pink and maroon pixels along outlines are fixed too"
+    ]
   }
 }
