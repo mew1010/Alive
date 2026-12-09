@@ -796,7 +796,8 @@ function drawHead(ctx, h, c, neck = null) {
 function drawTail(ctx, t, c, except = null) {
   const pts = [t.base];
   const seg = t.seg * BR.tailLen;
-  for (const a of t.angles) { const p = pts[pts.length - 1]; pts.push(P(p.x + Math.cos(a) * seg, p.y + Math.sin(a) * seg)); }
+  const lift = t.liftShort && BR.tailLen < .8 ? .55 : 0;   // kısa kuyruk (İran, yavrular) gövde tüyüne karışmasın: daha dik kalkar
+  for (const a of t.angles) { const p = pts[pts.length - 1]; pts.push(P(p.x + Math.cos(a + lift) * seg, p.y + Math.sin(a + lift) * seg)); }
   // Catmull-Rom ile sık örneklenmiş orta çizgi
   const n = pts.length, sm = [];
   for (let i = 0; i < n - 1; i++) for (let k = 0; k < 4; k++) {
@@ -811,7 +812,7 @@ function drawTail(ctx, t, c, except = null) {
   const rad = i => {
     const u = i / (m - 1);
     const r = BR.whipTail ? lerp(4.6, 1.5, u) * BR.tail
-      : (lerp(4.8, 3.2, u) + (LONG() ? (2.2 + fl * .9) * Math.sin(Math.PI * Math.min(1, u * 1.2)) : 0)) * BR.tail;
+      : (lerp(4.8, 3.2, u) + (LONG() ? (2.2 + fl * .9) * (KITTEN ? .7 : 1) * Math.sin(Math.PI * Math.min(1, u * 1.2)) : 0)) * BR.tail;
     return Math.min(edge(sm[i]), r);
   };
   // yerde yatan kuyruk (oturma, uyku) zeminin altına taşmaz: kalınlığı kadar yukarıda durur
@@ -1054,7 +1055,7 @@ const POSES = {
       head: { x: sho.x + 12, y: sho.y - 9.5, rot: .14, eye: 'open' },   // koşarken baş öne uzanır, alçakta
       paws: { hn: q(hn), hf: q(hf), fn: q(fn), ff: q(ff) },
       // kuyruk arkaya uzanır, ucu hafif yukarı kıvrılır
-      tail: { base: add(hip, P(-6, -3)), seg: 4, angles: [3.3 + w, 3.5 + w, 3.7, 3.95 - w, 4.15 - w] },
+      tail: { base: add(hip, P(-6, -3)), seg: 4, angles: [3.3 + w, 3.5 + w, 3.7, 3.95 - w, 4.15 - w], liftShort: true },
     };
   },
   sit(t) {
