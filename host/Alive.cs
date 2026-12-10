@@ -61,6 +61,7 @@ static class Program
         AppDomain.CurrentDomain.UnhandledException += delegate(object s, UnhandledExceptionEventArgs e) { Log.Write("Ölümcül hata: " + e.ExceptionObject); };
         string root = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\.."));
         foreach (string a in args) if (!a.StartsWith("--")) root = a;
+        if (!InstallProfile.Isolated) { Sunset.Run(root); GC.KeepAlive(mutex); return; }
         try { Application.Run(new HostContext(root, !autostart)); }
         catch (Exception ex)
         {
@@ -68,6 +69,75 @@ static class Program
             MessageBox.Show(I18n.T("errStart", "msg", ex.Message) + "\n\n" + I18n.T("errSeeLog", "path", Log.FilePath), "Alive");
         }
         GC.KeepAlive(mutex);
+    }
+}
+
+// 0.23.0: Alive, Flowers'ın içine taşındı. Son sürüm bunu duyurur, ayarları Flowers'a aktarır ve kendini bu bilgisayardan siler.
+static class Sunset
+{
+    const string FlowersUrl = "https://github.com/mew1010/Flowers";
+
+    public static void Run(string root)
+    {
+        I18n.Load(root, "auto");
+        MessageBox.Show(I18n.T("sunsetBody"), I18n.T("sunsetTitle"), MessageBoxButtons.OK, MessageBoxIcon.Warning,
+            MessageBoxDefaultButton.Button1, (MessageBoxOptions)0x40000);   // MB_TOPMOST
+        try { Process.Start(new ProcessStartInfo(FlowersUrl) { UseShellExecute = true }); } catch (Exception ex) { Log.Write("Flowers sayfası açılamadı: " + ex.Message); }
+
+        // ayarlar (ad, cins, hatırlatıcılar) Flowers'a geçer; aktarılamadıysa veri klasörü silinmez
+        bool kept = true;
+        try
+        {
+            string src = Path.Combine(Log.DataDir, "settings.json");
+            string dst = Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Flowers"), "alive.json");
+            if (File.Exists(src) && !File.Exists(dst))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(dst));
+                File.Copy(src, dst);
+            }
+            kept = !File.Exists(src) || File.Exists(dst);
+        }
+        catch (Exception ex) { kept = false; Log.Write("Ayarlar Flowers'a aktarılamadı: " + ex.Message); }
+
+        try
+        {
+            string lnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "Alive.lnk");
+            if (File.Exists(lnk)) File.Delete(lnk);
+            using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
+                if (k != null) k.DeleteValue("Alive", false);
+        }
+        catch (Exception ex) { Log.Write("Otomatik başlatma kaldırılamadı: " + ex.Message); }
+
+        SelfDelete(root);   // günlüğe yazar, bu yüzden veri klasöründen önce
+
+        try { if (kept && Directory.Exists(Log.DataDir)) Directory.Delete(Log.DataDir, true); }
+        catch { }   // kalan dosyalar zararsızdır
+    }
+
+    // Çalışan exe kendi klasörünü silemez: gizli bir betik, program kapandıktan sonra klasörü siler ve kendini de siler.
+    // Yalnızca gerçekten bir Alive kopyasıysa ve yol güvenliyse silinir.
+    static void SelfDelete(string root)
+    {
+        try
+        {
+            root = Path.GetFullPath(root).TrimEnd('\\');
+            string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).TrimEnd('\\');
+            bool real = File.Exists(Path.Combine(root, @"host\Alive.cs")) && File.Exists(Path.Combine(root, @"tools\update.ps1")) && Directory.Exists(Path.Combine(root, ".git"));
+            bool inside = Application.ExecutablePath.StartsWith(root + "\\", StringComparison.OrdinalIgnoreCase);
+            bool deep = root.Length > 8 && !string.Equals(root, profile, StringComparison.OrdinalIgnoreCase)
+                && !profile.StartsWith(root + "\\", StringComparison.OrdinalIgnoreCase);
+            if (!real || !inside || !deep || root.IndexOfAny("%&\"^!<>|".ToCharArray()) >= 0) { Log.Write("Klasör silinmedi: " + root); return; }
+
+            string cmd = Path.Combine(Path.GetTempPath(), "alive-kaldir-" + Guid.NewGuid().ToString("N") + ".cmd");
+            File.WriteAllText(cmd, string.Join("\r\n", new[] {
+                "@echo off", "chcp 65001 >nul", "set n=0", ":loop",
+                "rmdir /s /q \"" + root + "\" 2>nul",
+                "if not exist \"" + root + "\" goto done",
+                "set /a n+=1", "if %n% GEQ 60 goto done", "ping 127.0.0.1 -n 3 >nul", "goto loop",
+                ":done", "(goto) 2>nul & del \"%~f0\"", "" }), new UTF8Encoding(false));
+            Process.Start(new ProcessStartInfo("cmd.exe", "/c \"\"" + cmd + "\"\"") { CreateNoWindow = true, UseShellExecute = false, WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = Path.GetTempPath() });
+        }
+        catch (Exception ex) { Log.Write("Kendini silme başlatılamadı: " + ex.Message); }
     }
 }
 

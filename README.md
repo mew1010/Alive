@@ -1,3 +1,9 @@
+> # ⚠️ ALIVE ARTIK FLOWERS'IN İÇİNDE — FLOWERS'I GÜNCELLEYİN VEYA KURUN!
+> **Bu depo artık geliştirilmiyor.** Alive'ın tüm özellikleri [Flowers](https://github.com/mew1010/Flowers) içine taşındı; ayar penceresinin üstündeki anahtarla Flowers ve Alive arasında geçilir. **0.23.0 son sürümdür:** açıldığında bu bilgisayardan kendini siler (adınız, cinsiniz ve hatırlatıcılarınız Flowers'a aktarılır). **FLOWERS'I GÜNCELLEMEZSENİZ KEDİNİZ BİR DAHA AÇILMAZ.**
+>
+> # ⚠️ ALIVE IS NOW INSIDE FLOWERS — UPDATE OR INSTALL FLOWERS!
+> **This repository is no longer developed.** Everything in Alive moved into [Flowers](https://github.com/mew1010/Flowers); a switch at the top of its settings window flips between Flowers and Alive. **0.23.0 is the final release:** on launch it removes itself from this computer (your pet's name, breed and reminders are moved to Flowers). **IF YOU DO NOT UPDATE FLOWERS, YOUR PET WILL NEVER START AGAIN.**
+
 # Alive
 
 Masaüstünde yaşayan canlılar. İlk canlı, on dört cinsten birini seçip ad verebileceğiniz bir kedi. Bütün pencerelerin üstünde dolaşır, görev çubuğunu zemin olarak kullanır ve çoğunlukla sağda, tepsi simgelerinin yanında takılır. Pencerelerin üstüne zıplar, kenarlarından aşağı bakar; mırlar, ara sıra ekrana çizik atar, cama vurur ya da camı buğular.

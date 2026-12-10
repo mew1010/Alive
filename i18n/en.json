@@ -1,5 +1,7 @@
 {
   "host": {
+    "sunsetTitle": "ALIVE HAS MOVED: UPDATE FLOWERS!",
+    "sunsetBody": "ALIVE IS NOW INSIDE FLOWERS!\n\nALIVE IS SHUTTING DOWN AS A STANDALONE APP. TO KEEP USING YOUR PET YOU MUST INSTALL OR UPDATE FLOWERS!\n\nFLOWERS: github.com/mew1010/Flowers\n\nWHEN YOU PRESS OK:\n• ALIVE IS COMPLETELY REMOVED FROM THIS COMPUTER (PROGRAM FILES AND AUTOSTART INCLUDED).\n• YOUR PET'S NAME, BREED AND REMINDERS ARE MOVED TO FLOWERS.\n• THE FLOWERS PAGE OPENS IN YOUR BROWSER.\n\nIF YOU DO NOT UPDATE FLOWERS, YOUR PET WILL NEVER START AGAIN!\n\nIn Flowers, use the switch at the top of the settings window to go to Alive.",
     "trayUpdate": "Check for updates",
     "trayVersion": "version {version}",
     "trayCall": "Call",

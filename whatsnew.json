@@ -545,5 +545,16 @@
       "Being held by the scruff looks more natural: while dragging, the hips lean against the swing and the hind paws and tail trail progressively further behind",
       "The short tail of Persians and kittens no longer blends into the body fur while running, it stands up; the Maine Coon kitten's tail is slimmer"
     ]
+  },
+  "0.23.0": {
+    "major": true,
+    "tr": [
+      "ALIVE ARTIK FLOWERS'IN İÇİNDE: bu son sürümdür, Alive bu bilgisayardan kendini siler. Kediniz için FLOWERS'I KURUN YA DA GÜNCELLEYİN",
+      "Adınız, cinsiniz ve hatırlatıcılarınız Flowers'a aktarılır"
+    ],
+    "en": [
+      "ALIVE IS NOW INSIDE FLOWERS: this is the final release and Alive removes itself from this computer. INSTALL OR UPDATE FLOWERS to keep your pet",
+      "Your pet's name, breed and reminders are moved to Flowers"
+    ]
   }
 }

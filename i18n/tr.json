@@ -1,5 +1,7 @@
 {
   "host": {
+    "sunsetTitle": "ALIVE TAŞINDI: FLOWERS'I GÜNCELLEYİN!",
+    "sunsetBody": "ALIVE ARTIK FLOWERS'IN İÇİNDE!\n\nALIVE BAĞIMSIZ OLARAK KAPANIYOR. KEDİNİZİ KULLANMAYA DEVAM ETMEK İÇİN FLOWERS'I KURMANIZ YA DA GÜNCELLEMENİZ ŞART!\n\nFLOWERS: github.com/mew1010/Flowers\n\nTAMAM'A BASINCA:\n• ALIVE BU BİLGİSAYARDAN TAMAMEN SİLİNİR (PROGRAM DOSYALARI VE OTOMATİK BAŞLATMA DAHİL).\n• ADINIZ, CİNSİNİZ VE HATIRLATICILARINIZ FLOWERS'A AKTARILIR.\n• FLOWERS SAYFASI TARAYICIDA AÇILIR.\n\nFLOWERS'I GÜNCELLEMEZSENİZ KEDİNİZ BİR DAHA AÇILMAZ!\n\nFlowers'ta ayar penceresinin üstündeki anahtarla Alive'a geçebilirsiniz.",
     "trayUpdate": "Güncellemeleri denetle",
     "trayVersion": "sürüm {version}",
     "trayCall": "Çağır",
